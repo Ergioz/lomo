@@ -360,6 +360,7 @@ migrated="
   objects/notch/notchclock/qml/IslandClockCalendar.qml
   objects/notch/notchclock/qml/IslandClockEvent.qml
   objects/notch/notchclock/qml/IslandClockPlaces.qml
+  objects/notch/notchclock/qml/IslandClockScreenTime.qml
   objects/notch/notchclock/qml/IslandClockToday.qml
   objects/notch/notchclock/qml/IslandClockWeather.qml
   objects/notch/notchclock/qml/IslandClockWellbeing.qml

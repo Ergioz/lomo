@@ -8,6 +8,7 @@
 // Data is the daemon's hour buckets (`wb.buckets`), grouped here by local day.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: view
@@ -100,11 +101,11 @@ Item {
         Rectangle {
             id: well
             anchors.verticalCenter: parent.verticalCenter
-            width: 22
+            width: 22 // audit-ok: decorative app glyph, not a control, so no tooltip
             height: 22
-            radius: 8
+            radius: 6
             color: view.theme.softIconWell
-            NotchGlyph { anchors.centerIn: parent; name: appRow.appId === "" ? "menu" : NotchWellbeing.appGlyph(appRow.appId); size: 12; color: view.theme.fgMuted }
+            UiIcon { anchors.centerIn: parent; theme: view.theme; name: appRow.appId === "" ? "menu" : NotchWellbeing.appGlyph(appRow.appId); size: 16; color: view.theme.fgMuted }
         }
         Text {
             id: nm
@@ -117,14 +118,13 @@ Item {
             font.family: view.theme.uiFontFamily
             font.pixelSize: NotchMetrics.fontBody
         }
-        Rectangle {
+        UiProgressBar {
             x: 102
             anchors.verticalCenter: parent.verticalCenter
+            theme: view.theme
             width: parent.width - 102 - 96
-            height: 5
-            radius: 2.5
-            color: view.theme.softTrack
-            Rectangle { width: parent.width * Math.max(0, Math.min(1, appRow.share)); height: parent.height; radius: 2.5; color: view.theme.accent }
+            percent: appRow.share * 100
+            semantic: false
         }
         Text {
             anchors.right: parent.right
@@ -177,8 +177,10 @@ Item {
                 width: parent.width
                 spacing: 8
 
-                NotchCard {
-                    theme: view.theme
+                Rectangle {
+                    width: parent.width
+                    radius: 12
+                    color: view.theme.softCard
                     height: dayInner.implicitHeight + 24
                     Column {
                         id: dayInner
@@ -261,8 +263,10 @@ Item {
                 width: parent.width
                 spacing: 8
 
-                NotchCard {
-                    theme: view.theme
+                Rectangle {
+                    width: parent.width
+                    radius: 12
+                    color: view.theme.softCard
                     height: weekInner.implicitHeight + 24
                     Column {
                         id: weekInner
@@ -274,12 +278,12 @@ Item {
                         Row {
                             width: parent.width
                             spacing: 8
-                            NotchIconButton {
+                            UiIconButton {
                                 theme: view.theme
                                 anchors.verticalCenter: parent.verticalCenter
                                 icon: "chevron_left"
-                                size: 26
-                                available: panel.screenWeekShift > -7
+                                label: "Previous week"
+                                enabled: panel.screenWeekShift > -7
                                 onClicked: panel.screenWeekShift -= 1
                             }
                             Column {
@@ -305,12 +309,12 @@ Item {
                                     font.pixelSize: NotchMetrics.fontCaption
                                 }
                             }
-                            NotchIconButton {
+                            UiIconButton {
                                 theme: view.theme
                                 anchors.verticalCenter: parent.verticalCenter
                                 icon: "chevron_right"
-                                size: 26
-                                available: panel.screenWeekShift < 0
+                                label: "Next week"
+                                enabled: panel.screenWeekShift < 0
                                 onClicked: panel.screenWeekShift += 1
                             }
                         }
@@ -330,18 +334,12 @@ Item {
                             legendNote: "vs this week"
                         }
 
-                        Rectangle { width: parent.width; height: 1; color: view.theme.softBorder }
-
                         Row {
                             width: parent.width
-                            Text {
+                            UiSectionLabel {
                                 width: parent.width / 2
-                                text: view.weekShift === 0 ? "LAST 8 WEEKS" : "WEEK " + Qt.formatDate(new Date(view.monday * 1000), "d MMM").toUpperCase()
-                                color: view.theme.fgMuted
-                                font.family: view.theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontMicro
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.0
+                                theme: view.theme
+                                text: view.weekShift === 0 ? "Last 8 weeks" : "Week of " + Qt.formatDate(new Date(view.monday * 1000), "d MMM")
                             }
                             Text {
                                 width: parent.width / 2
@@ -369,12 +367,15 @@ Item {
                                         width: parent.width
                                         height: Math.max(3, parent.modelData / view.weekMax * 40)
                                         radius: 3
-                                        color: parent.index === 7 ? view.theme.accent : view.theme.softTrack
-                                        border.width: parent.index - 7 === view.weekShift ? 1.5 : 0
-                                        border.color: view.theme.accent
+                                        // The chosen week is solid accent, this week (when not chosen) a half accent, the rest a track that lifts to the hover tone.
+                                        color: parent.index - 7 === view.weekShift ? view.theme.accent
+                                            : parent.index === 7 ? Qt.rgba(view.theme.accent.r, view.theme.accent.g, view.theme.accent.b, 0.5)
+                                            : weekHit.containsMouse ? view.theme.softHover : view.theme.softTrack
                                     }
                                     MouseArea {
+                                        id: weekHit
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: panel.screenWeekShift = parent.index - 7
                                     }
