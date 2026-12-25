@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Reproducible uidb rule audit for one or more QML files (mechanical checks + internal sub-mode inventory).
+# Usage: lomo-audit-page <path/to/File.qml> [...]
+set -uo pipefail
+
+if [ "$#" -eq 0 ]; then
+  echo "Usage: $0 <file.qml> [...]" >&2
+  exit 2
+fi
+
+check_pattern() {
+  local label="$1"
+  local regex="$2"
+  local file="$3"
+  local hits
+  hits="$(grep -nE "$regex" "$file" || true)"
+  if [ -n "$hits" ]; then
+    echo "  [$label]"
+    echo "$hits" | sed 's/^/    /'
+    return 1
+  fi
+  return 0
+}
+
+rc=0
+for file in "$@"; do
+  if [ ! -f "$file" ]; then
+    echo "lomo-audit-page: file not found: $file" >&2
+    rc=1
+    continue
+  fi
+  echo "=== $file ==="
+  file_issues=0
+
+  # List internal sub-modes so none are silently skipped during live capture.
+  submodes="$(grep -nE '(viewMode|activeSection|activeService)\s*===\s*"[^"]*"' "$file" || true)"
+  if [ -n "$submodes" ]; then
+    echo "  [internal sub-modes to capture live]"
+    echo "$submodes" | sed 's/^/    /'
+  fi
+
+  # Flat cards / no borders or gradients (content-card, interaction-states)
+  check_pattern "border (check for 1.5px ring / 1px softBorder hairline)" 'border\.(width|color)\s*:' "$file" || file_issues=1
+  check_pattern "gradient (flat fills only)" 'gradient\s*:|cardGradient' "$file" || file_issues=1
+
+  # Legacy icons and inputs (icon-style, text-field)
+  check_pattern "legacy NotchGlyph (use UiIcon 16/20)" '\bNotchGlyph\b' "$file" || file_issues=1
+  check_pattern "raw TextInput (prefer UiTextField)" '\bTextInput\b' "$file" || file_issues=1
+
+  # Section labels (section-label.md: 11px DemiBold, sentence case, letterSpacing 0)
+  check_pattern "non-zero letterSpacing" 'letterSpacing\s*:\s*([1-9]|0?\.[1-9]|-)' "$file" || file_issues=1
+  check_pattern "toUpperCase() text label (ok only for acronyms like CPU/RAM/WPA2)" '\.toUpperCase\(\)' "$file" || file_issues=1
+
+  # Off-scale radii (notch: 24/12/6/4, bar/dot: 3, line: 1)
+  check_pattern "off-scale radius (check against 1/3/4/6/12/24)" 'radius\s*:\s*(2|5|7|8|9|10|11|13|14|15|16|18|20)\b' "$file" || file_issues=1
+
+  # Off-scale spacing / margins (3, 4, 6, 8, 12, 16, 24)
+  check_pattern "off-scale spacing/margin" '(spacing|margins|topMargin|bottomMargin|leftMargin|rightMargin)\s*:\s*(1|2|5|7|9|10|11|13|14|15|18|20|22)\b' "$file" || file_issues=1
+
+  # Wrong pressed scale (must be 0.98 in 120ms)
+  check_pattern "non-0.98 pressed scale" 'scale\s*:.*pressed.*\b0\.(8[0-9]|9[0-79])' "$file" || file_issues=1
+
+  # Possible legend truncation vs bar segments
+  check_pattern "slice(0, 3) (verify legend covers all bar colors)" '\.slice\(0,\s*3\)' "$file" || file_issues=1
+
+  # Check :focus-visible rule for views owning selectedIndex
+  if grep -qE 'property int selectedIndex\b' "$file"; then
+    if ! grep -qE '\bkeyNav\b' "$file"; then
+      echo "  [missing :focus-visible keyNav guard]"
+      echo "    selectedIndex declared without keyNav guard (focus bar stays visible on open/mouse)"
+      file_issues=1
+    fi
+    if ! grep -qE 'selectedIndex\s*:\s*-1' "$file"; then
+      echo "  [selectedIndex does not start at -1]"
+      echo "    uidb interaction-states: opening a panel must show no keyboard focus bar (selectedIndex: -1)"
+      file_issues=1
+    fi
+  fi
+
+  # Check tooltips on custom icon-only buttons
+  if grep -qE 'width\s*:\s*(18|20|22|24|26|30)' "$file" && grep -qE 'UiIcon|NotchGlyph' "$file"; then
+    if ! grep -qE 'UiTooltip|NotchIconButton' "$file"; then
+      echo "  [possible icon-only control without UiTooltip]"
+      file_issues=1
+    fi
+  fi
+
+  if [ "$file_issues" -eq 0 ]; then
+    echo "  clean"
+  else
+    rc=1
+  fi
+done
+exit "$rc"

@@ -1,0 +1,379 @@
+#!/usr/bin/env bash
+# Mechanical checks for the QML under objects/ and docs/notch-ui-kit.md. The same
+# script is the `qml-lint` flake check, so a run here (a few seconds) finds
+# what `nix flake check` would, without building anything.
+#   qml-lint                           # lint this checkout
+#   QMLFORMAT=/path/to/qmlformat ...   # also parse every file (the flake sets it)
+# Without `qmlformat` the syntax parse is skipped; every other check still runs.
+set -uo pipefail
+shopt -s globstar
+
+root="${1:-${LOMO_ROOT:-$HOME/lomo}}"
+qmlformat="${QMLFORMAT:-$(command -v qmlformat || true)}"
+if [ -z "$qmlformat" ]; then
+  echo "qml-lint: no qmlformat found, syntax parse skipped (nix build .#checks.x86_64-linux.qml-lint runs it)" >&2
+fi
+status=0
+
+for f in $root/objects/*.qml $root/objects/**/qml/*.qml; do
+  if [ -n "$qmlformat" ] && ! "$qmlformat" "$f" > /dev/null; then
+    echo "qml-lint: syntax error in $f" >&2
+    status=1
+  fi
+  # A line pasted over the top of a file (a bad search-and-replace)
+  # leaves a first line that is neither a comment nor a QML header.
+  first="$(head -n 1 "$f")"
+  case "$first" in
+    "//"*|"import "*|"pragma "*|"/*"*) ;;
+    *)
+      echo "qml-lint: $f starts with '$first' (a QML file starts with a comment, pragma or import)" >&2
+      status=1
+      ;;
+  esac
+  if sed 's|//.*||' "$f" | grep -nE 'font\.pixelSize:\s*[0-9]+\.[0-9]+' >&2; then
+    echo "qml-lint: non-integer font.pixelSize in $f (Qt6 requires int)" >&2
+    status=1
+  fi
+done
+
+# All notch colors belong in NotchTheme.qml, not raw hexes or flat
+# gray card alphas in Island*.qml or Notch*.qml (except NotchTheme
+# itself and NotchGlyph's fallback color prop).
+for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml $root/objects/notch/qml/FullscreenNotch.qml $root/objects/windowbox/qml/WindowBoxes.qml; do
+  case "$(basename "$f")" in
+    NotchTheme.qml|NotchGlyph.qml) continue ;;
+  esac
+  if sed 's|//.*||' "$f" | grep -nE '#[0-9a-fA-F]{3,8}' >&2; then
+    echo "qml-lint: raw hex color in $f (use NotchTheme tokens)" >&2
+    status=1
+  fi
+  if sed 's|//.*||' "$f" | grep -nE 'withAlpha\((panel\.)?theme\.fg, 0\.0[45]\)' >&2; then
+    echo "qml-lint: flat gray card fill in $f (use NotchTheme.softCard / softBorder)" >&2
+    status=1
+  fi
+  # Imperatively assigning `.running = true/false` on a Process breaks
+  # any declarative `running:` binding; toggle a reactive bool instead.
+  if sed 's|//.*||' "$f" | grep -nE '[A-Za-z0-9_]*Proc\.running\s*=\s*(true|false)' >&2; then
+    echo "qml-lint: imperative Process.running assignment in $f (use a reactive boolean guard)" >&2
+    status=1
+  fi
+  # Animating between "transparent" (rgba 0,0,0,0) and light fills
+  # flashes dark gray in Light mode; use theme.softClear instead.
+  if grep -q 'Behavior on color' "$f" && sed 's|//.*||' "$f" | grep -nE '(\?.*:|^\s*:)\s*"transparent"' >&2; then
+    echo "qml-lint: conditional \"transparent\" fill in $f (use theme.softClear to avoid light-mode dark flash)" >&2
+    status=1
+  fi
+  # Use NotchGlyph vector icons (or "Esc" for Escape) instead of raw Unicode UI glyphs.
+  # Use alternation (not [...]) because the Nix builder runs under LC_ALL=C.
+  if sed 's|//.*||' "$f" | grep -nE '(▸|↗|×|✕|›|⎋)' >&2; then
+    echo "qml-lint: raw Unicode UI glyph in $f (use NotchGlyph or \"Esc\" instead)" >&2
+    status=1
+  fi
+  # An inline action button gated solely on its parent MouseArea's
+  # `containsMouse` flickers infinitely when hovered (its own MouseArea steals
+  # hover from the parent). Combine with the button's `hovered` or `containsMouse`.
+  if sed 's|//.*||' "$f" | grep -nE 'visible:.*containsMouse' | grep -vE 'hovered|containsMouse.*containsMouse' >&2; then
+    echo "qml-lint: single-MouseArea hover visibility in $f (include child hovered/containsMouse to avoid flicker)" >&2
+    status=1
+  fi
+  # Infinite 60fps animations must gate `running:` on visibility (or an
+  # explicit idle-safe guard) so hidden/idle states do not spin the compositor.
+  if awk '
+    { line = $0; sub(/\/\/.*/, "", line) }
+    /running:/ { last_run = line }
+    /loops:[[:space:]]*Animation\.Infinite/ {
+      if (last_run !~ /(visible|shimmerActive)/) {
+        printf "%s:%d: %s (running: %s)\n", FILENAME, NR, $0, last_run > "/dev/stderr"
+        bad = 1
+      }
+    }
+    END { exit bad }
+  ' "$f"; then :; else
+    echo "qml-lint: unguarded Animation.Infinite in $f (gate running: on visible or an idle-safe bool)" >&2
+    status=1
+  fi
+done
+
+# Every Image in shell/Island/Notch must set `sourceSize` so full-resolution
+# wallpapers/icons are never decoded into unbounded RAM/VRAM.
+for f in $root/objects/shell.qml $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  if awk '
+    { line = $0; sub(/\/\/.*/, "", line) }
+    /^[[:space:]]*Image[[:space:]]*\{/ { in_img = 1; depth = 0; has_sz = 0; start = NR }
+    in_img {
+      if (line ~ /sourceSize/) has_sz = 1
+      n_open = gsub(/\{/, "{", line)
+      n_close = gsub(/\}/, "}", line)
+      depth += n_open - n_close
+      if (depth <= 0) {
+        if (!has_sz) {
+          printf "%s:%d: Image without sourceSize\n", FILENAME, start > "/dev/stderr"
+          bad = 1
+        }
+        in_img = 0
+      }
+    }
+    END { exit bad }
+  ' "$f"; then :; else
+    echo "qml-lint: Image without sourceSize in $f (cap decoded dimensions)" >&2
+    status=1
+  fi
+done
+
+# Every TextInput must restore state on Escape: a file with N
+# TextInputs needs at least N `Keys.onEscapePressed` handlers.
+for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  inputs=$(sed 's|//.*||' "$f" | grep -cE '^\s*TextInput\s*\{' || true)
+  escapes=$(sed 's|//.*||' "$f" | grep -c 'Keys.onEscapePressed' || true)
+  if [ "$inputs" -gt "$escapes" ]; then
+    echo "qml-lint: $f has $inputs TextInput but only $escapes Keys.onEscapePressed" >&2
+    status=1
+  fi
+done
+
+# Ratchet: raw TextInput markup outside NotchTextField only goes down.
+# Use NotchTextField for a new field and lower the baseline whenever an
+# old one migrates (docs/notch-ui-kit.md, "Text field").
+# shellcheck disable=SC2046,SC2010
+rawInputs=$(cat $root/objects/**/qml/Island*.qml $(ls $root/objects/**/qml/Notch*.qml | grep -v NotchTextField.qml) | sed 's|//.*||' | grep -cE '^\s*TextInput\s*\{' || true)
+if [ "$rawInputs" -gt 16 ]; then
+  echo "qml-lint: $rawInputs raw TextInput blocks in Island*/Notch*.qml (baseline 16): use NotchTextField" >&2
+  status=1
+fi
+
+# Runtime trigger JsonAdapters in shell.qml use `seq` as their unique
+# monotonically-increasing token; firing on action/panel/tab too
+# causes double-toggles on a single write.
+if sed 's|//.*||' $root/objects/shell.qml | grep -nE 'on(Action|Panel|Tab)Changed:' >&2; then
+  echo "qml-lint: multi-signal JsonAdapter trigger in shell.qml (trigger only on onSeqChanged)" >&2
+  status=1
+fi
+
+# No Component is defined twice across the notch files: a shape that is
+# needed in a second file becomes a shared Notch*.qml component.
+dups=$(cat $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml | sed 's|//.*||' | grep -oE '^\s*component [A-Za-z0-9_]+:' | sed -E 's/^\s*component ([A-Za-z0-9_]+):/\1/' | sort | uniq -d)
+if [ -n "$dups" ]; then
+  echo "qml-lint: inline component defined in more than one file (extract a shared Notch*.qml):" >&2
+  echo "$dups" >&2
+  status=1
+fi
+
+# Corner radii stay on the adopted 24 / 12 / 6 / 4 scale (uidb entry `radius`);
+# legacy 14 / 10 / 8 remain allowed until migration finishes. Circles and pills
+# are written `height / 2` or `width / 2`.
+for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  if sed 's|//.*||' "$f" | grep -nE 'radius: (7|9|11|13|15)$' >&2; then
+    echo "qml-lint: off-scale numeric radius in $f (use 24, 12, 6, 4 or height / 2)" >&2
+    status=1
+  fi
+  # The same inside a ternary, and radii computed by multiplication
+  # (`box * 0.28` lands between the steps of the scale).
+  if sed 's|//.*||' "$f" | grep -nE 'radius: .*[?:] *(7|9|11|13|15) *$|radius: .*[A-Za-z0-9_.)] *\* *[0-9.]+' >&2; then
+    echo "qml-lint: off-scale radius expression in $f (pick 24, 12, 6, 4 or use height / 2)" >&2
+    status=1
+  fi
+done
+
+# The shortcut footer's height has one formula (NotchFormat.hintFooterHeight);
+# a literal such as `hintsExpanded ? 64 : 22` goes stale when a panel's rows change.
+if cat $root/objects/**/qml/Island*.qml | sed 's|//.*||' | grep -nE 'ntsExpanded *\? *[0-9]+ *: *[0-9]+' >&2; then
+  echo "qml-lint: hard-coded hint footer height (use NotchFormat.hintFooterHeight(rows, expanded))" >&2
+  status=1
+fi
+
+# A panel that handles keys ignores auto-repeat on its one-shot actions
+# (toggles, Enter/Space, N/E/S...): hold a key and it fires once.
+for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  if grep -q 'function handleKeyPressed' "$f" && ! grep -q 'isAutoRepeat' "$f"; then
+    echo "qml-lint: $f handles keys but never reads event.isAutoRepeat (guard one-shot actions)" >&2
+    status=1
+  fi
+done
+
+# Sub-views of the Battery panel guard every key the same way: only the arrows
+# repeat (`NotchFormat.isNavKey`), so a held K never arms and then confirms.
+for f in $root/objects/**/qml/NotchControl*.qml $root/objects/**/qml/NotchMonitor*.qml; do
+  if grep -q 'function handleKeyPressed' "$f" && ! grep -qE 'isAutoRepeat *&& *!NotchFormat\.isNavKey' "$f"; then
+    echo "qml-lint: $f handles keys without 'if (event.isAutoRepeat && !NotchFormat.isNavKey(k)) return true;'" >&2
+    status=1
+  fi
+done
+
+# Ratchet: copy-pasted code. A run of 8 meaningful lines (comments, braces and
+# blank lines ignored) that appears more than once in the notch files is a
+# shared component waiting to happen ("a pattern copied a third time becomes a
+# Notch*.qml"). The count only goes down; baseline = what exists.
+dupWindows=$(for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  sed 's|//.*||; s/^[[:space:]]*//; s/[[:space:]]*$//' "$f" \
+    | awk -v F="$(basename "$f")" 'length($0) > 2 && $0 !~ /^[\]\)\}\[\{,;]+$/ && $0 !~ /^import / { print F "\t" $0 }'
+done | awk -F'\t' -v W=8 '
+  { file[NR] = $1; line[NR] = $2 }
+  END {
+    for (i = 1; i + W - 1 <= NR; i++) {
+      if (file[i] != file[i + W - 1]) continue
+      key = ""; for (k = 0; k < W; k++) key = key "\n" line[i + k]
+      seen[key]++
+    }
+    for (k in seen) if (seen[k] > 1) dup += seen[k] - 1
+    print dup + 0
+  }')
+if [ "$dupWindows" -gt 175 ]; then
+  echo "qml-lint: $dupWindows duplicated 8-line runs in the notch files (baseline 175): extract the repeated block into a shared Notch*.qml or a helper" >&2
+  status=1
+fi
+
+# A footer sized with a literal row count (`hintFooterHeight(2, ...)`) is wrong
+# as soon as one page shows another number of rows. Derive the count from the
+# page (`hintRows`, see IslandMediaPanel / IslandThemePanel / IslandBatteryPanel).
+literalHints=$(cat $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml | sed 's|//.*||' | grep -cE 'hintFooterHeight\([0-9]' || true)
+if [ "$literalHints" -gt 0 ]; then
+  echo "qml-lint: $literalHints hintFooterHeight(<literal>, ...) calls: derive the row count from the page" >&2
+  status=1
+fi
+
+# Every field `lomo-ctl` writes to current.json (ActiveTheme) has a property in
+# the shell's JsonAdapter, or the value silently arrives empty.
+if [ -f "$root/objects/lomo-ctl/rs/src/palette.rs" ]; then
+  fields=$(awk '
+    /pub struct ActiveTheme/ { on = 1; next }
+    on && /serde\(flatten\)/ { exit }
+    on && /serde\(rename *= *"/ { match($0, /"[^"]+"/); ren = substr($0, RSTART + 1, RLENGTH - 2); next }
+    on && /pub [a-z_]+:/ {
+      name = $2; sub(/:/, "", name)
+      if (ren != "") { print ren; ren = "" }
+      else {
+        n = split(name, p, "_"); out = p[1]
+        for (i = 2; i <= n; i++) out = out toupper(substr(p[i], 1, 1)) substr(p[i], 2)
+        print out
+      }
+    }
+  ' "$root/objects/lomo-ctl/rs/src/palette.rs")
+  for field in $fields; do
+    # Written for other consumers; the shell never reads them.
+    case "$field" in sourceColorIndex|contrast) continue ;; esac
+    if ! grep -qE "property [a-z]+ $field\b" "$root/objects/shell.qml"; then
+      echo "qml-lint: ActiveTheme field '$field' (lomo-ctl palette.rs) has no JsonAdapter property in objects/shell.qml" >&2
+      status=1
+    fi
+  done
+fi
+
+# Ratchet: L1 cards go through NotchCard. A hand-built card (a `cardGradient`
+# fill outside NotchCard/NotchTheme) only goes down; baseline = what exists.
+# shellcheck disable=SC2046,SC2010
+handCards=$(cat $root/objects/**/qml/Island*.qml $(ls $root/objects/**/qml/Notch*.qml | grep -v -e NotchCard.qml -e NotchTheme.qml) | sed 's|//.*||' | grep -cE 'gradient: *[A-Za-z.]*cardGradient' || true)
+if [ "$handCards" -gt 43 ]; then
+  echo "qml-lint: $handCards hand-built cards (cardGradient outside NotchCard, baseline 43): use NotchCard" >&2
+  status=1
+fi
+# Kit decision 13: flat fills only, no inline Gradient {} blocks on notch cards or bars.
+for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  if sed 's|//.*||' "$f" | grep -nE 'gradient:\s*Gradient\s*\{' >&2; then
+    echo "qml-lint: inline Gradient in $f (use flat NotchTheme tokens)" >&2
+    status=1
+  fi
+done
+
+# The UI kit gallery runs the real Island and panels next to the live shell, so a
+# file that starts a process (`Process {`, `execDetached(`) must say what it does in
+# preview: guard it with `RuntimeMode.preview`, or mark the file `// preview-safe: <why>`.
+# (The gallery once switched the user's real Night Mode off on every reload, and its
+# Power tab could reboot the machine.)
+for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
+  if sed 's|//.*||' "$f" | grep -qE '^\s*Process\s*\{|execDetached\(' \
+      && ! grep -qE 'RuntimeMode\.preview|preview-safe:' "$f"; then
+    echo "qml-lint: $f starts a process but never mentions RuntimeMode.preview (guard it, or add '// preview-safe: <why>')" >&2
+    status=1
+  fi
+done
+
+# The window box geometry is one set of numbers in three languages: the screen frame
+# (QML), the band (QML) and the ring's window-rule (Rust, written into Niri's config).
+# They must agree, or the outlines stop being concentric.
+num() { grep -oE "$1" "$2" | head -n 1 | grep -oE '[0-9]+' | tail -n 1; }
+radiusFrame=$(num 'cornerRadius: [0-9]+' $root/objects/notch/qml/ScreenFrame.qml)
+radiusBand=$(num 'windowRadius: [0-9]+' $root/objects/windowbox/qml/NotchWindowBand.qml)
+radiusRule=$(num 'WINDOW_RADIUS: u32 = [0-9]+' $root/objects/lomo-ctl/rs/src/targets/mod.rs)
+ringShell=$(num 'screenFrameThickness: [0-9]+' $root/objects/shell.qml)
+ringBand=$(num 'ringWidth: [0-9]+' $root/objects/windowbox/qml/NotchWindowBand.qml)
+ringRule=$(num 'RING_WIDTH: u32 = [0-9]+' $root/objects/lomo-ctl/rs/src/targets/mod.rs)
+if [ "$radiusFrame" != "$radiusBand" ] || [ "$radiusBand" != "$radiusRule" ]; then
+  echo "qml-lint: window radius disagrees: ScreenFrame $radiusFrame, NotchWindowBand $radiusBand, niri_kdl WINDOW_RADIUS $radiusRule" >&2
+  status=1
+fi
+if [ "$ringShell" != "$ringBand" ] || [ "$ringBand" != "$ringRule" ]; then
+  echo "qml-lint: ring width disagrees: screenFrameThickness $ringShell, NotchWindowBand $ringBand, niri_kdl RING_WIDTH $ringRule" >&2
+  status=1
+fi
+
+# Every shared notch widget has a specimen in the UI kit gallery and a
+# row in the kit doc (sub-views, logic helpers and tokens are exempt).
+for f in $root/objects/**/qml/Notch*.qml; do
+  name=$(basename "$f" .qml)
+  case "$name" in
+    NotchControl*|NotchMonitor*|NotchAppMeta|NotchDisplayState|NotchFormat|NotchArm|NotchDates|NotchWellbeing|NotchViewPane|NotchTheme|NotchMediaArt) continue ;;
+  esac
+  # No `cat | grep -q`: under pipefail, grep closing the pipe early fails the check at random.
+  if ! grep -q "$name" $root/objects/uigallery/qml/UiKitComponents*.qml; then
+    echo "qml-lint: $name has no specimen in objects/uigallery/qml/UiKitComponents*.qml" >&2
+    status=1
+  fi
+  if ! grep -q "$name" $root/docs/notch-ui-kit.md; then
+    echo "qml-lint: $name is not documented in docs/notch-ui-kit.md" >&2
+    status=1
+  fi
+done
+
+
+# Values that live in two places must agree. The unfocused ring tone is painted by the daemon
+# (the Niri border) and by the shell (the band); the notch's rest geometry is Island's and the
+# pill's (NotchHang).
+rust_tone=$(grep -oE 'UNFOCUSED_RING_TONE: f32 = [0-9.]+' $root/objects/lomo-ctl/rs/src/targets/mod.rs | grep -oE '[0-9.]+$')
+qml_tone=$(grep -oE 'unfocusedTone: [0-9.]+' $root/objects/windowbox/qml/WindowBoxes.qml | grep -oE '[0-9.]+$')
+if [ -n "$rust_tone" ] && [ "$rust_tone" != "$qml_tone" ]; then
+  echo "qml-lint: WindowBoxes.unfocusedTone ($qml_tone) differs from UNFOCUSED_RING_TONE in targets/mod.rs ($rust_tone)" >&2
+  status=1
+fi
+island_ear=$(grep -oE 'targetEarRadius: panelOpen \? [0-9]+ : [0-9]+' $root/objects/notch/qml/Island.qml | grep -oE '[0-9]+$')
+island_bottom=$(grep -oE 'targetBottomRadius: panelOpen \? [0-9]+ : [0-9]+' $root/objects/notch/qml/Island.qml | grep -oE '[0-9]+$')
+hang_ear=$(grep -oE 'earRadius: [0-9]+' $root/objects/notch/qml/NotchHang.qml | head -n 1 | grep -oE '[0-9]+$')
+hang_bottom=$(grep -oE 'bottomRadius: [0-9]+' $root/objects/notch/qml/NotchHang.qml | head -n 1 | grep -oE '[0-9]+$')
+if [ "$island_ear" != "$hang_ear" ] || [ "$island_bottom" != "$hang_bottom" ]; then
+  echo "qml-lint: NotchHang ear/bottom radius ($hang_ear/$hang_bottom) differs from Island's rest geometry ($island_ear/$island_bottom)" >&2
+  status=1
+fi
+
+# Ratchet: files already migrated to uidb rules must not regress (borders, gradients,
+# NotchGlyph, raw TextInput, off-scale radii, or missing :focus-visible keyNav/selectedIndex: -1).
+# Add each notch view here as its audit closes.
+for rel in \
+  objects/notch/notchbattery/qml/NotchControlBluetooth.qml \
+  objects/notch/notchbattery/qml/NotchControlVpn.qml \
+  objects/notch/notchbattery/qml/NotchControlWifi.qml \
+  objects/notch/notchbattery/qml/NotchMonitorProcesses.qml \
+  objects/notch/notchbattery/qml/NotchMonitorDisk.qml \
+  objects/notch/notchbattery/qml/NotchMonitorNetwork.qml; do
+  f="$root/$rel"
+  [ -f "$f" ] || continue
+  if sed 's|//.*||' "$f" | grep -nE 'border\.(width|color)\s*:|gradient\s*:|cardGradient|\bNotchGlyph\b|\bTextInput\b' >&2; then
+    echo "qml-lint: uidb regression in migrated file $f (no border/gradient/NotchGlyph/raw TextInput)" >&2
+    status=1
+  fi
+  if sed 's|//.*||' "$f" | grep -nE 'radius\s*:\s*(2|5|7|8|9|10|11|13|14|15|16|18|20)\b' >&2; then
+    echo "qml-lint: off-scale radius in migrated file $f (use 1/3/4/6/12/24)" >&2
+    status=1
+  fi
+  if grep -qE 'property int selectedIndex\b' "$f"; then
+    if ! grep -qE '\bkeyNav\b' "$f" || ! grep -qE 'selectedIndex\s*:\s*-1' "$f"; then
+      echo "qml-lint: missing :focus-visible guard (keyNav + selectedIndex: -1) in $f" >&2
+      status=1
+    fi
+  fi
+done
+
+# The repo map (core/sh/lomo-map): every source file has a header, every area exists, every
+# path docs/agents/map-concepts.md names exists.
+bash "$root/core/sh/lomo-map" --check "$root" || status=1
+
+test "$status" -eq 0 || exit 1
+echo "qml-lint: ok"

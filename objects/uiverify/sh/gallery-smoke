@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Load objects/UiKitGallery.qml in smoke mode and fail on QML load errors.
+# Smoke mode walks every page: each Components category and every Panels state
+# (the real Island opened on each tab and sub-view, fed by the mock daemon),
+# then prints UIKIT-SMOKE-DONE and quits. This catches load-time mistakes that
+# `qmlformat` cannot (bad property names, nested inline components, missing
+# types) in code that only runs when a state is opened. Needs a Wayland session.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  echo "gallery-smoke: no Wayland session, skipped"
+  exit 0
+fi
+
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+LOMO_GALLERY_SMOKE=1 timeout --signal=TERM 120 quickshell -p "$repo/objects/UiKitGallery.qml" > "$log" 2>&1 || true
+
+errors="$("$repo/objects/uiverify/sh/lomo-log-errors" < "$log")"
+if [ -n "$errors" ]; then
+  echo "gallery-smoke: QML errors while walking the gallery:" >&2
+  printf '%s\n' "$errors" >&2
+  exit 1
+fi
+if ! grep -q 'UIKIT-SMOKE-DONE' "$log"; then
+  echo "gallery-smoke: the walk did not finish (no UIKIT-SMOKE-DONE); last lines:" >&2
+  sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -8 >&2
+  exit 1
+fi
+echo "gallery-smoke: every page and state loaded cleanly"

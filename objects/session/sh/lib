@@ -1,0 +1,71 @@
+# Shared helpers of the session verbs: the host name, the journal without colour codes, the service state.
+# shellcheck shell=bash
+
+# shellcheck disable=SC2034 # used by the scripts that source this file
+repo="${LOMO_ROOT:-$HOME/lomo}"
+
+# Where private hosts live when they are not in the checkout: a flake that imports lomo (`lib.mkHost`).
+private="${LOMO_PRIVATE:-$HOME/lomo-private}"
+
+# The flake host of this machine: $LOMO_HOST, else the hostname when it is a host profile, else laptop.
+default_host() {
+  local h="${LOMO_HOST:-$(hostname)}"
+  if [ -d "$repo/objects/system/nix/hosts/$h" ] || [ -d "$private/hosts/$h" ]; then printf '%s' "$h"; else printf 'laptop'; fi
+}
+
+# flake_of <host> : sets `flake_args`, the arguments of nixos-rebuild for that host. A host kept in the checkout is built from
+# the checkout; otherwise from the private flake, with the checkout in place of its pinned lomo input.
+flake_of() {
+  if [ ! -d "$repo/objects/system/nix/hosts/$1" ] && [ -d "$private/hosts/$1" ]; then
+    flake_args=(--flake "$private#$1" --override-input lomo "git+file://$repo")
+  else
+    flake_args=(--flake "$repo#$1")
+  fi
+}
+
+# journal <unit>... : the journal of this boot without colour codes.
+journal() {
+  local args=() u
+  for u in "$@"; do args+=(-u "$u"); done
+  journalctl --user -b --no-pager "${args[@]}" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g'
+}
+
+# unit_of shell|daemon : the user service name.
+unit_of() {
+  case "$1" in
+    shell) printf 'lomo-shell' ;;
+    daemon) printf 'lomo-ctl-daemon' ;;
+    *) echo "session: unknown target '$1' (shell|daemon|all)" >&2; return 2 ;;
+  esac
+}
+
+# since_of <unit> : the time of day the service started.
+since_of() { systemctl --user show "$1" -p ActiveEnterTimestamp --value 2>/dev/null | awk '{ print $3 }'; }
+
+# problems : one line per thing that is wrong with the two services, nothing when both are fine.
+# The shell is stale when its last reload failed (it keeps the old config in memory); the daemon is stale when its
+# binary is not the one the unit now points to (a `switch` does not restart it).
+problems() {
+  local t u state last pid running installed
+  for t in shell daemon; do
+    u="$(unit_of "$t")"
+    state="$(systemctl --user is-active "$u" 2>/dev/null || true)"
+    if [ "$state" != active ]; then printf '%s is not running (lomo session restart %s)\n' "$t" "$t"; continue; fi
+    if [ "$t" = shell ]; then
+      last="$(journal "$u" | grep -E 'Configuration Loaded|Failed to load configuration' | tail -n 1 || true)"
+      case "$last" in
+        *"Failed to load"*)
+          printf 'shell: the last reload failed, it runs an old config (%s)\n' \
+            "$(journal "$u" | grep -A1 'Failed to load' | tail -n 1 | sed 's/^.*caused by //')" ;;
+      esac
+    else
+      pid="$(systemctl --user show "$u" -p MainPID --value)"
+      running="$(readlink "/proc/$pid/exe" 2>/dev/null || true)"
+      installed="$(systemctl --user show "$u" -p ExecStart --value | grep -o 'path=[^ ;]*' | head -n 1 | cut -d= -f2)"
+      # Both are `<store package>/bin/<name>` (the running one is the wrapped binary): compare the packages.
+      if [ -n "$running" ] && [ -n "$installed" ] && [ "${running%/bin/*}" != "${installed%/bin/*}" ]; then
+        printf 'daemon: runs an older build than the installed one (lomo session restart daemon)\n'
+      fi
+    fi
+  done
+}

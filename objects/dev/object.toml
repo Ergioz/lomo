@@ -1,0 +1,13 @@
+# The `dev` object: the development base (nix-ld, direnv, coding CLIs), Docker and global Node.js.
+#
+# `my.dev.enable` is the base (devShells-first, ADR-0003); `my.dev.docker.enable` and `my.dev.node.enable` are opt-ins of the same object.
+name = "dev"
+layer = "dev"
+summary = "Development base, Docker daemon and global Node.js."
+
+[nix]
+system = "nix/system.nix"
+option = "my.dev.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# A throwaway System Tray app (StatusNotifierItem) for auditing the notch's
+# Tray sub-view without touching a real app: it shows up in Monitor > Tray with
+# an "Open" and a Quit action, and exits when it receives SecondaryActivate (the
+# call the notch makes for Quit on an app without a window or menu). Everything
+# it receives is appended to $XDG_RUNTIME_DIR/lomo-fixtures/fake-tray.log.
+#   lomo-fake-tray start    # run in the background
+#   lomo-fake-tray stop     # end exactly that process
+#   lomo-fake-tray log      # what it received (Activate / SecondaryActivate)
+set -euo pipefail
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/lomo-fixtures"
+pidfile="$dir/fake-tray.pid"
+logfile="$dir/fake-tray.log"
+mkdir -p "$dir"
+
+running() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
+
+case "${1:-}" in
+  start)
+    if running; then echo "lomo-fake-tray: already running"; exit 0; fi
+    : > "$logfile"
+    # shellcheck disable=SC2016
+    env -u LD_LIBRARY_PATH nix shell --impure --expr \
+      'let p = import (builtins.getFlake "nixpkgs") { system = builtins.currentSystem; }; in p.python3.withPackages (ps: [ ps.dbus-next ])' \
+      -c python3 -I - "$logfile" > /dev/null 2>&1 <<'PY' &
+import asyncio, sys
+from dbus_next.aio import MessageBus
+from dbus_next.service import ServiceInterface, method, dbus_property
+from dbus_next import Variant
+
+log = open(sys.argv[1], "a", buffering=1)
+
+class Item(ServiceInterface):
+    def __init__(self):
+        super().__init__("org.kde.StatusNotifierItem")
+
+    @dbus_property(access=__import__("dbus_next").PropertyAccess.READ)
+    def Category(self) -> "s": return "ApplicationStatus"
+    @dbus_property(access=__import__("dbus_next").PropertyAccess.READ)
+    def Id(self) -> "s": return "lomo-fixture-tray"
+    @dbus_property(access=__import__("dbus_next").PropertyAccess.READ)
+    def Title(self) -> "s": return "Lomo fixture app"
+    @dbus_property(access=__import__("dbus_next").PropertyAccess.READ)
+    def Status(self) -> "s": return "Active"
+    @dbus_property(access=__import__("dbus_next").PropertyAccess.READ)
+    def IconName(self) -> "s": return "application-x-executable"
+    @dbus_property(access=__import__("dbus_next").PropertyAccess.READ)
+    def ItemIsMenu(self) -> "b": return False
+
+    @method()
+    def Activate(self, x: "i", y: "i"):
+        log.write("Activate\n")
+
+    @method()
+    def SecondaryActivate(self, x: "i", y: "i"):
+        log.write("SecondaryActivate (Quit)\n")
+        asyncio.get_event_loop().call_later(0.2, lambda: sys.exit(0))
+
+async def main():
+    bus = await MessageBus().connect()
+    bus.export("/StatusNotifierItem", Item())
+    name = "org.kde.StatusNotifierItem-%d-1" % __import__("os").getpid()
+    await bus.request_name(name)
+    intro = await bus.introspect("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher")
+    proxy = bus.get_proxy_object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", intro)
+    watcher = proxy.get_interface("org.kde.StatusNotifierWatcher")
+    await watcher.call_register_status_notifier_item(name)
+    log.write("registered %s\n" % name)
+    await asyncio.get_event_loop().create_future()
+
+asyncio.run(main())
+PY
+    echo $! > "$pidfile"
+    for _ in $(seq 1 60); do grep -q registered "$logfile" 2>/dev/null && break; sleep 1; done
+    if grep -q registered "$logfile"; then echo "lomo-fake-tray: registered"; else echo "lomo-fake-tray: did not register (see nix/dbus-next)" >&2; exit 1; fi
+    ;;
+  stop)
+    if running; then
+      # The pid is the `nix shell` wrapper; end its children first, then it.
+      pkill -P "$(cat "$pidfile")" 2>/dev/null || true
+      kill "$(cat "$pidfile")" 2>/dev/null || true
+    fi
+    rm -f "$pidfile"
+    echo "lomo-fake-tray: stopped"
+    ;;
+  log) cat "$logfile" 2>/dev/null || true ;;
+  *) echo "usage: lomo-fake-tray {start|stop|log}" >&2; exit 2 ;;
+esac

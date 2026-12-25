@@ -1,0 +1,7 @@
+# The `notchmedia` object: the Media panel of the notch.
+name = "notchmedia"
+layer = "shell"
+summary = "The Media panel: now playing, scrubber, audio outputs."
+depends = ["uikit"]
+
+[parts.qml]

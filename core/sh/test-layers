@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Tests the layer-direction lint of `lomo core lint` on small throwaway repos built in a temp folder.
+#
+# Each case writes a few manifests and QML files, runs the real dispatcher on them and checks the
+# result (exit code and one expected message). Run: core/sh/test-layers
+set -euo pipefail
+
+CORE="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+fail=0
+
+# obj <root> <name> <layer> [extra toml lines...]: manifest at <root>/objects/<name>/object.toml
+# (a name with a slash is nested: parent/child -> objects/parent/child, object name child)
+obj() {
+  local root="$1" path="$2" layer="$3" name; shift 3
+  name="$(basename "$path")"
+  mkdir -p "$root/objects/$path"
+  { printf 'name = "%s"\nlayer = "%s"\nsummary = "test object"\n' "$name" "$layer"; printf '%s\n' "$@"; } > "$root/objects/$path/object.toml"
+}
+qml() { mkdir -p "$(dirname "$1")"; printf '%s\n' "$2" > "$1"; }
+
+# run_case <label> <expected-exit> <expected-text or ""> <setup-function>
+run_case() {
+  local label="$1" want="$2" text="$3" setup="$4" root out rc=0
+  root="$TMP/$label"
+  mkdir -p "$root"
+  cp -r "$CORE" "$root/core"
+  # A minimal `core` manifest: the real one owns repo files this throwaway tree does not have.
+  printf 'name = "core"\nlayer = "dev"\nsummary = "test core"\n[verbs.lint]\nsummary = "lint"\nbuiltin = true\n' > "$root/core/object.toml"
+  "$setup" "$root"
+  out="$(LOMO_ROOT="$root" "$root/core/sh/lomo" --progress=none core lint 2>&1)" || rc=$?
+  if [ "$rc" -ne "$want" ] || { [ -n "$text" ] && ! grep -qF -- "$text" <<< "$out"; }; then
+    printf 'FAIL %s: exit %s (want %s), wanted "%s"\n%s\n' "$label" "$rc" "$want" "$text" "$out"
+    fail=1
+  else
+    printf 'ok   %s\n' "$label"
+  fi
+}
+
+s_down() { obj "$1" a apps 'depends = ["b"]'; obj "$1" b system; }
+s_up() { obj "$1" a system 'depends = ["b"]'; obj "$1" b apps; }
+s_same() { obj "$1" a shell 'depends = ["b"]'; obj "$1" b shell; }
+s_core() { obj "$1" a system 'depends = ["core"]'; }
+s_cycle() { obj "$1" a shell 'depends = ["b"]'; obj "$1" b shell 'depends = ["a"]'; }
+s_child_up() { obj "$1" a system; obj "$1" a/c apps; }
+s_child_ok() { obj "$1" a shell; obj "$1" a/c system; }
+s_import_undeclared() {
+  obj "$1" a apps; obj "$1" b system
+  qml "$1/objects/b/qml/B.qml" 'Item {}'
+  qml "$1/objects/a/qml/A.qml" $'import "../../b/qml"\nItem {}'
+}
+s_import_declared() { s_import_undeclared "$1"; obj "$1" a apps 'depends = ["b"]'; }
+s_import_up() {
+  obj "$1" a system 'depends = ["b"]'; obj "$1" b apps
+  qml "$1/objects/b/qml/B.qml" 'Item {}'
+  qml "$1/objects/a/qml/A.qml" $'import "../../b/qml"\nItem {}'
+}
+s_import_missing() { obj "$1" a apps; qml "$1/objects/a/qml/A.qml" $'import "../../nope/qml"\nItem {}'; }
+s_import_unowned() { obj "$1" a apps; mkdir -p "$1/old"; qml "$1/objects/a/qml/A.qml" $'import "../../../old"\nItem {}'; }
+s_warn() {
+  obj "$1" a apps 'depends = ["b"]'; obj "$1" b system
+  qml "$1/objects/a/qml/A.qml" 'Item {}'; qml "$1/objects/b/qml/B.qml" 'Item {}'
+}
+
+# Every case also needs the parts folders the manifests do not declare to be absent: none are.
+# Every file in these throwaway repos sits inside an object folder, so ownership passes.
+run_case down 0 "" s_down
+run_case up 1 "reaches up" s_up
+run_case same-layer 0 "" s_same
+run_case core-exempt 0 "" s_core
+run_case cycle 1 "dependency cycle" s_cycle
+run_case child-higher 1 "higher than its parent" s_child_up
+run_case child-lower 0 "" s_child_ok
+run_case import-undeclared 1 "does not list it in depends" s_import_undeclared
+run_case import-declared 0 "" s_import_declared
+run_case import-up 1 "reaches up" s_import_up
+run_case import-missing 1 "does not exist" s_import_missing
+run_case import-unowned 1 "no object owns" s_import_unowned
+run_case depends-warning 0 "no QML import links them" s_warn
+exit "$fail"

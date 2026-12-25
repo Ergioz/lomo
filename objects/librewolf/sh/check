@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# `lomo librewolf check`: the headless smoke run (chrome checks, hover bar, JS menus, hot reload, rail config).
+#
+# It stops any sandbox browser first and again at the end; it never opens a real window.
+set -euo pipefail
+exec "$LOMO_ROOT/objects/librewolf/sh/smoke"

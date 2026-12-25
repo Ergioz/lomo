@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Read a Quickshell log on stdin and print the lines that mean a QML mistake
+# (exit 0 either way; the caller decides what to do with the output). One list
+# for `lomo-gallery` and `gallery-smoke`: scene warnings count too, because a
+# bad id or property there leaves a page blank while everything still "loads".
+sed 's/\x1b\[[0-9;]*m//g' \
+  | grep -E 'ERROR|WARN scene|illegally masks|not a type|ReferenceError|TypeError|Cannot (override|assign)|Unable to assign|Binding loop|UIKIT-FOOTER-CLIPPED' \
+  | grep -v -e 'valid color name' -e 'qt.qpa' \
+  || true

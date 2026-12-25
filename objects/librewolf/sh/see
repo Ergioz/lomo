@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# `lomo librewolf see <out.png> [selector]`: screenshot of the running sandbox, whole window or one element.
+#
+# Read the PNG afterwards. Popups are not drawn headless: use `popup` for those.
+set -euo pipefail
+fox="$LOMO_ROOT/objects/librewolf/sh/lomo-fox"
+if "$fox" status | grep -q "not running"; then echo "librewolf see: the sandbox is not running (lomo librewolf start)" >&2; exit 1; fi
+"$fox" snap "$@"

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Drive a throwaway headless LibreWolf from the shell (read the chrome DOM, computed styles, screenshots, live CSS, checks).
+#   lomo-fox start [--full] [--chrome DIR] [--legacy] [--mode dark|light] [--palette NAME] [--size WxH]   # fresh profile, the module's prefs and AutoConfig, Marionette on :2859;
+#     # chrome DIR defaults to the object's css/js/data files (hot-reloaded); --legacy: Firefox's own load too (reaches websites);
+#     # --full: with the policy extensions (needs network)
+#   lomo-fox start --window   # a real window on an empty Niri workspace (popups are drawn); `grab <out.png>` = grim of the output; stop returns you
+#   lomo-fox stop | status
+#   lomo-fox dom [selector] [depth]              # geometry tree of the visible chrome
+#   lomo-fox style <selector> [prop...]          # computed style
+#   lomo-fox snap <out.png> [selector]           # whole window or one element
+#   lomo-fox grab <out.png>                      # grim of the whole output, popups included (start --window only)
+#   lomo-fox css <file.css>... | css reload      # register sheets live, no restart
+#   lomo-fox open <url>                          # navigate the current tab (about:preferences, a site)
+#   lomo-fox hover <selector> | <x> <y>             # move the pointer (hover states, the sidebar rail opening)
+#   lomo-fox selectors <file.css>                # selectors that match nothing in the chrome
+#   lomo-fox check <checks.json>                 # assertions, exit 1 on failure (the gate runs it)
+#   lomo-fox eval '<chrome js, use return>'
+# Never touches the real profile. The engine is py/lomo-fox.py, run with python3 from nixpkgs. Docs: objects/librewolf/GUIDE.md.
+set -euo pipefail
+root="${LOMO_ROOT:-$HOME/lomo}"
+exec env -u LD_LIBRARY_PATH nix shell nixpkgs#python3 -c python3 -I "$root/objects/librewolf/py/lomo-fox.py" "$@"

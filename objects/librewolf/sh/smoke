@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Start the throwaway LibreWolf with the checkout's real stylesheets and run the chrome checks in
+# objects/librewolf/data/chrome-checks.json, prove the checks can fail, then prove the AutoConfig hot reload
+# (`lomo-chrome.cfg`) repaints the browser when a stylesheet is saved (second start, a temporary stylesheet).
+# The gate runs it when the browser module, `lomo-fox`, the stylesheets or the checks change: a browser update or an edit that
+# renames, hides or restyles a piece of chrome turns this red. The self-test breaks one selector on purpose and demands a failure.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
+fox="$repo/objects/librewolf/sh/lomo-fox"
+checks="$repo/objects/librewolf/data/chrome-checks.json"
+tmp="$(mktemp -d)"
+trap '"$fox" stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+
+"$fox" stop >/dev/null 2>&1 || true
+"$fox" start
+"$fox" check "$checks"
+
+# The stylesheets and scripts may only read `--n-*` theme tokens that `lomo-ctl theme apply` really renders into
+# `lomo-colors.css` (the sandbox profile has the real output): a renamed or removed token would silently fall back.
+tokens="${XDG_RUNTIME_DIR:-/tmp}/lomo-fox/home/.librewolf/default/chrome/lomo-colors.css"
+[ -s "$tokens" ] || { echo "librewolf-smoke: the sandbox has no rendered $tokens" >&2; exit 1; }
+emitted="$(grep -ohE -- '--n-[a-z0-9-]+:' "$tokens" | tr -d : | sort -u)"
+referenced="$(grep -ohE 'var\(--n-[a-z0-9-]+' "$repo"/objects/librewolf/css/*.css "$repo"/objects/librewolf/js/*.js 2>/dev/null | sed 's/^var(//' | sort -u)"
+missing="$(comm -13 <(printf '%s\n' "$emitted") <(printf '%s\n' "$referenced"))"
+if [ -n "$missing" ]; then
+  echo "librewolf-smoke: the browser files read theme tokens lomo-ctl does not emit:" >&2
+  printf '  %s\n' $missing >&2
+  exit 1
+fi
+[ -n "$emitted" ] && [ -n "$referenced" ] || { echo "librewolf-smoke: the token scan found nothing to compare (emitted: ${emitted:+yes}, read: ${referenced:+yes})" >&2; exit 1; }
+
+echo '[{"name": "deliberately broken selector", "sel": "#lomo-no-such-element"}]' > "$tmp/broken.json"
+if "$fox" check "$tmp/broken.json" >/dev/null 2>&1; then
+  echo "librewolf-smoke: a broken selector passed, the checks cannot fail" >&2
+  exit 1
+fi
+# The bar from the top edge: hidden at rest, there when the pointer touches the top edge, gone when it leaves.
+# A synthesized pointer move can be dropped while the machine is busy (the gate runs cargo beside this), so the move is repeated on each try.
+opacity() { "$fox" style "#navigator-toolbox" opacity | awk '{print $2}'; }
+bar_is() { for _ in 1 2 3 4 5 6 7 8 9 10; do [ "$(opacity)" = "$1" ] && return 0; [ -n "${3:-}" ] && "$fox" hover $3 >/dev/null; sleep 0.5; done; echo "librewolf-smoke: $2" >&2; exit 1; }
+bar_is 0 "the bar is visible at rest"
+"$fox" hover 600 4 >/dev/null
+bar_is 1 "the bar did not come down at the top edge" "600 4"
+"$fox" hover 400 400 >/dev/null
+bar_is 0 "the bar did not go away" "400 400"
+
+# The page context menu (`menus.js`): a real right click opens our panel, not the native popup; a click on a row runs the
+# native command (a new tab) and everything closes with Firefox's own cleanup (`gContextMenu` back to null).
+"$fox" open 'data:text/html,<body style="margin:0"><a href="https://example.org/" style="display:block;height:300px">a link</a></body>' >/dev/null
+menu() { "$fox" eval "$1" | tr -d '"[:space:]'; }
+state='const p = document.querySelector("panel.lomo-menu"); return (p ? p.state + "," + p.querySelectorAll(".lm-item").length : "none") + "," + document.getElementById("contentAreaContextMenu").state'
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  "$fox" click 100 150 right >/dev/null
+  case "$(menu "$state")" in open,*) break ;; esac
+  sleep 0.5
+done
+got="$(menu "$state")"
+case "$got" in open,0,*|open,*,closed) ;; *) echo "librewolf-smoke: the page context menu did not open as our panel ($got)" >&2; exit 1 ;; esac
+case "$got" in open,0,*) echo "librewolf-smoke: the context menu panel has no rows ($got)" >&2; exit 1 ;; esac
+"$fox" eval 'const it = [...document.querySelectorAll("panel.lomo-menu .lm-item")].find((i) => /New Tab/.test(i.textContent)); it.click(); return 1' >/dev/null
+for _ in 1 2 3 4 5 6 7 8; do
+  [ "$(menu 'return [gBrowser.tabs.length, document.querySelectorAll("panel.lomo-menu").length, String(gContextMenu)].join(",")')" = "2,0,null" ] && break
+  sleep 0.5
+done
+[ "$(menu 'return [gBrowser.tabs.length, document.querySelectorAll("panel.lomo-menu").length, String(gContextMenu)].join(",")')" = "2,0,null" ] \
+  || { echo "librewolf-smoke: a click on a context menu row did not run its command and close the menu" >&2; exit 1; }
+
+# The tab menu goes through the same code: a right click on the selected tab opens our panel, and "Pin Tab" pins it.
+tabpos="$("$fox" eval 'const r = gBrowser.selectedTab.getBoundingClientRect(); return Math.round(r.x + r.width / 2) + " " + Math.round(r.y + r.height / 2)' | tr -d '"')"
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  "$fox" click $tabpos right >/dev/null
+  case "$(menu "$state")" in open,*) break ;; esac
+  sleep 0.5
+done
+"$fox" eval 'const it = [...document.querySelectorAll("panel.lomo-menu .lm-item")].find((i) => /Pin Tab/.test(i.textContent)); it.click(); return 1' >/dev/null
+for _ in 1 2 3 4 5 6 7 8; do [ "$(menu 'return String(gBrowser.selectedTab.pinned)')" = "true" ] && break; sleep 0.5; done
+[ "$(menu 'return String(gBrowser.selectedTab.pinned)')" = "true" ] || { echo "librewolf-smoke: the tab context menu did not pin the tab" >&2; exit 1; }
+
+"$fox" stop >/dev/null
+
+# Hot reload: the sheet present at startup is applied, and a saved edit repaints within a few seconds.
+mkdir "$tmp/chrome"
+echo '#nav-bar { background-color: rgb(1, 2, 3) !important; }' > "$tmp/chrome/userChrome.css"
+"$fox" start --chrome "$tmp/chrome" >/dev/null
+painted() { "$fox" style "#nav-bar" background-color | grep -qF "$1"; }
+painted "rgb(1, 2, 3)" || { echo "librewolf-smoke: the startup sheet was not applied (lomo-chrome.cfg)" >&2; exit 1; }
+echo '#nav-bar { background-color: rgb(4, 5, 6) !important; }' > "$tmp/chrome/userChrome.css"
+for _ in 1 2 3 4 5 6 7 8; do painted "rgb(4, 5, 6)" && break; sleep 0.5; done
+painted "rgb(4, 5, 6)" || { echo "librewolf-smoke: an edited sheet was not hot-reloaded" >&2; exit 1; }
+
+# The rail's slots come from `rail-actions.json` and follow it live; a bad file is shown, not swallowed.
+cp "$repo/objects/librewolf/js/rail.js" "$repo/objects/librewolf/css/shadow.css" "$tmp/chrome/"
+echo '{"slots": ["menu", "screenshot", "mute-tab"]}' > "$tmp/chrome/rail-actions.json"
+"$fox" stop >/dev/null; "$fox" start --chrome "$tmp/chrome" >/dev/null
+slots() { "$fox" eval "return [...document.querySelector('sidebar-main').shadowRoot.querySelectorAll('#lomo-rail-slots button')].map(b => b.dataset.action || 'warning').join(' ')" | tr -d '"'; }
+for _ in 1 2 3 4 5 6 7 8; do [ "$(slots)" = "menu screenshot mute-tab" ] && break; sleep 0.5; done
+[ "$(slots)" = "menu screenshot mute-tab" ] || { echo "librewolf-smoke: the rail was not built from rail-actions.json" >&2; exit 1; }
+echo '{"slots": ["pip", "find"]}' > "$tmp/chrome/rail-actions.json"
+for _ in 1 2 3 4 5 6 7 8; do [ "$(slots)" = "pip find" ] && break; sleep 0.5; done
+[ "$(slots)" = "pip find" ] || { echo "librewolf-smoke: the rail did not follow an edit of rail-actions.json" >&2; exit 1; }
+echo '{"slots": ["pip", "find", "print", "devtools"]}' > "$tmp/chrome/rail-actions.json"
+for _ in 1 2 3 4 5 6 7 8; do [ "$(slots)" = "pip find print warning" ] && break; sleep 0.5; done
+[ "$(slots)" = "pip find print warning" ] || { echo "librewolf-smoke: more than 3 slots was not refused" >&2; exit 1; }
+
+echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, hot reload repaints, the rail follows its config)"

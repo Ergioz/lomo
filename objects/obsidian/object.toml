@@ -1,0 +1,42 @@
+# The `obsidian` object: an Obsidian vault wired to the lomo theme (seeded `.obsidian/` config, pinned community plugins).
+#
+# Seeding is a Home Manager activation (`nix/module.nix` runs `sh/lomo-obsidian-seed`); the colour snippet itself is
+# generated at runtime by `lomo-ctl theme apply` (target `objects/lomo-ctl/rs/src/targets/obsidian.rs`) and never declared here.
+# The vault is personal data outside this repo; `.obsidian/` at the repo root belongs to `core`.
+name = "obsidian"
+layer = "apps"
+summary = "Obsidian vault seeded for the lomo theme, with community plugins pinned by hash."
+
+# Shared files this object reads or feeds without owning them.
+touches = [
+  "objects/lomo-ctl/rs/src/targets/obsidian.rs",
+  "objects/lomo-ctl/rs/src/targets/obsidian_ui.rs",
+  "objects/lomo-ctl/rs/src/targets/obsidian_notch.css",
+]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.obsidian.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[parts.seed]
+
+[parts.js]
+
+[verbs.seed]
+run = "sh/lomo-obsidian-seed"
+summary = "Seed one vault by hand: lomo-obsidian-seed <vault-dir> <seed-dir> [<plugins-dir>] (normally run by the switch)."
+args = ["vault-dir", "seed-dir", "plugins-dir?"]
+cache = false
+
+[verbs.e2e]
+run = "sh/lomo-obsidian-e2e"
+summary = "Open Obsidian in a throwaway profile and vault and check the lomo theme and the package patch (needs a graphical session; --shots <dir> saves screenshots)."
+args = ["--shots", "dir?"]
+cache = false

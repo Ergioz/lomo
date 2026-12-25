@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Prepares one Obsidian vault for the lomo theme: seeds its `.obsidian/` config once, registers it
+# in `obsidian.json`, and drops the current `lomo-colors.css` snippet so the first launch is already
+# themed. It never creates the vault's own structure and never overwrites a file that exists,
+# because Obsidian and the user rewrite them. (One exception: `nativeMenus` is forced off, see below.)
+#   lomo-obsidian-seed <vault-dir> <seed-dir> [<plugins-dir>]
+# seed-dir holds the `*.json` seeds; plugins-dir holds one folder per community plugin id with its
+# `main.js`, `manifest.json` and `styles.css`. Run by the `seedObsidianVault` Home Manager activation
+# (objects/obsidian/nix/module.nix); needs `jq`.
+set -euo pipefail
+
+vault=${1:?usage: lomo-obsidian-seed <vault-dir> <seed-dir> [<plugins-dir>]}
+seed=${2:?usage: lomo-obsidian-seed <vault-dir> <seed-dir> [<plugins-dir>]}
+plugins=${3:-}
+config=${XDG_CONFIG_HOME:-$HOME/.config}/obsidian
+
+mkdir -p "$vault/.obsidian/snippets"
+for f in "$seed"/*.json; do
+  [ -e "$vault/.obsidian/$(basename "$f")" ] || install -m 0644 "$f" "$vault/.obsidian/$(basename "$f")"
+done
+
+# The one setting the theme depends on: native menus are the OS's, so context menus can only be
+# themed with Obsidian's own. Forced off on every run (the rest of `appearance.json` stays the user's).
+appearance=$vault/.obsidian/appearance.json
+if [ -f "$appearance" ] && [ "$(jq -r '.nativeMenus // true' "$appearance")" != "false" ]; then
+  tmp=$(mktemp "$appearance.XXXXXX")
+  jq '.nativeMenus = false' "$appearance" > "$tmp" && mv "$tmp" "$appearance"
+fi
+
+# Community plugins pinned in Nix: the code is rewritten on every run (it is a release artifact),
+# `data.json` (the plugin's settings) is never touched. A plugin that appears here for the first
+# time is also enabled; after that, enabling or disabling it in Obsidian is the user's call.
+if [ -n "$plugins" ]; then
+  list=$vault/.obsidian/community-plugins.json
+  [ -f "$list" ] || echo '[]' > "$list"
+  for src in "$plugins"/*/; do
+    id=$(basename "$src")
+    dest=$vault/.obsidian/plugins/$id
+    new=0; [ -d "$dest" ] || new=1
+    mkdir -p "$dest"
+    for f in main.js manifest.json styles.css; do
+      [ -f "$src/$f" ] && install -m 0644 "$src/$f" "$dest/$f"
+    done
+    if [ "$new" = 1 ]; then
+      tmp=$(mktemp "$list.XXXXXX")
+      jq --arg id "$id" 'if index($id) then . else . + [$id] end' "$list" > "$tmp" && mv "$tmp" "$list"
+    fi
+  done
+fi
+
+# The snippet `lomo-ctl theme apply` last wrote, so a vault is themed before the next apply.
+if [ -f "$config/snippets/lomo-colors.css" ] && [ ! -e "$vault/.obsidian/snippets/lomo-colors.css" ]; then
+  install -m 0644 "$config/snippets/lomo-colors.css" "$vault/.obsidian/snippets/lomo-colors.css"
+fi
+
+# Register the vault so `lomo-ctl` treats it as a Theme Target and Obsidian lists it.
+mkdir -p "$config"
+json=$config/obsidian.json
+[ -f "$json" ] || echo '{}' > "$json"
+vault=$(realpath "$vault")
+if ! jq -e --arg p "$vault" '(.vaults // {}) | to_entries | any(.value.path == $p)' "$json" > /dev/null; then
+  id=$(printf '%s' "$vault" | sha256sum | cut -c1-16)
+  tmp=$(mktemp "$json.XXXXXX")
+  jq --arg id "$id" --arg p "$vault" --argjson ts "$(($(date +%s) * 1000))" \
+    '.vaults = ((.vaults // {}) + {($id): {path: $p, ts: $ts}})' "$json" > "$tmp"
+  mv "$tmp" "$json"
+fi

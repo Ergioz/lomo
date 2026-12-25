@@ -1,0 +1,8 @@
+# The `theme` object: the versioned palettes and metrics the theme pipeline renders into every app, with its pipeline doc and matugen seed.
+#
+# `data/palettes/` (Live-Linked as `~/.config/lomo/palettes`) and `data/metrics.json` are what the pipeline reads. The renderer is `lomo-ctl`;
+# the flow is in `docs/agents/theme-pipeline.md`. Files it lists as generated at runtime are never declared in Nix.
+name = "theme"
+layer = "services"
+summary = "Palettes, metrics and the matugen seed of the theme pipeline."
+owns = ["docs/agents/theme-pipeline.md", "home/assets/seeds/matugen/*"]

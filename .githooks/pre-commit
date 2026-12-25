@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Fast pre-commit guardrail for lomo.
+# Activated via: git config core.hooksPath .githooks
+set -euo pipefail
+
+# 1. Flakes ignore untracked files: block commits when new Nix/QML/Rust files sit untracked.
+untracked=$(git ls-files --others --exclude-standard -- '*.nix' 'objects/*.qml' 'objects/lomo-ctl/rs/src/*.rs' 'objects/lomo-ctl/rs/tests/*.rs')
+if [ -n "$untracked" ]; then
+  echo "pre-commit: untracked .nix / objects/**/*.qml / lomo-ctl *.rs files (run 'git add -A'):" >&2
+  printf '  %s\n' $untracked >&2
+  exit 1
+fi
+
+# 2. Fast deterministic lint checks from flake.nix (seconds, no full NixOS build).
+nix build .#checks.x86_64-linux.qml-lint .#checks.x86_64-linux.repo-lint --no-link

@@ -1,0 +1,15 @@
+# The `lockscreen` object: `Lockscreen.qml` for the running session and `objects/greeter.qml` (greetd), sharing the Chamfer Hex look.
+name = "lockscreen"
+layer = "shell"
+summary = "The session lock screen and the greetd greeter (Quickshell entry plus the minimal Niri config it runs in)."
+depends = ["uikit"]
+owns = ["objects/greeter.qml"]
+
+[nix]
+system = "nix/system.nix"
+option = "my.lockscreen.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.qml]

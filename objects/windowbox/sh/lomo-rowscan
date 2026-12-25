@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Print the runs of one screen row that are a given colour: "x0 x1" per run, in logical pixels
+# of the capture (x relative to <x>). The window boxes use it to find where Niri really put a
+# tiled window, which Niri 26.04 does not report: the ring is the notch surface colour, so a
+# row through the top of the ring is one run per visible tile (`WindowBoxes.qml`, `calibrate`).
+#   lomo-rowscan <x> <y> <width> <rrggbb> [tolerance] [min-run]
+# x and y are layout-global logical pixels (grim -g). Tolerance is per channel (default 10),
+# min-run the shortest run reported (default 40).
+set -euo pipefail
+
+x="$1"; y="$2"; w="$3"; hex="${4#\#}"; tol="${5:-10}"; minrun="${6:-40}"
+r=$((16#${hex:0:2})); g=$((16#${hex:2:2})); b=$((16#${hex:4:2}))
+
+grim -s 1 -g "${x},${y} ${w}x1" -t ppm - | {
+  read -r _; read -r _; read -r _ # P6, dimensions, maxval
+  od -v -An -tu1 -w3
+} | awk -v R="$r" -v G="$g" -v B="$b" -v T="$tol" -v M="$minrun" '
+  function ab(v) { return v < 0 ? -v : v }
+  {
+    hit = ab($1 - R) <= T && ab($2 - G) <= T && ab($3 - B) <= T
+    if (hit && start < 0) start = NR - 1
+    if (!hit && start >= 0) { if (NR - 1 - start >= M) print start, NR - 1; start = -1 }
+  }
+  BEGIN { start = -1 }
+  END { if (start >= 0 && NR - start >= M) print start, NR }
+'

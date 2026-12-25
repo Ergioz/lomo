@@ -1,0 +1,66 @@
+# The colour pairs whose WCAG contrast `lomo uidb contrast` measures on the real NotchTheme of every sample theme, in dark and light: `label | foreground | background`; a foreground may be a token, `token@alpha` (blended over the background) or `#hex`.
+current item tone against the card | softHover | softCard
+current item tone against the track or button fill | softHover | softDeep
+selected segment, current item against selected | softAccentFill | softAccent
+accent line against the card | accent | softCard
+accent label on the selected fill | accent | softAccent
+accent ring at half strength on the pill | accent@0.5 | softHover
+label fg on the card | fg | softCard
+label muted on the card | fgMuted | softCard
+success on the card | success | softCard
+warning on the card | warning | softCard
+danger on the card | danger | softCard
+danger on the neutral button fill | danger | softDeep
+danger on the armed fill (soft) | danger | softDanger
+danger on the armed fill (strong) | danger | softDangerFill
+switch track off against the card | softTrack | softCard
+switch track on against the card | accent | softCard
+switch knob on the track on | knob | accent
+switch knob on the track off | knob | softTrack
+switch off fill muted 45 percent against the card | fgMuted@0.45 | softCard
+switch off fill muted 55 percent against the card | fgMuted@0.55 | softCard
+switch off outline muted against the card | fgMuted | softCard
+switch knob card colour on the track on | softCard | accent
+switch knob accentFg on the track on | accentFg | accent
+tooltip surface (bg) against the card | bg | softCard
+tooltip surface (bg) against the deep surface | bg | softDeep
+tooltip text on the tooltip surface | fg | bg
+tooltip surface softCard against bg | softCard | bg
+tooltip key text on the key cap | fgMuted | softDeep
+tooltip muted key text on the tooltip surface | fgMuted | softHover
+muted text alpha 56 on softCard | fg@0.56 | softCard
+muted text alpha 56 on softDeep | fg@0.56 | softDeep
+muted text alpha 56 on softHover | fg@0.56 | softHover
+muted text alpha 56 on bg | fg@0.56 | bg
+muted text alpha 62 on softCard | fg@0.62 | softCard
+muted text alpha 62 on softDeep | fg@0.62 | softDeep
+muted text alpha 62 on softHover | fg@0.62 | softHover
+muted text alpha 62 on bg | fg@0.62 | bg
+muted text alpha 68 on softCard | fg@0.68 | softCard
+muted text alpha 68 on softDeep | fg@0.68 | softDeep
+muted text alpha 68 on softHover | fg@0.68 | softHover
+muted text alpha 68 on bg | fg@0.68 | bg
+muted text alpha 74 on softCard | fg@0.74 | softCard
+muted text alpha 74 on softDeep | fg@0.74 | softDeep
+muted text alpha 74 on softHover | fg@0.74 | softHover
+muted text alpha 74 on bg | fg@0.74 | bg
+icon button accent glyph on the neutral fill | accent | softDeep
+icon button success glyph on the neutral fill | success | softDeep
+icon button danger glyph on the neutral fill | danger | softDeep
+icon button muted glyph on the neutral fill | fgMuted | softDeep
+accent label on the neutral button fill | accent | softDeep
+accent label on the accent fill (accentFg) | accentFg | accent
+tile glyph accent on the stronger soft accent well | accent | softAccentFill
+tile chevron hover pill off (softDeep) against softCard | softDeep | softCard
+tile chevron hover glyph fg on softDeep | fg | softDeep
+tile chevron hover glyph fg on softAccentFill | fg | softAccentFill
+tile chevron hover pill on fg@0.10 against softAccent | fg@0.10 | softAccent
+tile chevron hover pill on fg@0.12 against softAccent | fg@0.12 | softAccent
+tile chevron hover pill on fg@0.14 against softAccent | fg@0.14 | softAccent
+pill test off fg@0.12 against softCard | fg@0.12 | softCard
+pill test off fg@0.16 against softCard | fg@0.16 | softCard
+pill test off fg@0.20 against softCard | fg@0.20 | softCard
+pill test on fg@0.18 against softAccent | fg@0.18 | softAccent
+pill test on fg@0.22 against softAccent | fg@0.22 | softAccent
+pill test on accent@0.35 against softAccent | accent@0.35 | softAccent
+pill test on accent@0.45 against softAccent | accent@0.45 | softAccent

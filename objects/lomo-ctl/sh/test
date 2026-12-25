@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# `lomo lomo-ctl test`: cargo clippy (warnings are errors) and the cargo test suite of the daemon and CLI, in the crate's dev shell.
+set -euo pipefail
+# shellcheck source=core/sh/lib/verb.sh
+. "${LOMO_ROOT:-$HOME/lomo}/core/sh/lib/verb.sh"
+
+verb_begin
+cd "${LOMO_ROOT:-$HOME/lomo}/objects/lomo-ctl/rs"
+verb_stage 0 2 "cargo clippy" nix develop ../../..#lomo-ctl -c cargo clippy --all-targets -- -D warnings
+verb_stage 1 2 "cargo test" nix develop ../../..#lomo-ctl -c cargo test
+verb_ok "clippy and tests pass"

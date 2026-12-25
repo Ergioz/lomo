@@ -1,0 +1,6 @@
+# The `uikit` object: the Notch widgets, tokens and drawing primitives that every shell object builds on (catalogue in docs/notch-ui-kit.md).
+name = "uikit"
+layer = "shell"
+summary = "The notch's shared UI kit: theme tokens, metrics, glyphs, widgets (pill, card, tile, field, slider...) and the blur and shadow primitives every panel is built from."
+
+[parts.qml]

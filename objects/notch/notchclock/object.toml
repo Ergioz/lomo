@@ -1,0 +1,7 @@
+# The `notchclock` object: the Clock panel of the notch and the date and wellbeing helpers only it uses.
+name = "notchclock"
+layer = "shell"
+summary = "The Clock panel: calendar, today, weather, places, launcher, focus rules, screen time and wellbeing."
+depends = ["uikit"]
+
+[parts.qml]

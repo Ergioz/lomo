@@ -1,0 +1,7 @@
+# The `notchbattery` object: the Battery panel of the notch with its control and monitor sub-views.
+name = "notchbattery"
+layer = "shell"
+summary = "The Battery panel: power, controls (Wi-Fi, Bluetooth, VPN, audio) and the system monitor views."
+depends = ["uikit"]
+
+[parts.qml]

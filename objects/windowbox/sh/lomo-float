@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Open a throwaway floating Ghostty for visual checks of floating-window features (the window
+# box), size and place it, focus it, and print its niri id. Close it with
+# `niri msg action close-window --id <id>`.
+#   lomo-float [width%] [height%] [x] [y]           # default 50% 60%, at x=600 y=140
+# Ghostty's own output goes to $XDG_RUNTIME_DIR/lomo/float-ghostty.log, so a window that
+# vanishes leaves a trace.
+set -euo pipefail
+
+width="${1:-50}"; height="${2:-60}"; px="${3:-600}"; py="${4:-140}"
+log="${XDG_RUNTIME_DIR:-/tmp}/lomo/float-ghostty.log"
+mkdir -p "$(dirname "$log")"
+
+ids() { niri msg --json windows | grep -oE '"id":[0-9]+' | cut -d: -f2 | sort -n; }
+before="$(ids)"
+niri msg action spawn -- sh -c "exec ghostty --gtk-single-instance=false >> '$log' 2>&1"
+
+id=""
+for _ in $(seq 1 40); do
+  sleep 0.15
+  id="$(comm -13 <(printf '%s\n' "$before") <(ids) | tail -n 1)"
+  [ -n "$id" ] && break
+done
+[ -n "$id" ] || { echo "lomo-float: no new window appeared (see $log)" >&2; exit 1; }
+
+sleep 0.3
+niri msg action toggle-window-floating --id "$id"
+sleep 0.3
+niri msg action set-window-width --id "$id" "${width}%"
+niri msg action set-window-height --id "$id" "${height}%"
+sleep 0.3
+niri msg action move-floating-window --id "$id" -x "$px" -y "$py"
+niri msg action focus-window --id "$id"
+sleep 0.6 # let the resize animation settle: a capture taken right away shows a size overlay
+echo "$id"

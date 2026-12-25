@@ -1,0 +1,26 @@
+# The `mdpreview` object: `md-preview <file.md>`, a Markdown previewer (GitHub style, Mermaid diagrams) shown in LibreWolf.
+#
+# `sh/md-preview` starts `py/md-preview.py`, which writes the HTML; `assets/` holds the two vendored JS libraries it embeds.
+name = "mdpreview"
+layer = "apps"
+summary = "Preview a Markdown file with Mermaid diagrams in a LibreWolf window."
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.mdpreview.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[parts.py]
+[parts.assets]
+
+[verbs.open]
+run = "sh/md-preview"
+summary = "Render a Markdown file in a new LibreWolf window."
+args = ["file.md"]
+cache = false

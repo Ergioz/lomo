@@ -1,0 +1,27 @@
+# The `thunar` object: the Thunar file manager, its system packages, Notch UI Kit stylesheet, declarative xfconf UX, actions, bookmarks and MIME association.
+#
+# `nix/system.nix` installs Thunar with its plugins, gvfs, tumbler and archive backends (ADR-0004); `nix/module.nix` writes the user side and links `css/thunar.css`. One switch: `my.thunar.enable`.
+name = "thunar"
+layer = "apps"
+summary = "Thunar file manager: system packages and plugins, Notch UI Kit CSS, xfconf layout, custom actions, bookmarks and MIME association."
+# `nix/module.nix` reads `my.session.liveReload` and `repoPath`, which `session` declares in its `nix/module.nix`.
+depends = ["session"]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.thunar.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.css]
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[verbs.shots]
+run = "sh/lomo-thunar-shots"
+summary = "Open Thunar in a throwaway headless Sway session and save one screenshot per UI surface (--out <dir>, --css <file> to try a variant, --list for the scenarios)."
+args = ["--out", "dir?"]
+cache = false

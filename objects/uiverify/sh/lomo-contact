@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# One image from many captures: a labelled contact sheet, so an audit reads a
+# single screenshot instead of thirty.
+#   lomo-contact <out.png> <a.png> <b.png> ...   # columns: LOMO_CONTACT_COLS (default 3)
+# Each tile is captioned with its file name (without extension).
+set -euo pipefail
+
+out="${1:?usage: lomo-contact <out.png> <in.png>...}"
+shift
+[ "$#" -gt 0 ] || { echo "lomo-contact: no input images" >&2; exit 2; }
+cols="${LOMO_CONTACT_COLS:-3}"
+
+# nix-ld's LD_LIBRARY_PATH breaks nixpkgs binaries: unset it for nix shell.
+env -u LD_LIBRARY_PATH nix shell nixpkgs#imagemagick -c magick montage \
+  -label '%t' -font DejaVu-Sans -pointsize 14 \
+  "$@" -tile "${cols}x" -geometry +6+6 -background '#202020' -fill white "$out"
+printf '%s\n' "$out"

@@ -1,0 +1,437 @@
+/* Notch UI Kit stylesheet for Thunar 4.20 on `adw-gtk3`.
+ *
+ * Geometry matches `docs/notch-ui-kit.md` and `obsidian_notch.css`:
+ *   - L0 window body (`@n_window`): 10px outer margin on all four edges, 10px gap between L1 blocks.
+ *   - L1 blocks (`@n_block`, radius 16px): top toolbar (46px row, 8px padding, 30px items), left sidebar,
+ *     and main file view. Everything inside a block is inset 8px.
+ *   - L2 wells (`@n_well`, radius 10px): pathbar breadcrumb track, location/search entries, inactive split pane.
+ *   - L3 controls (radius 10px, inner segments 8px): quiet `@n_muted` icons at rest, `@n_block_hover` + `@n_fg`
+ *     on hover, `@n_block_accent` + `@n_accent` when active/selected, `1.5px @n_accent` ring on keyboard focus.
+ *   - Flat fills only: zero 1px outlines, zero gradients.
+ */
+
+/* --- L0 Window Body --- */
+window.thunar,
+window.thunar .background {
+  background-color: @n_window;
+  color: @n_fg;
+  /* Kit body size (`metrics.json` text.body 11 + the 2px boost Obsidian uses); the GTK font is in points (11pt = 14.7px) and read too large. */
+  font-size: 13px;
+}
+
+/* Strip dated 1px borders and shadows across containers (tone alone separates levels). */
+window.thunar scrolledwindow,
+window.thunar scrolledwindow.frame,
+window.thunar frame,
+window.thunar frame > border,
+window.thunar notebook > stack,
+window.thunar paned {
+  border: none;
+  box-shadow: none;
+}
+
+/* --- Top Toolbar = L1 Block (46px header row, radius 16, 10px outer margin) --- */
+window.thunar toolbar#location-toolbar,
+window.thunar toolbar {
+  background-color: @n_block;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 16px;
+  min-height: 30px;
+  padding: 8px;
+  margin: 10px 10px 10px 10px;
+}
+
+window.thunar toolbar toolbutton,
+window.thunar toolbar toolitem {
+  padding: 0;
+  margin: 0;
+}
+
+window.thunar toolbar separator {
+  background-color: transparent;
+  min-width: 4px;
+}
+
+window.thunar toolbar toolbutton > button,
+window.thunar toolbar button,
+window.thunar toolbar togglebutton,
+window.thunar toolbar menubutton > button {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0 7px;
+  margin: 0 2px;
+  color: @n_muted;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+window.thunar toolbar toolbutton > button image,
+window.thunar toolbar button image,
+window.thunar toolbar togglebutton image,
+window.thunar toolbar menubutton > button image,
+window.thunar toolbar menubutton > button arrow {
+  color: inherit;
+}
+
+window.thunar toolbar toolbutton > button:hover,
+window.thunar toolbar button:hover,
+window.thunar toolbar togglebutton:hover,
+window.thunar toolbar menubutton > button:hover {
+  background-color: @n_block_hover;
+  color: @n_fg;
+}
+
+window.thunar toolbar toolbutton > button:active,
+window.thunar toolbar toolbutton > button:checked,
+window.thunar toolbar button:active,
+window.thunar toolbar button:checked,
+window.thunar toolbar togglebutton:checked,
+window.thunar toolbar menubutton > button:checked {
+  background-color: @n_block_accent;
+  color: @n_accent;
+}
+
+window.thunar toolbar toolbutton > button:disabled,
+window.thunar toolbar button:disabled {
+  color: @n_muted;
+  opacity: 0.35;
+}
+
+window.thunar toolbar toolbutton > button:focus,
+window.thunar toolbar button:focus,
+window.thunar toolbar togglebutton:focus,
+window.thunar toolbar menubutton > button:focus {
+  box-shadow: inset 0 0 0 1.5px @n_accent;
+  outline: none;
+}
+
+/* --- Pathbar (Breadcrumbs) & Location / Search Entries = L2 Well (radius 10 inside L1 toolbar) --- */
+window.thunar .path-bar,
+window.thunar box.path-bar {
+  background-color: @n_well;
+  border-radius: 10px;
+  padding: 2px 3px;
+  margin: 0 6px;
+  min-height: 30px;
+  border: none;
+  box-shadow: none;
+}
+
+window.thunar .path-bar button,
+window.thunar .path-bar togglebutton,
+window.thunar button.path-bar-button,
+window.thunar togglebutton.path-bar-button {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 8px;
+  min-height: 26px;
+  min-width: 26px;
+  padding: 0 9px;
+  margin: 0 1px;
+  color: @n_muted;
+  font-weight: 500;
+}
+
+window.thunar .path-bar button image,
+window.thunar .path-bar togglebutton image,
+window.thunar button.path-bar-button image,
+window.thunar togglebutton.path-bar-button image {
+  color: inherit;
+}
+
+window.thunar .path-bar button:hover,
+window.thunar .path-bar togglebutton:hover,
+window.thunar button.path-bar-button:hover,
+window.thunar togglebutton.path-bar-button:hover {
+  background-color: @n_well_hover;
+  color: @n_fg;
+}
+
+window.thunar .path-bar button:checked,
+window.thunar .path-bar togglebutton:checked,
+window.thunar button.path-bar-button:checked,
+window.thunar togglebutton.path-bar-button:checked {
+  background-color: @n_well_accent;
+  color: @n_accent;
+  font-weight: 600;
+}
+
+window.thunar .path-bar button:focus,
+window.thunar .path-bar togglebutton:focus {
+  box-shadow: inset 0 0 0 1.5px @n_accent;
+  outline: none;
+}
+
+window.thunar toolbar entry,
+window.thunar entry {
+  background-color: @n_well;
+  background-image: none;
+  color: @n_fg;
+  caret-color: @n_accent;
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  min-height: 30px;
+  padding: 2px 10px;
+  margin: 0 6px;
+}
+
+window.thunar toolbar entry image,
+window.thunar entry image {
+  color: @n_muted;
+}
+
+window.thunar toolbar entry:focus,
+window.thunar entry:focus {
+  box-shadow: inset 0 0 0 1.5px @n_accent;
+  outline: none;
+}
+
+/* Optional menubar when toggled with Alt / Ctrl+M: sits flat on L0 above toolbar. */
+window.thunar menubar {
+  background-color: @n_window;
+  border: none;
+  box-shadow: none;
+  padding: 6px 10px 0 10px;
+}
+
+window.thunar menubar > menuitem {
+  border-radius: 8px;
+  padding: 4px 10px;
+  color: @n_muted;
+}
+
+window.thunar menubar > menuitem:hover {
+  background-color: @n_block_hover;
+  color: @n_fg;
+}
+
+/* --- L0 Gap between L1 Blocks (10px draggable separator, zero hairline) --- */
+window.thunar paned > separator {
+  background-color: @n_window;
+  background-image: none;
+  border: none;
+  min-width: 10px;
+  min-height: 10px;
+}
+
+/* --- Left Sidebar = L1 Block (radius 16, 10px left/bottom window margin, 8px inner inset) --- */
+window.thunar scrolledwindow.shortcuts-pane,
+window.thunar .shortcuts-pane,
+window.thunar .sidebar {
+  background-color: @n_block;
+  border-radius: 16px;
+  margin: 0 0 10px 10px;
+  padding: 8px;
+  border: none;
+}
+
+/* Rows are quiet at rest (`@n_muted`), `@n_fg` on hover, accent when selected: same as Obsidian's file tree. */
+window.thunar .shortcuts-pane treeview.view,
+window.thunar .sidebar treeview.view {
+  background-color: @n_block;
+  color: @n_muted;
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+window.thunar .shortcuts-pane treeview.view:hover,
+window.thunar .sidebar treeview.view:hover {
+  background-color: @n_block_hover;
+  color: @n_fg;
+  border-radius: 10px;
+}
+
+window.thunar .shortcuts-pane treeview.view:selected,
+window.thunar .shortcuts-pane treeview.view:selected:focus,
+window.thunar .sidebar treeview.view:selected,
+window.thunar .sidebar treeview.view:selected:focus {
+  background-color: @n_block_accent;
+  color: @n_accent;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+window.thunar .shortcuts-pane treeview.view:selected:focus,
+window.thunar .sidebar treeview.view:selected:focus {
+  box-shadow: inset 0 0 0 1.5px @n_accent;
+}
+
+/* --- Main File Area = L1 Block (radius 16, 10px right margin, 8px inner inset) --- */
+window.thunar notebook {
+  background-color: transparent;
+  margin: 0 10px 0 0;
+  border: none;
+}
+
+window.thunar notebook > stack {
+  background-color: @n_block;
+  border-radius: 16px;
+}
+
+window.thunar .standard-view {
+  background-color: @n_block;
+  border-radius: 16px;
+  padding: 8px;
+}
+
+window.thunar .standard-view .view,
+window.thunar .standard-view iconview,
+window.thunar .standard-view treeview.view {
+  background-color: @n_block;
+  color: @n_fg;
+  border-radius: 10px;
+}
+
+window.thunar .standard-view .view:hover,
+window.thunar .standard-view iconview:hover,
+window.thunar .standard-view treeview.view:hover {
+  background-color: @n_block_hover;
+}
+
+window.thunar .standard-view .view:selected,
+window.thunar .standard-view iconview:selected,
+window.thunar .standard-view treeview.view:selected {
+  background-color: @n_block_accent;
+  color: @n_accent;
+  border-radius: 10px;
+}
+
+window.thunar .standard-view .view:selected:focus,
+window.thunar .standard-view iconview:selected:focus,
+window.thunar .standard-view treeview.view:selected:focus {
+  background-color: @n_block_accent;
+  color: @n_accent;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1.5px @n_accent;
+}
+
+/* Rubberband drag selection */
+window.thunar rubberband,
+window.thunar .rubberband {
+  background-color: @n_block_accent;
+  border: 1.5px solid @n_accent;
+  border-radius: 8px;
+}
+
+/* Split View (F3): both panes stay crisp L1 blocks (`@n_block`, radius 16) separated by the 10px gap;
+ * the inactive pane dims its contents slightly so active focus stays clear without losing the block shape. */
+window.thunar paned > box > paned {
+  margin: 0 10px 0 0;
+}
+
+window.thunar paned > box > paned notebook,
+window.thunar .split-view-pane notebook {
+  margin: 0;
+}
+
+window.thunar .split-view-inactive-pane .standard-view .view,
+window.thunar .split-view-inactive-pane .standard-view iconview,
+window.thunar .split-view-inactive-pane .standard-view treeview.view {
+  color: @n_muted;
+  opacity: 0.72;
+}
+
+/* Details view column headers: flat muted strip on L1 block */
+window.thunar treeview header button {
+  background-color: @n_block;
+  background-image: none;
+  color: @n_muted;
+  border: none;
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+window.thunar treeview header button:hover {
+  background-color: @n_block_hover;
+  color: @n_fg;
+}
+
+window.thunar treeview header button:focus {
+  box-shadow: inset 0 0 0 1.5px @n_accent;
+  outline: none;
+}
+
+/* --- Tabs (flat Notch pills, 30px tall, radius 10) --- */
+window.thunar notebook > header {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0 0 8px 0;
+}
+
+window.thunar notebook > header > tabs > tab {
+  background-color: @n_block;
+  color: @n_muted;
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  min-height: 30px;
+  padding: 2px 10px;
+  margin-right: 6px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+window.thunar notebook > header > tabs > tab:hover {
+  background-color: @n_block_hover;
+  color: @n_fg;
+}
+
+window.thunar notebook > header > tabs > tab:checked {
+  background-color: @n_block_accent;
+  color: @n_accent;
+  font-weight: 600;
+}
+
+window.thunar notebook > header > tabs > tab button {
+  border-radius: 8px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 2px;
+  color: @n_muted;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+window.thunar notebook > header > tabs > tab button:hover {
+  background-color: @n_well_hover;
+  color: @n_fg;
+}
+
+/* --- Image Preview side pane = L1 Block --- */
+window.thunar .image-preview {
+  background-color: @n_block;
+  border-radius: 16px;
+  margin: 0 10px 10px 0;
+  padding: 10px;
+}
+
+/* --- Statusbar = aligned bottom bar in L1 tone, flush with sidebar bottom edge (10px) --- */
+window.thunar statusbar {
+  background-color: @n_block;
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  margin: 8px 10px 10px 0;
+  padding: 5px 12px;
+  color: @n_muted;
+  font-size: 11px;
+}
+
+window.thunar statusbar label {
+  color: @n_muted;
+}

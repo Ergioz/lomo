@@ -1,0 +1,18 @@
+# The `niri` object: the Niri compositor configuration (config, binds, per-host outputs), how it is deployed, and what to know about its IPC.
+#
+# `data/` holds the config files (Live-Linked into `~/.config/niri` when `my.session.liveReload` is on), `nix/module.nix` deploys them.
+# Fullscreen, layer-shell, focus and window-rule facts: `docs/agents/niri.md`.
+name = "niri"
+layer = "windows"
+summary = "Niri config, keybinds, per-host monitor layouts and the Home Manager module that deploys them."
+owns = ["docs/agents/niri.md"]
+# `nix/module.nix` reads `my.session.liveReload` and `repoPath`, which `session` declares in its `nix/module.nix`.
+depends = ["session"]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.niri.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

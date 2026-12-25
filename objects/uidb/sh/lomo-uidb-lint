@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# `lomo uidb lint`: the rules of the UI database that a script can check, so that nobody has to remember them (the checklist of docs/agents/ui-database.md, "The database uses what it decides").
+#   1. Every adopted or draft entry outside the foundations declares `component = "UiX"` in its front matter, that component exists in `objects/uikit/qml/ui/`, and the entry's specimen uses it.
+#   2. The window's own files (UiDb.qml, qml/UiDb*.qml, uikit/qml/ui/*.qml) use for spacing, margins and paddings only the steps of the `spacing` entry (read from its tokens); a line with `lint-ok` is skipped.
+#   3. The window's own files use none of the superseded kit atoms (NotchPill, NotchSegmentedControl, NotchButton, NotchGlyph): their replacements are in objects/uikit/qml/ui/.
+# One summary line on success, the offending lines on failure.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+db="$repo/objects/uidb"
+ui="$repo/objects/uikit/qml/ui"
+fail=0
+report() { printf 'lomo uidb lint: %s\n' "$1" >&2; fail=1; }
+
+# 1. Entries and their components.
+for entry in "$db"/data/entries/*/*.md; do
+  id="$(basename "$entry" .md)"
+  tier="$(basename "$(dirname "$entry")")"
+  status="$(grep -m1 '^status = ' "$entry" | cut -d'"' -f2)"
+  [ "$status" = "adopted" ] || [ "$status" = "draft" ] || continue
+  [ "$tier" = "foundations" ] && ! grep -q '^component = ' "$entry" && continue
+  comp="$(grep -m1 '^component = ' "$entry" | cut -d'"' -f2)"
+  spec="$(grep -m1 '^specimen = ' "$entry" | cut -d'"' -f2)"
+  if [ -z "$comp" ]; then report "entry $id ($tier) has no component = \"UiX\" in its front matter"; continue; fi
+  [ -f "$ui/$comp.qml" ] || report "entry $id: component $comp has no file objects/uikit/qml/ui/$comp.qml"
+  [ -f "$db/qml/specimens/$spec.qml" ] || { report "entry $id: specimen $spec has no file"; continue; }
+  grep -q "$comp" "$db/qml/specimens/$spec.qml" || report "entry $id: its specimen $spec does not use $comp (a hand-drawn copy drifts)"
+done
+
+# 2. Spacing steps, from the tokens of the spacing entry ("space.3", "space.4", ...).
+steps="$(grep -m1 '^tokens = ' "$db/data/entries/foundations/spacing.md" | grep -o 'space\.[0-9]*' | sed 's/space\.//' | tr '\n' ' ')"
+shopt -s nullglob
+files=("$repo/objects/UiDb.qml" "$db"/qml/UiDb*.qml "$ui"/*.qml "$db"/qml/prototypes/*.qml)
+shopt -u nullglob
+for f in "${files[@]}"; do
+  while IFS=: read -r n line; do
+    case "$line" in *lint-ok*) continue ;; esac
+    for v in $(printf '%s\n' "$line" | grep -oE '(spacing|[a-zA-Z]*[mM]argin|margins|[a-zA-Z]*[pP]ad(ding)?): *[0-9.]+' | sed -E 's/.*: *//'); do
+      case " $steps " in *" $v "*) ;; *) report "${f#"$repo"/}:$n: $v is not a step of the spacing list ($steps)" ;; esac
+    done
+  done < <(grep -nE '(spacing|[a-zA-Z]*[mM]argin|margins|[a-zA-Z]*[pP]ad(ding)?): *[0-9.]+' "$f" || true)
+done
+
+# 3. Superseded atoms in the window's own files.
+for f in "${files[@]}"; do
+  hits="$(grep -nE '\b(NotchPill|NotchSegmentedControl|NotchButton|NotchGlyph)\b' "$f" | grep -vE '^[0-9]+: *//' || true)"
+  [ -z "$hits" ] && continue
+  while IFS= read -r l; do
+    report "${f#"$repo"/}:${l%%:*}: uses a superseded kit atom ($(printf '%s' "$l" | grep -oE 'Notch(Pill|SegmentedControl|Button|Glyph)' | head -1)): use the component of objects/uikit/qml/ui/"
+  done <<< "$hits"
+done
+
+if [ "$fail" -ne 0 ]; then exit 1; fi
+echo "lomo uidb lint: ok"

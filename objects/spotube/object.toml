@@ -1,0 +1,14 @@
+# The `spotube` object: the Spotube music client pinned to the upstream v6.1.0 build, with the role-based `Music` desktop entry.
+#
+# `nix/system.nix` builds the pinned package; `nix/module.nix` is the desktop entry. One switch: `my.spotube.enable`.
+name = "spotube"
+layer = "apps"
+summary = "Spotube v6.1.0 client and its Music desktop entry."
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.spotube.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

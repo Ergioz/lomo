@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# `lomo session status`: one line when the shell and the daemon run what is on disk and installed; the problems otherwise.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=core/sh/lib/verb.sh
+. "$LOMO_ROOT/core/sh/lib/verb.sh"
+# shellcheck source=objects/session/sh/lib
+. "$here/lib"
+
+found="$(problems)"
+if [ -n "$found" ]; then
+  printf '%s: PROBLEM\n%s\n' "$VERB_NAME" "$found"
+  exit 1
+fi
+printf '%s: ok (shell since %s, daemon since %s)\n' "$VERB_NAME" "$(since_of lomo-shell)" "$(since_of lomo-ctl-daemon)"

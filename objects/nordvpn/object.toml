@@ -1,0 +1,14 @@
+# The `nordvpn` object: the NordVPN client and its `nordvpnd` daemon, with the role-based `VPN` desktop entry.
+#
+# `nix/system.nix` is the client, group, loose reverse-path filter and daemon; `nix/module.nix` the desktop entry. One switch: `my.nordvpn.enable`.
+name = "nordvpn"
+layer = "apps"
+summary = "NordVPN client and daemon, and the VPN desktop entry."
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.nordvpn.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Read-only audit of the home directory against the declared layout (plan decision 24):
+# lists what sits outside it and changes nothing. Run it as `lomo home-layout audit`.
+#   lomo home-layout audit     # loose entries, unknown folders, leftovers; exit 1 if any
+# The layout itself is declared in `objects/home-layout/nix/module.nix`.
+# The "~/" in the report lines is a label for the reader, not a path to expand.
+# shellcheck disable=SC2088
+set -euo pipefail
+
+cd "$HOME"
+found=0
+report() { printf '%-22s %s\n' "$1" "$2"; found=1; }
+
+in_list() { # in_list <name> <allowed...>
+  local n="$1"; shift
+  local a
+  for a in "$@"; do [ "$n" = "$a" ] && return 0; done
+  return 1
+}
+
+# Top level: visible entries only (dotfiles are the applications' business).
+for e in *; do
+  [ -e "$e" ] || [ -L "$e" ] || continue
+  in_list "$e" Code Documents Downloads Pictures Music Videos lomo lomo-private && continue
+  if [ -d "$e" ]; then report "unknown folder" "~/$e"; else report "loose file" "~/$e"; fi
+done
+
+# Second level of the folders that have a fixed set of children.
+check_children() { # check_children <dir> <allowed...>
+  local dir="$1"; shift
+  [ -d "$dir" ] || { report "missing" "~/$dir"; return 0; }
+  local e
+  for e in "$dir"/*; do
+    [ -e "$e" ] || [ -L "$e" ] || continue
+    in_list "$(basename "$e")" "$@" && continue
+    case "$e" in
+      *.hm-backup) report "old backup" "~/$e" ;;
+      *) report "outside layout" "~/$e" ;;
+    esac
+  done
+}
+check_children Documents Notes Study Work Refs Old
+check_children Pictures Shots Walls Icons
+
+# Old paths the layout replaced.
+for old in Projects Docs Documenti Pictures/Screenshots Documents/Learning; do
+  [ -e "$old" ] && report "old path" "~/$old"
+done
+
+[ "$found" -eq 0 ] && echo "home layout: clean"
+exit "$found"

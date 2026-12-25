@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# `lomo librewolf popup <out.png> [js]`: capture a popup in a real window and give the screen back.
+#
+# Starts the sandbox in a real window (your screen moves to an empty Niri workspace), runs the chrome
+# JS that opens the popup, grabs the output. The `screen` hazard stops the browser afterwards, even on failure.
+set -euo pipefail
+fox="$LOMO_ROOT/objects/librewolf/sh/lomo-fox"
+out="$1"; js="${2:-}"
+"$fox" stop >/dev/null 2>&1 || true
+"$fox" start --window >/dev/null
+if [ -n "$js" ]; then "$fox" eval "$js" >/dev/null; fi
+"$fox" grab "$out"

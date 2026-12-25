@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# `lomo session switch [host]`: `sudo nixos-rebuild switch` for a host (default: this machine), then the same checks as `status`.
+# For the user to run (it changes the live system; the agent only suggests it). The password is asked once, up front, because the
+# build output is kept in the log and not shown.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=core/sh/lib/verb.sh
+. "$LOMO_ROOT/core/sh/lib/verb.sh"
+# shellcheck source=objects/session/sh/lib
+. "$here/lib"
+
+host="${1:-$(default_host)}"
+verb_begin
+cd "$repo"
+sudo -v || verb_fail "sudo" "the password was not accepted"
+flake_of "$host"
+verb_stage 0 1 "switch $host" sudo nixos-rebuild switch "${flake_args[@]}"
+found="$(problems)"
+if [ -n "$found" ]; then
+  # The switch worked; what is listed still runs the old build or config.
+  printf '%s: ok (%s switched, log: %s)\nstill to do:\n%s\n' "$VERB_NAME" "$host" "$VERB_LOG" "$found"
+else
+  verb_ok "$host switched"
+fi

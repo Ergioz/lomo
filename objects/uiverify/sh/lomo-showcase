@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# `lomo-showcase [out-dir]`: renders the README screenshots (default docs/screenshots) from the UI kit gallery in a throwaway
+# headless Sway. Sample data and sample wallpapers only; the real session and the running shell are not touched.
+set -euo pipefail
+
+root=${LOMO_ROOT:-$HOME/lomo}
+out=${1:-$root/docs/screenshots}
+mkdir -p "$out"
+
+work=$(mktemp -d)
+chmod 700 "$work"
+sway_pid=""
+stop() {
+  [ -z "$sway_pid" ] || kill "$sway_pid" 2>/dev/null || true
+  rm -rf "$work" 2>/dev/null || true
+}
+trap stop EXIT
+
+cat >"$work/sway.conf" <<'CONF'
+output HEADLESS-1 resolution 1920x1200 scale 1.25
+default_border none
+default_floating_border none
+for_window [title="lomo UI kit"] fullscreen enable
+CONF
+# A private runtime dir: the headless compositor cannot be confused with the real one.
+export XDG_RUNTIME_DIR=$work
+unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET
+env -u LD_LIBRARY_PATH WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
+  nix shell nixpkgs#sway -c sway -c "$work/sway.conf" >"$work/sway.log" 2>&1 &
+sway_pid=$!
+for _ in $(seq 1 120); do
+  [ -S "$work/wayland-1" ] && break
+  sleep 0.5
+done
+[ -S "$work/wayland-1" ] || { echo "lomo-showcase: sway did not start" >&2; tail -20 "$work/sway.log" >&2; exit 1; }
+export WAYLAND_DISPLAY=wayland-1
+
+magick() { env -u LD_LIBRARY_PATH nix shell nixpkgs#imagemagick -c magick "$@"; }
+
+shot() { # shot <name> <panel state> <palette> <dark|light> <crop>
+  LOMO_GALLERY_BARE=1 LOMO_GALLERY_JUMP=$2 LOMO_GALLERY_PALETTE=$3 LOMO_GALLERY_POLARITY=$4 \
+    quickshell -p "$root/objects/UiKitGallery.qml" >"$work/$1.log" 2>&1 &
+  local pid=$!
+  sleep 6
+  grim "$out/$1.png"
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  local errors
+  # The private runtime dir has no audio server and no shell state files: those two are expected.
+  errors=$("$root/objects/uiverify/sh/lomo-log-errors" <"$work/$1.log" | grep -v -e 'pipewire' -e 'File does not exist' || true)
+  [ -z "$errors" ] || { printf '%s\n' "$errors" >&2; exit 1; }
+  magick "$out/$1.png" -crop "$5" +repage -strip "$out/$1.png"
+  echo "$out/$1.png"
+}
+
+shot hero "Monitor › Overview" ocean dark 1920x760+0+0
+shot clock "Clock › Today › Overview" ember dark 640x680+640+0
+shot theme "Theme › Themes" forest dark 640x680+640+0
+shot weather "Clock › Weather › Hourly" ocean light 640x680+640+0

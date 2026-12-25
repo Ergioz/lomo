@@ -1,0 +1,146 @@
+// The decided single-line text field (entry `text-field`) as a real component: 38 high (26 when `dense`), borderless `softDeep` well, concentric radius (6 in notch cards, 4 in window cards), leading 16px `UiIcon`, optional trailing `shortcutKey` keycap (`r4`, `softCard`), and a 2px round-ended accent line along the bottom edge while focused.
+import QtQuick
+
+Rectangle {
+    id: field
+
+    required property var theme
+    property string icon: ""
+    property string placeholder: ""
+    property string shortcutKey: ""
+    property bool dense: false
+    property alias text: input.text
+    property int fontSize: 12
+    property int fieldRadius: 6
+    property int maximumLength: 32767
+    property bool placeholderWhenFocused: false
+    // Optional preview flag so specimens can show the focus line without stealing keyboard focus.
+    property bool previewFocused: false
+    property bool echoPassword: false
+    property int trailingInset: 0
+    property var nextFocusItem: null
+    readonly property bool hasFocus: input.activeFocus || previewFocused
+    readonly property bool inputActiveFocus: input.activeFocus
+
+    signal accepted()
+    signal escaped()
+    signal edited()
+    signal downPressed()
+
+    function focusField() {
+        input.forceActiveFocus();
+    }
+
+    function clearFocus() {
+        input.focus = false;
+    }
+
+    function selectAll() {
+        input.selectAll();
+    }
+
+    implicitWidth: 260
+    implicitHeight: dense ? 26 : 38
+    height: dense ? 26 : 38
+    radius: fieldRadius
+    color: theme.softDeep
+    opacity: enabled ? 1.0 : 0.5
+
+    // 2px round-ended bottom accent line while focused (inset 6px from the corners).
+    Rectangle {
+        visible: field.enabled && field.hasFocus
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 6
+        anchors.rightMargin: 6
+        height: 2
+        radius: 1
+        color: field.theme.accent
+    }
+
+    UiIcon {
+        id: lead
+        x: field.dense ? 8 : 12
+        anchors.verticalCenter: parent.verticalCenter
+        visible: field.icon !== ""
+        theme: field.theme
+        name: field.icon
+        size: 16
+        color: field.enabled && field.hasFocus ? field.theme.accent : field.theme.fgMuted
+    }
+
+    Rectangle {
+        id: keycap
+        visible: field.shortcutKey !== "" && !field.hasFocus && input.text === ""
+        anchors.right: parent.right
+        anchors.rightMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(18, keycapTxt.implicitWidth + 10)
+        height: 16
+        radius: 4
+        color: field.theme.softCard
+
+        Text {
+            id: keycapTxt
+            anchors.centerIn: parent
+            text: field.shortcutKey
+            color: field.theme.fgMuted
+            font.family: field.theme.uiFontFamily
+            font.pixelSize: 9
+            font.weight: Font.Bold
+        }
+    }
+
+    TextInput {
+        id: input
+        anchors.left: lead.visible ? lead.right : parent.left
+        anchors.leftMargin: lead.visible ? (field.dense ? 6 : 8) : (field.dense ? 8 : 12)
+        anchors.right: keycap.visible ? keycap.left : parent.right
+        anchors.rightMargin: (keycap.visible ? 6 : (field.dense ? 8 : 12)) + field.trailingInset
+        anchors.verticalCenter: parent.verticalCenter
+        enabled: field.enabled
+        color: field.theme.fg
+        selectionColor: field.theme.withAlpha(field.theme.accent, 0.35)
+        font.family: field.theme.uiFontFamily
+        font.pixelSize: field.fontSize
+        echoMode: field.echoPassword ? TextInput.Password : TextInput.Normal
+        maximumLength: field.maximumLength
+        clip: true
+        onTextEdited: field.edited()
+        Keys.onReturnPressed: field.accepted()
+        Keys.onEnterPressed: field.accepted()
+        Keys.onEscapePressed: field.escaped()
+        Keys.onDownPressed: field.downPressed()
+        Keys.onTabPressed: event => {
+            if (field.nextFocusItem && field.nextFocusItem.focusField) {
+                field.nextFocusItem.focusField();
+                event.accepted = true;
+            } else {
+                event.accepted = false;
+            }
+        }
+
+        Text {
+            anchors.fill: parent
+            verticalAlignment: Text.AlignVCenter
+            visible: input.text === "" && (field.placeholderWhenFocused || !input.activeFocus)
+            text: field.placeholder
+            color: field.theme.fgMuted
+            opacity: 0.7
+            font.family: field.theme.uiFontFamily
+            font.pixelSize: field.fontSize
+            elide: Text.ElideRight
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: field.enabled && !input.activeFocus
+        cursorShape: Qt.IBeamCursor
+        onPressed: mouse => {
+            input.forceActiveFocus();
+            mouse.accepted = false;
+        }
+    }
+}

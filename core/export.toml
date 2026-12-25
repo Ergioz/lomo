@@ -1,0 +1,23 @@
+# What `lomo core export` leaves out of, or swaps in the public copy of this repository (see `core/sh/export`).
+#
+# The private repository is the author's working copy: notes, hand-written hosts with their disk UUIDs, own tool configs and
+# images whose origin is unknown. Everything else is the distributable configuration.
+
+# Tracked paths that do not go out (bash patterns; `*` also matches `/`).
+exclude = [
+  ".scratch/*", ".obsidian/*", "docs/archive/*",
+  # The author's machines: hardware UUIDs and personal choices. A new machine gets a profile from the host template.
+  "objects/system/nix/hosts/laptop/*", "objects/system/nix/hosts/desktop/*",
+  # Tool configs of the author (the `shell` module skips a seed that is not in the checkout).
+  "home/assets/seeds/claude/*", "home/assets/seeds/vibe/*", "home/assets/seeds/matugen/*",
+  # No redistribution licence found: the old static Google Sans (Google Sans Flex, under the OFL, is enough).
+  "home/assets/fonts/google-sans/GoogleSans-*.ttf",
+  # Images of unknown origin: the export generates its own from the palettes (`wallpapers` below).
+  "home/assets/wallpapers/*",
+]
+
+# Public path = file of this repo to put there instead.
+[replace]
+"local.nix" = "core/data/local.public.nix"
+
+# The export also fails if the public copy mentions this checkout's own account, name or git identity (the values of `local.nix`).

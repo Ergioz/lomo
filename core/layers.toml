@@ -1,0 +1,6 @@
+# The layers an object may declare, lowest first. Frozen in phase 4 (2026-12-20); add one only when an object needs it.
+#
+# An edge A -> B (A lists B in `depends`, or a QML file of A imports a folder of B) must not point to a
+# higher layer; the same layer is fine, cycles are not. `core` is infrastructure: edges to it are
+# ignored. A child object declares a layer not higher than its parent's. `lomo core lint` enforces it.
+layers = ["hardware", "system", "session", "services", "shell", "windows", "apps", "dev"]

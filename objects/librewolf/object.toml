@@ -1,0 +1,82 @@
+# The `librewolf` object: the restyled browser (AutoConfig engine, chrome CSS and JS, rail, menus) and the loop that drives it.
+#
+# Files live by type (`css/ js/ data/ nix/ py/ sh/`). The browser reads one flat `chrome/` by file name, so
+# `nix/module.nix` links the files of css, js and data into the profile (Live Links into this folder);
+# `lomo-fox` (a throwaway sandbox browser, never the real profile) does the same for the sandbox.
+name = "librewolf"
+layer = "apps"
+summary = "The restyled LibreWolf: engine, chrome CSS/JS, rail, JS menus, and the sandbox loop that checks them."
+
+# Shared files the restyle edits without owning them.
+touches = [
+  "objects/lomo-ctl/rs/src/targets/librewolf.rs",
+  "objects/lomo-ctl/rs/src/targets/notch_tokens.rs",
+  "objects/uigallery/qml/UiKitBrowserMock.qml",
+  "objects/uigallery/qml/UiKitProposals.qml",
+  ".scratch/librewolf/map.md",
+]
+
+# The browser module, its sandbox and stylesheets: the headless smoke and a Nix evaluation. Notes (README, GUIDE) run nothing.
+[gate]
+fox = [
+  "objects/librewolf/object.toml", "objects/librewolf/css/*", "objects/librewolf/js/*", "objects/librewolf/data/*",
+  "objects/librewolf/nix/*", "objects/librewolf/py/*", "objects/librewolf/sh/*",
+]
+nix = [
+  "objects/librewolf/object.toml", "objects/librewolf/css/*", "objects/librewolf/js/*", "objects/librewolf/data/*",
+  "objects/librewolf/nix/*", "objects/librewolf/py/*", "objects/librewolf/sh/*",
+]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.librewolf.enable"
+
+[parts.css]
+[parts.js]
+[parts.data]
+[parts.py]
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[verbs.check]
+run = "sh/check"
+summary = "Run sh/smoke: chrome checks, hover bar, JS menus, hot reload, rail config (headless, about 45 s)."
+
+[verbs.start]
+run = "sh/start"
+summary = "Start the sandbox browser (options: --mode dark|light, --palette NAME, --window, --chrome DIR, --size WxH)."
+args = ["options..."]
+cache = false
+
+[verbs.stop]
+run = "sh/stop"
+summary = "Stop the sandbox browser and, if it was in a real window, return to the workspace you were on."
+cache = false
+
+[verbs.loop]
+run = "sh/loop"
+summary = "After an edit (the sandbox hot-reloads it): start the sandbox if needed and run the chrome checks."
+cache = false
+
+[verbs.see]
+run = "sh/see"
+summary = "Screenshot of the sandbox window, or of one element, into a PNG to read."
+args = ["out", "selector?"]
+cache = false
+
+[verbs.popup]
+run = "sh/popup"
+summary = "Capture a popup in a real window: start --window, run the chrome JS, grab the output, return the screen."
+args = ["out", "js?"]
+cache = false
+
+# `popup` moves your screen to an empty Niri workspace; the restore runs even if the verb fails.
+[hazards.screen]
+summary = "Borrows the screen: a real browser window on an empty Niri workspace for a few seconds."
+verbs = ["popup"]
+restore = "sh/stop"

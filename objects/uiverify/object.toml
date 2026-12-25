@@ -1,0 +1,110 @@
+# The `uiverify` object: the tools an agent uses to look at and drive the running UI (screenshots, key and pointer input, the gallery, the e2e daemon, fixtures).
+#
+# Flow and rules: `docs/agents/verify-ui.md`. Every script of `sh/` is also on PATH under its own name (`nix/module.nix`), because docs and other scripts call them that way.
+# Nothing here touches the real session except by keys and pointer into the open panel; the scripts that borrow state (theme, fake players, fixtures) restore it.
+name = "uiverify"
+layer = "dev"
+summary = "Screenshots, key and pointer input, UI kit gallery, e2e daemon and fixtures to verify a UI change."
+depends = ["uikit", "notch", "notchclock"]
+owns = ["docs/agents/verify-ui.md"]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.uiverify.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[parts.data]
+
+[verbs.snap]
+run = "sh/lomo-snap"
+summary = "Capture the idle notch, one panel or the whole screen (lomo-snap notch|panel|full|current)."
+args = ["target", "args..."]
+cache = false
+
+[verbs.keys]
+run = "sh/lomo-keys"
+summary = "Open a panel and tab, send keys, capture the result."
+args = ["panel", "tab", "out.png", "key..."]
+cache = false
+
+[verbs.panel]
+run = "sh/lomo-panel"
+summary = "Keep one panel open between steps: open, keys, click, snap, close."
+args = ["action", "args..."]
+cache = false
+
+[verbs.click]
+run = "sh/lomo-click"
+summary = "Move the real pointer to logical output coordinates and click (or only hover)."
+args = ["x", "y", "button?"]
+cache = false
+
+[verbs.grab]
+run = "sh/lomo-grab"
+summary = "Capture a rectangle in output-local logical coordinates."
+args = ["x", "y", "w", "h", "out.png", "scale?"]
+cache = false
+
+[verbs.reload]
+run = "sh/lomo-reload-wait"
+summary = "Force a Quickshell reload of the edited files, wait for it and print the QML errors."
+args = ["file..."]
+cache = false
+
+[verbs.gallery]
+run = "sh/lomo-gallery"
+summary = "Open, capture or close the UI kit gallery (its own process, never the running shell)."
+args = ["args..."]
+cache = false
+
+[verbs.smoke]
+run = "sh/gallery-smoke"
+summary = "Every gallery page loads without QML errors or scene warnings."
+cache = false
+
+[verbs.e2e]
+run = "sh/lomo-e2e"
+summary = "The clock panel in a floating window against a real, isolated lomo-ctl daemon."
+args = ["start|stop", "args..."]
+cache = false
+
+[verbs.maximize]
+run = "sh/lomo-maximize-check"
+summary = "Check that `lomo-ctl window maximize` toggles a throwaway window to full width and back."
+cache = false
+
+[verbs.players]
+run = "sh/lomo-fake-player"
+summary = "Start or stop throwaway MPRIS players (cover art, a second player) for the Media panel."
+args = ["start|stop", "options..."]
+cache = false
+
+[verbs.tray]
+run = "sh/lomo-fake-tray"
+summary = "Start or stop throwaway tray items."
+args = ["start|stop"]
+cache = false
+
+[verbs.fixtures]
+run = "sh/lomo-audit-fixtures"
+summary = "Create or remove disposable targets for destructive actions (a CPU burner, a stray process)."
+args = ["start|stop|status"]
+cache = false
+
+[verbs.theme]
+run = "sh/lomo-theme-state"
+summary = "Snapshot and restore what a Theme-panel audit changes (active palette, Night/Paper, tracked palette files): save, restore [--fix], check."
+args = ["save|restore|check", "--fix?"]
+cache = false
+
+[verbs.audit-page]
+run = "sh/lomo-audit-page"
+summary = "Check one or more QML files for mechanical uidb violations and list internal sub-modes."
+args = ["file..."]
+cache = false

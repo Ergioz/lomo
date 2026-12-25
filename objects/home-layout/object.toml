@@ -1,0 +1,23 @@
+# The `home-layout` object: the fixed layout of `~` (XDG user dirs, Code, Documents/*, Pictures/*) and its read-only audit.
+#
+# Plan decision 24. Nothing is moved or deleted by the object; `lomo home-layout audit` lists what sits outside.
+name = "home-layout"
+layer = "system"
+summary = "Fixed layout of the home directory, declared in Nix, with a read-only audit of what is outside it."
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.home-layout.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[verbs.audit]
+run = "sh/audit"
+summary = "List loose files, unknown folders and leftovers in ~ (exit 1 when there are any)."
+args = []
+cache = false

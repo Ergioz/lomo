@@ -1,0 +1,41 @@
+// Minimal Niri compositor configuration for the `lomo-shell` greetd Greeter.
+//
+// Intended to be invoked by `greetd` as:
+//   niri -c /path/to/greeter-niri.kdl
+// (The NixOS cutover module in ticket 09 substitutes the store path for
+// `greeter.qml` and points `LOMO_THEME_FILE` at the synced Active Theme JSON.)
+//
+// When `Greetd.launch(["niri-session"])` succeeds, Quickshell exits and the
+// wrapper command immediately quits this greeter Niri instance so `greetd`
+// hands the VT over to the user's `niri-session`.
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+prefer-no-csd
+
+cursor {
+    xcursor-theme "Bibata-Modern-Ice"
+    xcursor-size 24
+}
+
+input {
+    keyboard {
+        xkb {
+            layout "it"
+        }
+        numlock
+    }
+}
+
+layout {
+    background-color "transparent"
+}
+
+layer-rule {
+    match namespace="^lomo-shell-greeter-wallpaper$"
+    place-within-backdrop true
+}
+
+spawn-sh-at-startup "quickshell -p \"${LOMO_GREETER_QML:-/etc/lomo-shell/greeter.qml}\"; niri msg action quit --skip-confirmation"

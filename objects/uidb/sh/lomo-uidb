@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# `lomo uidb window`: opens, captures or closes the UI database window (`objects/UiDb.qml`); only ever touches its own process, never the running lomo-shell.
+#
+#   lomo uidb window open [components|prototypes] [dark|light] [entry-id]   (re)open, full-width tiled
+#   lomo uidb window shot <out.png> [components|prototypes] [dark|light] [entry-id]   (re)open, wait, capture
+#   lomo uidb window snap <components|prototypes> <dark|light> <out.png> [entry-id]   render offscreen to a PNG (no window on the screen, 1280 x 1000 or LOMO_UIDB_W x LOMO_UIDB_H); `render` is the same
+#   lomo uidb window check   (renders both tabs, dark and light, offscreen; waits for every specimen and fails on any QML error or warning)
+#   lomo uidb window stop
+# `entry-id` scrolls the Components tab to that block; `LOMO_UIDB_SCROLL=<px>` opens the Prototypes tab scrolled down. QML errors from the window's log are printed (exit 1 if any).
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+qml="$repo/objects/UiDb.qml"
+log="${XDG_RUNTIME_DIR:-/tmp}/lomo/uidb.log"
+mkdir -p "$(dirname "$log")"
+
+stop_window() {
+  pkill -f -- "quickshell -p $qml" 2> /dev/null || true
+  sleep 0.6
+}
+
+window_id() {
+  niri msg --json windows | grep -o '"id":[0-9]*,"title":"lomo UI database"' | grep -o '[0-9]*' | head -1 || true
+}
+
+open_window() {
+  local tab="${1:-components}" polarity="${2:-dark}" jump="${3:-}"
+  case "$tab" in components | prototypes) ;; *) echo "lomo uidb: tab must be components|prototypes" >&2; exit 1 ;; esac
+  stop_window
+  LOMO_UIDB_SCROLL="${LOMO_UIDB_SCROLL:-}" LOMO_UIDB_TAB="$tab" LOMO_UIDB_POLARITY="$polarity" LOMO_UIDB_JUMP="$jump" setsid nohup quickshell -p "$qml" < /dev/null > "$log" 2>&1 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- &
+  local id=""
+  for _ in $(seq 1 40); do
+    id="$(window_id)"
+    [ -n "$id" ] && break
+    sleep 0.5
+  done
+  if [ -z "$id" ]; then
+    echo "lomo uidb: window did not appear; log:" >&2
+    sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -15 >&2
+    exit 1
+  fi
+  niri msg action focus-window --id "$id" > /dev/null
+  niri msg action maximize-column > /dev/null
+  # The window logs UIDB-READY when every specimen on screen has loaded or failed; wait for it instead of a fixed pause.
+  local ready=""
+  for _ in $(seq 1 60); do
+    ready="$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -o 'UIDB-READY total=[0-9]* failed=[0-9]*' | tail -1 || true)"
+    [ -n "$ready" ] && break
+    sleep 0.5
+  done
+  if [ -z "$ready" ]; then
+    echo "lomo uidb: the window did not finish loading its specimens in 30 s; log:" >&2
+    sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -15 >&2
+    exit 1
+  fi
+  niri msg action focus-window --id "$id" > /dev/null
+  local errors
+  errors="$("$repo/objects/uiverify/sh/lomo-log-errors" < "$log")"
+  if [ -n "$errors" ] || [ "${ready##*failed=}" != "0" ]; then
+    printf '%s\n' "$errors" >&2
+    echo "lomo uidb: ${ready}" >&2
+    exit 1
+  fi
+}
+
+
+# Render the window without a Wayland window and without touching the screen: Qt's offscreen platform, the content grabbed by the window itself (`LOMO_UIDB_GRAB`). Usage: render_offscreen <tab> <polarity> <out.png> [entry-id]
+render_offscreen() {
+  local tab="$1" polarity="$2" out="$3" jump="${4:-}"
+  local olog="${XDG_RUNTIME_DIR:-/tmp}/lomo/uidb-offscreen.log"
+  rm -f "$out"
+  QT_QPA_PLATFORM=offscreen LOMO_UIDB_GRAB="$out" LOMO_UIDB_W="${LOMO_UIDB_W:-1280}" LOMO_UIDB_H="${LOMO_UIDB_H:-1000}" \
+    LOMO_UIDB_SCROLL="${LOMO_UIDB_SCROLL:-}" LOMO_UIDB_TAB="$tab" LOMO_UIDB_POLARITY="$polarity" LOMO_UIDB_JUMP="$jump" \
+    timeout 60 quickshell -p "$qml" < /dev/null > "$olog" 2>&1 || true
+  local ready errors
+  ready="$(sed 's/\x1b\[[0-9;]*m//g' "$olog" | grep -o 'UIDB-READY total=[0-9]* failed=[0-9]*' | tail -1 || true)"
+  errors="$(grep -v 'WAYLAND_DISPLAY\|QT_QPA_PLATFORM\|--- WARNING\|window masks' "$olog" | "$repo/objects/uiverify/sh/lomo-log-errors")"
+  if [ -z "$ready" ] || [ ! -s "$out" ] || [ -n "$errors" ] || [ "${ready##*failed=}" != "0" ]; then
+    printf '%s\n' "$errors" >&2
+    echo "lomo uidb: offscreen render of $tab ($polarity) failed (${ready:-no READY line}, file: $([ -s "$out" ] && echo ok || echo missing)); log tail:" >&2
+    sed 's/\x1b\[[0-9;]*m//g' "$olog" | tail -12 >&2
+    return 1
+  fi
+}
+case "${1:-open}" in
+  stop) stop_window ;;
+  shot)
+    out="${2:?usage: lomo uidb window shot <out.png> [components|prototypes] [dark|light] [entry-id]}"
+    open_window "${3:-components}" "${4:-dark}" "${5:-}"
+    grim "$out"
+    printf '%s\n' "$out"
+    ;;
+  snap | render)
+    # Offscreen: no window on the screen, no grim, nothing to close. Size: LOMO_UIDB_W x LOMO_UIDB_H (default 1280 x 1000).
+    tab="${2:?usage: lomo uidb window snap <components|prototypes> <dark|light> <out.png> [entry-id]}"
+    out="${4:?usage: lomo uidb window snap <components|prototypes> <dark|light> <out.png> [entry-id]}"
+    case "$tab" in components | prototypes) ;; *) echo "lomo uidb: tab must be components|prototypes" >&2; exit 1 ;; esac
+    render_offscreen "$tab" "${3:-dark}" "$out" "${5:-}"
+    printf '%s\n' "$out"
+    ;;
+  check)
+    # Both tabs and both polarities load every specimen without a QML error or warning. Rendered offscreen: nothing opens on the screen, and the live window (if open) is left alone.
+    grep -q 'Title { text: "Queue" }' "$repo/objects/uidb/qml/UiDbPrototypes.qml" || { echo "uidb window check: the Queue section is missing from UiDbPrototypes.qml" >&2; exit 1; }
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    for pair in "components dark" "components light" "prototypes dark" "prototypes light"; do
+      set -- $pair
+      render_offscreen "$1" "$2" "$tmp/$1-$2.png" || exit 1
+    done
+    echo "uidb window check: ok"
+    ;;
+  open) shift || true; open_window "${1:-components}" "${2:-dark}" "${3:-}" ;;
+  *) open_window "$@" ;;
+esac

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# `lomo session log [shell|daemon|all] [lines]`: the journal of this boot without the known harmless noise.
+# `--all` anywhere keeps the noise. Default: both services, the last 30 lines.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=objects/session/sh/lib
+. "$here/lib"
+
+keep_noise=0 target=all lines=30 positional=()
+for a in "$@"; do
+  case "$a" in
+    --all) keep_noise=1 ;;
+    *) positional+=("$a") ;;
+  esac
+done
+[ "${#positional[@]}" -lt 1 ] || target="${positional[0]}"
+[ "${#positional[@]}" -lt 2 ] || lines="${positional[1]}"
+case "$lines" in ''|*[!0-9]*) echo "session log: lines must be a number" >&2; exit 2 ;; esac
+
+units=()
+case "$target" in
+  all) units=(lomo-shell lomo-ctl-daemon) ;;
+  shell|daemon) units=("$(unit_of "$target")") ;;
+  *) echo "usage: lomo session log [shell|daemon|all] [lines] [--all]" >&2; exit 2 ;;
+esac
+
+noise="$(grep -vE '^#|^$' "$here/../data/log-noise.txt" | paste -sd'|' -)"
+if [ "$keep_noise" -eq 1 ]; then
+  journal "${units[@]}" | tail -n "$lines"
+else
+  journal "${units[@]}" | { grep -vE -- "$noise" || true; } | tail -n "$lines"
+fi

@@ -1,0 +1,19 @@
+# The `shell` object: the user's interactive environment (Fish, Bash, Direnv, Git), the fonts, icons, wallpapers and the seeds it deploys.
+#
+# `nix/module.nix` is the Home Manager half. The binary assets stay in `home/assets/` (the palettes name the wallpapers by absolute path) and
+# are claimed here with `owns`. Seeds under `home/assets/seeds/` are copied once by `seedMutableConfigs` and stay writable; editing them affects only new machines.
+name = "shell"
+layer = "session"
+summary = "Fish, Bash, Direnv and Git setup, and the fonts, icons, wallpapers and seeds it deploys."
+owns = [
+  "home/assets/fonts/*", "home/assets/icons/*", "home/assets/wallpapers/*",
+  "home/assets/seeds/claude/*", "home/assets/seeds/vibe/*", "home/assets/seeds/qt6ct/*",
+]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.shell.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

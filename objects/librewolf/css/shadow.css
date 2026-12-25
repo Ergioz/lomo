@@ -1,0 +1,229 @@
+/* Styles adopted into the shadow root of `sidebar-main` (the rail), hot-reloaded by `lomo-chrome.cfg` together with `rail.js`.
+   A selector in the light DOM cannot reach in here; this sheet can. The `--n-*` tokens inherit across the shadow boundary. */
+
+/* The native tool buttons (history, bookmarks, synced tabs, passwords, the overflow) are replaced by the groups `rail.js` builds. */
+.buttons-wrapper {
+  display: none !important;
+}
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The tab list takes what it needs and scrolls; the groups sit under it and at the bottom. */
+slot {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.lomo-spacer {
+  flex: 1 1 0;
+  min-height: 8px;
+}
+
+.lomo-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+}
+
+/* Opened, a group is one icon bar: a 38px well with the buttons in a row, like `NotchIconBar`. */
+:host([expanded]) .lomo-group {
+  flex-direction: row;
+  justify-content: center;
+  margin: 4px 8px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--n-well);
+}
+
+.lomo-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--n-muted);
+  cursor: pointer;
+}
+
+.lomo-btn:hover {
+  background: var(--n-block-hover);
+  color: var(--n-fg);
+}
+
+.lomo-btn:active {
+  transform: scale(0.92);
+}
+
+.lomo-btn:focus-visible {
+  outline: 1.5px solid var(--n-accent);
+}
+
+:host([expanded]) .lomo-btn {
+  width: 44px;
+  border-radius: 8px;
+}
+
+/* Views (Tabs | Bookmarks): two buttons at the top of the rail; opened, a well with icon and label, the active one an accent chip. */
+.lomo-view-label {
+  display: none;
+}
+
+:host([expanded]) .lomo-views .lomo-btn {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  font-size: 13px;
+}
+
+:host([expanded]) .lomo-view-label {
+  display: inline;
+}
+
+.lomo-view[active] {
+  background: var(--n-block-accent);
+  color: var(--n-fg);
+}
+
+/* One view at a time: the tab list or the bookmarks tree. The tree needs the opened rail, so at rest the Bookmarks view shows
+   neither (the view buttons stay). */
+#lomo-rail-bookmarks {
+  display: none;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 8px 0;
+}
+
+:host([lomo-view="bookmarks"]) slot,
+:host([lomo-view="bookmarks"]) #lomo-rail-windows {
+  display: none;
+}
+
+:host([lomo-view="bookmarks"][expanded]) #lomo-rail-bookmarks {
+  display: flex;
+}
+
+.lomo-search {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--n-well);
+  color: var(--n-fg);
+  font-size: 13px;
+}
+
+.lomo-search::placeholder {
+  color: var(--n-muted);
+}
+
+.lomo-search:focus-visible {
+  outline: 1.5px solid var(--n-accent);
+}
+
+.lomo-rows {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 6px;
+  overflow: hidden auto;
+}
+
+.lomo-row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  margin-block: 1px;
+  padding-inline: calc(8px + var(--depth, 0) * 14px) 8px;
+  border-radius: 10px;
+  color: var(--n-fg);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lomo-row:hover {
+  background: var(--n-block-hover);
+}
+
+.lomo-row:focus-visible {
+  outline: 1.5px solid var(--n-accent);
+}
+
+.lomo-row-glyph {
+  flex: none;
+  color: var(--n-muted);
+}
+
+.lomo-row-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  /* The default favicon paints with the context fill; without it the globe is black on the dark block. */
+  -moz-context-properties: fill, stroke;
+  fill: var(--n-muted);
+  stroke: var(--n-muted);
+}
+
+.lomo-row-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lomo-warn {
+  color: var(--n-danger);
+}
+
+.lomo-glyph {
+  font-family: "Material Symbols Rounded";
+  font-size: 20px;
+  line-height: 1;
+  font-feature-settings: "liga";
+  -moz-font-feature-settings: "liga";
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* With the native tool buttons gone nothing gives the rail its width any more: 65px collapsed, 249px opened. */
+:host {
+  box-sizing: border-box;
+  width: 65px;
+}
+
+:host([expanded]) {
+  width: 249px;
+}
+
+/* The expander (first button of the views group): a fixed 32px square, with the glyph that says what a click will do. */
+.lomo-exp-close,
+:host([expanded]) .lomo-exp-open {
+  display: none;
+}
+
+:host([expanded]) .lomo-exp-close {
+  display: inline;
+}
+
+:host([expanded]) .lomo-views .lomo-expand {
+  flex: none;
+  width: 32px;
+}

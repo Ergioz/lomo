@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Send key presses to the focused window with wtype (a Wayland session).
+#   lomo-sendkeys Down Return ctrl+g shift+Return text:hello hold:Right:1500
+# A token is a wtype key name (`Down`, `Escape`, `question`), `mod+...+key`
+# (modifiers: ctrl, shift, alt, super) or `text:<string>` typed as is. A short
+# pause follows each token so the UI can react. Shared by `lomo-keys` and
+# `lomo-gallery keys`.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lomo-factory-guard.sh"
+lomo_factory_guard "$(basename "$0")"
+
+wt() {
+  if command -v wtype >/dev/null 2>&1; then
+    wtype "$@"
+  else
+    # nix-ld's LD_LIBRARY_PATH breaks nixpkgs binaries: unset it for nix shell.
+    env -u LD_LIBRARY_PATH nix shell --inputs-from "${LOMO_ROOT:-$HOME/lomo}" nixpkgs#wtype -c wtype "$@" 2>/dev/null
+  fi
+}
+
+# Guard: keys must land in the notch (a layer-shell surface, so niri reports no
+# focused window) or in the gallery / e2e window. With any other window focused
+# (usually the terminal running the agent) the keys would hit that window: an
+# `Escape` there interrupts the agent's own request. LOMO_SENDKEYS_FORCE=1 skips.
+if [ -z "${LOMO_SENDKEYS_FORCE:-}" ]; then
+  focused="$(niri msg --json focused-window 2>/dev/null || echo null)"
+  if [ "$focused" != "null" ] && ! printf '%s' "$focused" | grep -q '"title":"lomo \(UI kit\|e2e\)"'; then
+    echo "lomo-sendkeys: refusing to send keys: a non-lomo window has focus (no panel open?)" >&2
+    printf '%s\n' "$focused" | grep -o '"title":"[^"]*"' | head -1 >&2
+    exit 1
+  fi
+fi
+
+for token in "$@"; do
+  case "$token" in
+    text:*) wt "${token#text:}" ;;
+    # hold:<key>:<ms>: press, keep it down (the client generates auto-repeat), release.
+    hold:*)
+      IFS=':' read -r _ hkey hms <<< "$token"
+      wt -P "$hkey" -s "${hms:-1500}" -p "$hkey"
+      ;;
+    *+*)
+      args=()
+      IFS='+' read -ra parts <<< "$token"
+      last=$(( ${#parts[@]} - 1 ))
+      for ((i = 0; i < last; i++)); do args+=(-M "${parts[i]}"); done
+      args+=(-k "${parts[last]}")
+      for ((i = last - 1; i >= 0; i--)); do args+=(-m "${parts[i]}"); done
+      wt "${args[@]}"
+      ;;
+    *) wt -k "$token" ;;
+  esac
+  sleep "${LOMO_KEY_PAUSE:-0.35}"
+done

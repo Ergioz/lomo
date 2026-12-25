@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# End-to-end harness: the real clock panel against a real `lomo-ctl daemon`,
+# both isolated (own socket, config, cache and calendar dir under /tmp/lomo-e2e),
+# so the live shell and the user's data are never touched. Network is real.
+#   lomo-e2e start [dark|light] [seed]   # build daemon, start both, focus the window (LOMO_E2E_TAB=1 opens Wellbeing)
+#   lomo-e2e keys <out.png> <key|text:...>...   # send wtype keys, capture
+#   lomo-e2e shot <out.png>              # capture only
+#   lomo-e2e stop                        # stop exactly the two processes it started
+# Capture area: LOMO_E2E_GEOM="x,y WxH" (logical px, as grim -g, INCLUDING the
+# output offset: `niri msg outputs` prints "Logical position"); default is the
+# whole focused output. Logs: /tmp/lomo-e2e/{daemon,shell}.log.
+# Processes are tracked by pid file; never `pkill -f` here, it matches the caller.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+dir=/tmp/lomo-e2e # short on purpose: unix socket paths are limited to 108 bytes
+sock="$dir/d.sock"
+
+window_id() {
+  niri msg --json windows | grep -o '"id":[0-9]*,"title":"lomo e2e"' | grep -o '[0-9]*' | head -1 || true
+}
+
+stop_all() {
+  local f pid
+  for f in "$dir/shell.pid" "$dir/daemon.pid"; do
+    [ -f "$f" ] || continue
+    pid="$(cat "$f")"
+    kill "$pid" 2>/dev/null || true
+    rm -f "$f"
+  done
+  rm -f "$sock"
+}
+
+capture() {
+  local out="$1"
+  if [ -n "${LOMO_E2E_GEOM:-}" ]; then grim -g "$LOMO_E2E_GEOM" "$out"; else grim "$out"; fi
+  printf '%s\n' "$out"
+}
+
+press() {
+  local k="$1"
+  if command -v wtype >/dev/null 2>&1; then w=(wtype); else w=(env -u LD_LIBRARY_PATH nix shell --inputs-from "$repo" nixpkgs#wtype -c wtype); fi
+  case "$k" in
+    text:*) "${w[@]}" "${k#text:}" ;;
+    *) "${w[@]}" -k "$k" ;;
+  esac
+  sleep 0.45
+}
+
+focus_window() {
+  local id
+  id="$(window_id)"
+  [ -n "$id" ] || { echo "lomo-e2e: window not found (run start)" >&2; exit 1; }
+  niri msg action focus-window --id "$id" >/dev/null
+  sleep 0.6
+}
+
+case "${1:-}" in
+  start)
+    mode="${2:-dark}"
+    seed=0
+    [ "${3:-}" = "seed" ] && seed=1
+    stop_all
+    rm -rf "$dir"
+    mkdir -p "$dir/cfg" "$dir/xdg/config" "$dir/xdg/cache" "$dir/xdg/data/lomo/calendar"
+    (cd "$repo/objects/lomo-ctl/rs" && nix develop ../../..#lomo-ctl -c cargo build --quiet)
+    # Quickshell only loads imports inside the config folder: it mirrors `objects/` (one link per object folder) and
+    # the harness becomes its shell.qml, with the repo-relative imports (`../../uikit/qml`) made folder-relative.
+    for d in "$repo"/objects/*/; do ln -s "${d%/}" "$dir/cfg/"; done
+    sed 's|"\.\./\.\./|"|' "$repo/objects/uiverify/data/lomo-e2e.qml" > "$dir/cfg/shell.qml"
+    XDG_CONFIG_HOME="$dir/xdg/config" XDG_CACHE_HOME="$dir/xdg/cache" XDG_DATA_HOME="$dir/xdg/data" \
+      LOMO_CALENDAR_DIR="$dir/xdg/data/lomo/calendar" \
+      nohup "$repo/objects/lomo-ctl/rs/target/debug/lomo-ctl" daemon --socket "$sock" > "$dir/daemon.log" 2>&1 &
+    echo $! > "$dir/daemon.pid"
+    for _ in $(seq 1 40); do [ -S "$sock" ] && break; sleep 0.25; done
+    E2E_SOCK="$sock" E2E_MODE="$mode" E2E_SEED="$seed" E2E_TAB="${LOMO_E2E_TAB:-0}" \
+      nohup quickshell -p "$dir/cfg/shell.qml" > "$dir/shell.log" 2>&1 &
+    echo $! > "$dir/shell.pid"
+    for _ in $(seq 1 40); do [ -n "$(window_id)" ] && break; sleep 0.5; done
+    focus_window
+    sleep 2
+    sed 's/\x1b\[[0-9;]*m//g' "$dir/shell.log" | grep -E 'ERROR|not a type|ReferenceError|TypeError|Cannot (override|assign)' | grep -v 'valid color name' || true
+    echo "lomo-e2e: running (window 'lomo e2e', logs in $dir)"
+    ;;
+  keys)
+    out="${2:?usage: lomo-e2e keys <out.png> <key|text:...>...}"
+    shift 2
+    focus_window
+    for k in "$@"; do press "$k"; done
+    sleep 0.5
+    capture "$out"
+    ;;
+  shot)
+    focus_window
+    capture "${2:?usage: lomo-e2e shot <out.png>}"
+    ;;
+  stop)
+    stop_all
+    ;;
+  *)
+    echo "usage: lomo-e2e start [dark|light] [seed] | keys <out.png> <key>... | shot <out.png> | stop" >&2
+    exit 2
+    ;;
+esac

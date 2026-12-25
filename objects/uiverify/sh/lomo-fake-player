@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Start throwaway MPRIS players (mpv + mpv-mpris) so the Media panel, the idle
+# notch media slot and the player picker can be checked with real data.
+#   lomo-fake-player start [--art] [--second]   # 1 player (--art: cover + title/artist, 4 min track)
+#                                               # --second adds a "Second" player (no art)
+#   lomo-fake-player status                     # pids and what MPRIS sees
+#   lomo-fake-player stop                       # ends exactly the pids it started
+# It plays a sine tone on the default sink: mute the sink first (the script
+# warns when it is not muted) and restore the audio state afterwards.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+dir="${XDG_RUNTIME_DIR:-/tmp}/lomo/fake-player"
+mkdir -p "$dir"
+
+nixp() { env -u LD_LIBRARY_PATH nix build --inputs-from "$repo" --no-link --print-out-paths "nixpkgs#$1" | tail -1; }
+
+stop_all() {
+  local f
+  for f in "$dir"/*.pid; do
+    [ -e "$f" ] || continue
+    kill "$(cat "$f")" 2>/dev/null || true
+    rm -f "$f"
+  done
+}
+
+case "${1:-}" in
+  stop)
+    stop_all
+    ;;
+  status)
+    for f in "$dir"/*.pid; do
+      [ -e "$f" ] || continue
+      p="$(cat "$f")"
+      kill -0 "$p" 2>/dev/null && echo "$(basename "$f" .pid): running ($p)" || echo "$(basename "$f" .pid): dead"
+    done
+    busctl --user list | grep -i mpris || echo "no MPRIS players"
+    ;;
+  start)
+    shift
+    art=0 second=0
+    for a in "$@"; do
+      case "$a" in --art) art=1 ;; --second) second=1 ;; *) echo "lomo-fake-player: unknown option $a" >&2; exit 1 ;; esac
+    done
+    stop_all
+    if ! wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q MUTED; then
+      echo "lomo-fake-player: warning: default sink is NOT muted, a tone will play" >&2
+    fi
+    mpv="$(nixp mpv)/bin/mpv"
+    plug="$(nixp mpvScripts.mpris)/share/mpv/scripts/mpris.so"
+    common=(--no-video --force-window=no --loop-file=inf "--script=$plug")
+    if [ "$art" = 1 ]; then
+      track="$dir/track.mp3"
+      if [ ! -f "$track" ]; then
+        ff() { env -u LD_LIBRARY_PATH nix shell --inputs-from "$repo" nixpkgs#ffmpeg -c ffmpeg -y -loglevel error "$@"; }
+        ff -f lavfi -i "gradients=s=600x600:c0=orange:c1=purple:seed=3,format=yuvj420p" -frames:v 1 "$dir/cover.jpg"
+        ff -f lavfi -i "sine=frequency=330:duration=240" -i "$dir/cover.jpg" -map 0 -map 1 \
+          -c:a libmp3lame -c:v mjpeg -id3v2_version 3 -metadata title="Aurora Borealis" \
+          -metadata artist="Test Artist" -metadata:s:v title="Album cover" -disposition:v attached_pic "$track"
+      fi
+      env -u LD_LIBRARY_PATH nohup "$mpv" "${common[@]}" "$track" > "$dir/main.log" 2>&1 &
+    else
+      env -u LD_LIBRARY_PATH nohup "$mpv" "${common[@]}" --force-media-title="Sine Test Track" \
+        "av://lavfi:sine=frequency=440" > "$dir/main.log" 2>&1 &
+    fi
+    echo $! > "$dir/main.pid"
+    if [ "$second" = 1 ]; then
+      env -u LD_LIBRARY_PATH nohup "$mpv" "${common[@]}" --force-media-title="Second" \
+        "av://lavfi:sine=frequency=220" > "$dir/second.log" 2>&1 &
+      echo $! > "$dir/second.pid"
+    fi
+    sleep 3
+    busctl --user list | grep -i mpris || { echo "lomo-fake-player: no MPRIS player appeared (see $dir/*.log)" >&2; exit 1; }
+    ;;
+  *)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 1
+    ;;
+esac

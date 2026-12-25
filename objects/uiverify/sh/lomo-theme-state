@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Snapshot and restore what a Theme-panel audit changes on the real system:
+# the active palette + polarity, the Night/Paper display state and the files in
+# objects/theme/data/palettes (Save and Delete write straight into the checkout).
+#   lomo-theme-state save              # take the snapshot (before the first test)
+#   lomo-theme-state restore [--fix]   # put everything back, report palette-file drift
+#   lomo-theme-state check             # report only, no change (exit 1 on drift)
+# `restore` re-applies the palette with `lomo-ctl`, sends the saved display state
+# to the daemon and opens the Theme panel once so the shell re-reads it (that is
+# what re-applies Night's gamma). Palette files: without `--fix` the drift is only
+# listed; with it, tracked files come back via `git checkout` and untracked
+# leftovers are deleted.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+pal="$repo/objects/theme/data/palettes"
+snap="${XDG_RUNTIME_DIR:-/tmp}/lomo/theme-state"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/theme"
+sock="${XDG_RUNTIME_DIR:-/tmp}/lomo/daemon.sock"
+trigger="${LOMO_NOTCH_DEBUG_FILE:-${XDG_RUNTIME_DIR:-/tmp}/lomo/notch-debug.json}"
+
+field() { grep -o "\"$1\": *\"[^\"]*\"" "$2" | head -1 | sed -E 's/.*: *"([^"]*)"/\1/'; }
+fire() { printf '{"panel":"%s","tab":%s,"sub":"","seq":%s}\n' "$1" "$2" "$(date +%s%N)" > "$trigger"; }
+hashes() { (cd "$pal" && sha1sum -- *.json | sort -k2); }
+
+drift() {
+  # Prints one line per palette file that differs from the snapshot.
+  diff <(cat "$snap/palettes.sha1") <(hashes) | grep '^[<>]' | sed -E 's/^< +[0-9a-f]+ +/missing or changed: /; s/^> +[0-9a-f]+ +/new or changed: /' | sort -u || true
+}
+
+case "${1:-}" in
+  save)
+    mkdir -p "$snap"
+    cp "$cache/current.json" "$snap/current.json"
+    cp "$cache/display.json" "$snap/display.json"
+    hashes > "$snap/palettes.sha1"
+    echo "lomo-theme-state: saved $(field paletteId "$snap/current.json" || true)/$(field name "$snap/current.json") $(field mode "$snap/current.json"), display state and $(wc -l < "$snap/palettes.sha1") palette files"
+    ;;
+  check|restore)
+    [ -f "$snap/current.json" ] || { echo "lomo-theme-state: no snapshot (run 'save' first)" >&2; exit 2; }
+    fix=0; [ "${2:-}" = "--fix" ] && fix=1
+    if [ "$1" = restore ]; then
+      # `field` fails (grep) when the live daemon predates `paletteId`; fall back to the name.
+      id="$(field paletteId "$snap/current.json" || true)"; [ -n "$id" ] || id="$(field name "$snap/current.json")"
+      mode="$(field mode "$snap/current.json")"
+      lomo-ctl theme apply "$id" "$mode" --dir "$pal" >/dev/null
+      # Display state: same JSON the shell sends, then one panel open so the shell re-reads it.
+      body="$(tr -d '\n ' < "$snap/display.json")"
+      printf '{"type":"displayStateSet",%s\n' "${body#\{}" | timeout 3 nc -U -N "$sock" >/dev/null 2>&1 || true
+      fire theme 2; sleep 1.5; fire none -1
+      echo "lomo-theme-state: restored $id ($mode) and the display state"
+    fi
+    out="$(drift)"
+    if [ -n "$out" ]; then
+      echo "lomo-theme-state: palette files differ from the snapshot:" >&2
+      echo "$out" >&2
+      if [ "$1" = restore ] && [ "$fix" = 1 ]; then
+        for name in $(printf '%s\n' "$out" | sed -E 's/^[^:]+: //' | sort -u); do
+          if git -C "$repo" ls-files --error-unmatch "objects/theme/data/palettes/$name" >/dev/null 2>&1; then
+            git -C "$repo" checkout -- "objects/theme/data/palettes/$name"
+          else
+            rm -f "$pal/$name"
+          fi
+        done
+        out="$(drift)"
+      fi
+    fi
+    [ -z "$out" ] || exit 1
+    echo "lomo-theme-state: palette files match the snapshot"
+    ;;
+  *)
+    echo "usage: lomo-theme-state {save|restore [--fix]|check}" >&2
+    exit 2
+    ;;
+esac

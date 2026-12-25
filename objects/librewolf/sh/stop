@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# `lomo librewolf stop`: stop the sandbox browser and return to the workspace it borrowed, if any.
+#
+# Safe to run when nothing is running; it is also the restore step of the `screen` hazard.
+set -euo pipefail
+exec "$LOMO_ROOT/objects/librewolf/sh/lomo-fox" stop

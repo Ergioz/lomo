@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# `lomo obsidian e2e`: opens Obsidian in a throwaway profile and vault and checks that the lomo theme and the package patch hold (computed styles over the DevTools protocol).
+#
+#   lomo obsidian e2e [--shots <dir>]
+# Two launches of the installed `obsidian` (the patched one): the vault picker (no vault open) and a generated vault seeded with
+# `objects/obsidian/seed/` and the live `~/.config/obsidian/snippets/lomo-colors.css`. Nothing of the real config or the real
+# vaults is touched; the only processes killed are the ones started here. Needs a graphical session. The runner is
+# `objects/obsidian/js/e2e-run.mjs`; `--shots` also saves one screenshot per scenario.
+set -euo pipefail
+
+root=${LOMO_ROOT:-$HOME/lomo}
+here=$root/objects/obsidian
+port=${LOMO_E2E_PORT:-9344}
+shots=""
+if [ "${1:-}" = "--shots" ]; then shots=$(realpath -m "${2:?--shots needs a directory}"); mkdir -p "$shots"; fi
+
+if [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+  echo "obsidian e2e: no graphical session, skipped"
+  exit 0
+fi
+snippet=${XDG_CONFIG_HOME:-$HOME/.config}/obsidian/snippets/lomo-colors.css
+[ -f "$snippet" ] || { echo "obsidian e2e: $snippet is missing (run 'lomo-ctl theme apply' first)" >&2; exit 1; }
+
+node=node
+command -v node > /dev/null || node="env -u LD_LIBRARY_PATH nix shell nixpkgs#nodejs_22 -c node"
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/lomo-obsidian-e2e.XXXXXX")
+stop() { pkill -f "user-data-dir=$work" 2> /dev/null || true; }
+trap 'stop; rm -rf "$work"' EXIT
+
+vault=$work/vault
+mkdir -p "$vault/.obsidian/snippets" "$vault/Folder"
+for f in "$here"/seed/*.json; do install -m 0644 "$f" "$vault/.obsidian/$(basename "$f")"; done
+install -m 0644 "$snippet" "$vault/.obsidian/snippets/lomo-colors.css"
+printf -- '---\ntags: [demo]\n---\n# Heading\n\n> [!note] Callout\n> Body\n\n- [ ] task\n\nlink to [[Other]]\n' > "$vault/Welcome.md"
+printf '# Other\n' > "$vault/Other.md"
+printf '# Nested\n' > "$vault/Folder/Nested.md"
+
+launch() { # launch <profile-dir>
+  env -u LD_LIBRARY_PATH obsidian --user-data-dir="$1" --remote-debugging-port="$port" > "$1.log" 2>&1 &
+  for _ in $(seq 1 60); do
+    curl -s "http://127.0.0.1:$port/json" 2> /dev/null | grep -q '"page"' && return 0
+    sleep 0.5
+  done
+  echo "obsidian e2e: Obsidian did not start (see $1.log)" >&2
+  return 1
+}
+
+status=0
+for mode in starter vault; do
+  profile=$work/profile-$mode
+  mkdir -p "$profile"
+  if [ "$mode" = vault ]; then
+    printf '{"vaults":{"e2e0000000000001":{"path":"%s","ts":%s,"open":true}},"updateDisabled":true}' "$vault" "$(date +%s)000" > "$profile/obsidian.json"
+  else
+    printf '{"vaults":{"e2e0000000000001":{"path":"%s","ts":%s}},"updateDisabled":true}' "$vault" "$(date +%s)000" > "$profile/obsidian.json"
+  fi
+  launch "$profile"
+  $node "$here/js/e2e-run.mjs" "$mode" "$port" "$shots" || status=1
+  stop
+  sleep 1
+done
+exit $status

@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# `lomo thunar shots`: opens Thunar in a throwaway headless Sway session (own dbus, runtime dir, home and config) and saves one screenshot per UI surface.
+#
+#   lomo thunar shots [--out <dir>] [--css <file>] [--light] [scenario...]
+# Nothing of the real session is touched: the only processes started are headless Sway, its dbus and Thunar, all stopped on exit.
+# The stylesheet is the live `objects/thunar/css/thunar.css` (or `--css`, to try a variant) over the generated `lomo/colors.css`
+# of the real session; the real xfconf `thunar.xml` is copied so the layout is the one you see. Without scenarios, all run.
+# Scenario names: `lomo thunar shots --list`.
+set -euo pipefail
+
+root=${LOMO_ROOT:-$HOME/lomo}
+out=${TMPDIR:-/tmp}/lomo-thunar-shots
+css=$root/objects/thunar/css/thunar.css
+light=0
+scenarios=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --out) out=$(realpath -m "${2:?--out needs a directory}"); shift 2 ;;
+    --css) css=$(realpath "${2:?--css needs a file}"); shift 2 ;;
+    --light) light=1; shift ;;
+    --list) sed -n 's/^## scenario \([a-z0-9-]*\): \(.*\)$/\1\t\2/p' "$0"; exit 0 ;;
+    *) scenarios+=("$1"); shift ;;
+  esac
+done
+mkdir -p "$out"
+
+real_cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+[ -f "$real_cfg/gtk-3.0/lomo/colors.css" ] || { echo "thunar shots: run 'lomo-ctl theme apply' first" >&2; exit 1; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/lomo-thunar.XXXXXX")
+chmod 700 "$work"
+pids=()
+stop() {
+  for p in "${pids[@]}"; do kill "$p" 2> /dev/null || true; done
+  # Everything dbus activated (gvfs, the document portal) shares the daemon's session id: stop exactly that session.
+  [ -n "${bus_sid:-}" ] && pkill -s "$bus_sid" 2> /dev/null || true
+  sleep 1
+  export PATH=$PATH:/run/wrappers/bin
+  # gvfs and the document portal mount FUSE filesystems under the private runtime dir.
+  for m in $(grep " $work/" /proc/mounts | cut -d' ' -f2 | sort -r); do fusermount3 -uz "$m" 2> /dev/null || fusermount -uz "$m" 2> /dev/null || true; done
+  rm -rf "$work" 2> /dev/null || true
+}
+trap stop EXIT
+
+home=$work/home
+cfg=$work/config
+run=$work/run
+mkdir -p "$home" "$cfg/gtk-3.0/lomo" "$cfg/Thunar" "$cfg/xfce4/xfconf/xfce-perchannel-xml" "$run" "$home/.local/share"
+chmod 700 "$run"
+ln -s "$HOME/.local/share/icons" "$home/.local/share/icons"
+
+# --- Fixture: a believable home folder -------------------------------------------------
+for d in Code Documents Downloads Music Pictures Videos Projects Templates .config .cache; do mkdir -p "$home/$d"; done
+mkdir -p "$home/Documents/Taxes" "$home/Code/lomo" "$home/Projects/website"
+printf '# Notes\n' > "$home/Documents/notes.md"
+printf 'plain text\n' > "$home/readme.txt"
+printf '{ "a": 1 }\n' > "$home/package.json"
+printf '#!/bin/sh\necho hi\n' > "$home/deploy.sh"; chmod +x "$home/deploy.sh"
+printf 'x' > "$home/archive.tar.gz"; printf 'x' > "$home/backup.zip"
+printf 'x' > "$home/report.pdf"; printf 'x' > "$home/song.mp3"; printf 'x' > "$home/clip.mp4"
+printf 'x' > "$home/A very long file name that has to wrap over several lines in the icon view.txt"
+ln -s "$home/Documents" "$home/Docs-link"
+for n in 1 2 3; do
+  awk -v n="$n" 'BEGIN{print "P3\n64 48\n255"; for(y=0;y<48;y++)for(x=0;x<64;x++)printf "%d %d %d\n",(x*4+n*40)%256,(y*5)%256,(x*y+n*70)%256}' > "$home/Pictures/photo-$n.ppm"
+done
+cp "$home/Pictures/photo-1.ppm" "$home/photo.ppm"
+for n in $(seq 1 40); do printf 'x' > "$home/Downloads/file-$n.txt"; done
+printf '[a]\n' > "$home/.config/app.conf"
+printf 'file://%s Code\nfile://%s Documents\nfile://%s Downloads\nfile://%s Pictures\n' "$home/Code" "$home/Documents" "$home/Downloads" "$home/Pictures" > "$cfg/gtk-3.0/bookmarks"
+
+# --- Config: the stylesheet under test over the real generated colours --------------------
+cp "$real_cfg/gtk-3.0/settings.ini" "$cfg/gtk-3.0/settings.ini"
+cp "$real_cfg/gtk-3.0/gtk.css" "$cfg/gtk-3.0/gtk.css"
+cp "$real_cfg/gtk-3.0/lomo/colors.css" "$cfg/gtk-3.0/lomo/colors.css"
+cp "$css" "$cfg/gtk-3.0/lomo/thunar.css"
+[ -f "$real_cfg/Thunar/uca.xml" ] && cp -L "$real_cfg/Thunar/uca.xml" "$cfg/Thunar/uca.xml"
+cp -L "$real_cfg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml" "$cfg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+sed -i "s#value=\"[^\"]*$(id -un)[^\"]*\"#value=\"\"#" "$cfg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+if [ "$light" = 1 ]; then echo "thunar shots: --light uses whatever polarity the generated colours.css has" >&2; fi
+# The real session gets theme, icons and fonts from dconf; the private session reads the same keys from a GSettings keyfile.
+mkdir -p "$cfg/glib-2.0/settings"
+{
+  echo "[org/gnome/desktop/interface]"
+  dconf dump /org/gnome/desktop/interface/ | grep -v '^\[' | grep -v '^$'
+} > "$cfg/glib-2.0/settings/keyfile"
+
+# --- Headless Sway ------------------------------------------------------------------------
+cat > "$work/sway.conf" << 'EOF'
+output HEADLESS-1 resolution 1920x1080 scale 1.25
+default_border none
+default_floating_border none
+focus_follows_mouse no
+seat seat0 hide_cursor 0
+EOF
+export XDG_RUNTIME_DIR=$run
+env -u LD_LIBRARY_PATH WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
+  nix shell nixpkgs#sway -c sway -c "$work/sway.conf" > "$work/sway.log" 2>&1 &
+pids+=($!)
+for _ in $(seq 1 60); do
+  sock=$(ls "$run"/sway-ipc.*.sock 2> /dev/null | head -1 || true)
+  [ -n "$sock" ] && [ -S "$run/wayland-1" ] && break
+  sleep 0.5
+done
+[ -n "${sock:-}" ] || { echo "thunar shots: sway did not start (see $work/sway.log)" >&2; cat "$work/sway.log" >&2; exit 1; }
+export SWAYSOCK=$sock WAYLAND_DISPLAY=wayland-1
+swaymsg() { env -u LD_LIBRARY_PATH nix shell nixpkgs#sway -c swaymsg -q "$@"; }
+# A headless seat has no keyboard, so a client would lose keyboard focus each time `wtype` creates and drops its virtual one:
+# keep one alive (it sleeps between two unused keys) for the whole run.
+wtype -k F24 -s 1800000 -k F23 > /dev/null 2>&1 &
+pids+=($!)
+sleep 1
+
+# --- Helpers used by the scenarios --------------------------------------------------------
+setsid dbus-daemon --session --nofork --print-address=3 3> "$work/dbus.addr" > /dev/null 2>&1 &
+bus_sid=$!
+sleep 1
+bus=$(cat "$work/dbus.addr")
+app() { # app <command...> : runs a program in the private session (own home, config, dbus, GSettings keyfile)
+  env -u LD_LIBRARY_PATH HOME="$home" XDG_CONFIG_HOME="$cfg" XDG_DATA_HOME="$home/.local/share" XDG_CACHE_HOME="$work/cache" \
+    GSETTINGS_BACKEND=keyfile DBUS_SESSION_BUS_ADDRESS="$bus" GDK_BACKEND=wayland "$@"
+}
+launch() { # launch <path> : starts Thunar on a folder
+  app thunar "$1" > "$work/thunar.log" 2>&1 &
+  pids+=($!)
+  sleep 4
+}
+shot() { grim "$out/$1.png"; echo "$out/$1.png"; }
+wlrctl() { env -u LD_LIBRARY_PATH nix shell nixpkgs#wlrctl -c wlrctl "$@"; }
+# Pointer input: `swaymsg cursor set` places the pointer, a virtual pointer (wlrctl) delivers motion and buttons to the client.
+click() { # click <x> <y> [button1|button3]  (logical px)
+  swaymsg seat seat0 cursor set "$1" "$2"; sleep 0.2
+  wlrctl pointer move 1 0; wlrctl pointer move -1 0; sleep 0.3
+  case "${3:-button1}" in button3) wlrctl pointer click right ;; *) wlrctl pointer click left ;; esac
+  sleep 0.7
+}
+hover() { swaymsg seat seat0 cursor set "$1" "$2"; wlrctl pointer move 1 0; wlrctl pointer move -1 0; sleep 0.8; }
+closewin() { swaymsg kill; sleep 0.8; }
+
+want() { [ ${#scenarios[@]} -eq 0 ] && return 0; local s; for s in "${scenarios[@]}"; do [ "$s" = "$1" ] && return 0; done; return 1; }
+
+# Each scenario starts a fresh Thunar on a place, with the view set through xfconf before launch (a headless seat has no reliable
+# pointer or keyboard, so open menus, popovers and hover states are not reachable: audit those from the CSS and from real screenshots).
+setview() { app xfconf-query -c thunar -p /last-view -n -t string -s "$1" 2> /dev/null || app xfconf-query -c thunar -p /last-view -s "$1"; }
+thunar_on() { # thunar_on <view> <uri...> : fresh Thunar window(s) on the given places, then stop it
+  setview "$1"; shift
+  app thunar -q > /dev/null 2>&1 || true; sleep 1
+  launch "$1"; shift
+  for extra in "$@"; do app thunar "$extra" > /dev/null 2>&1 || true; sleep 1; done
+}
+quit_thunar() { app thunar -q > /dev/null 2>&1 || true; sleep 1; }
+
+## scenario icons: icon view of a populated home folder
+want icons && { thunar_on ThunarIconView "$home"; shot icons; quit_thunar; }
+## scenario details: details (list) view
+want details && { thunar_on ThunarDetailsView "$home"; shot details; quit_thunar; }
+## scenario compact: compact list view
+want compact && { thunar_on ThunarCompactView "$home"; shot compact; quit_thunar; }
+## scenario downloads: a long folder (scrollbar, many rows)
+want downloads && { thunar_on ThunarDetailsView "$home/Downloads"; shot downloads; quit_thunar; }
+## scenario empty: an empty folder
+want empty && { thunar_on ThunarIconView "$home/Templates"; shot empty; quit_thunar; }
+## scenario trash: the Trash place (info bar with "Empty Trash")
+want trash && { thunar_on ThunarIconView "trash:///"; shot trash; quit_thunar; }
+## scenario computer: the Computer place (devices, free-space bars)
+want computer && { thunar_on ThunarIconView "computer:///"; shot computer; quit_thunar; }
+## scenario recent: the Recent place
+want recent && { thunar_on ThunarIconView "recent:///"; shot recent; quit_thunar; }
+## scenario tabs: two tabs open (the second one opened through the CLI)
+want tabs && { thunar_on ThunarIconView "$home" "$home/Documents"; shot tabs; quit_thunar; }
+## scenario preferences: the preferences window
+if want preferences; then
+  thunar_on ThunarIconView "$home"
+  app thunar-settings > /dev/null 2>&1 &
+  pids+=($!); sleep 3; shot preferences; closewin; quit_thunar
+fi
+## scenario bulk-rename: the bulk rename window
+if want bulk-rename; then
+  thunar_on ThunarIconView "$home"
+  app thunar --bulk-rename "$home/readme.txt" "$home/package.json" > /dev/null 2>&1 &
+  pids+=($!); sleep 3; shot bulk-rename; closewin; quit_thunar
+fi
+
+echo "thunar shots: done, files in $out"

@@ -1,0 +1,48 @@
+# The `session` object: the commands for the running desktop session (shell and daemon services, their logs, the system switch), so none of them is typed by hand.
+#
+# `switch` is for the user to run: the agent hands it over and never runs it (AGENTS.md). Everything else is safe for both.
+name = "session"
+layer = "session"
+summary = "Status, logs and restarts of lomo-shell and lomo-ctl-daemon, and the build and switch of the NixOS configuration."
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.session.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[parts.data]
+
+[verbs.status]
+run = "sh/status"
+summary = "Shell and daemon: active since when, whether the shell runs the config on disk, whether the daemon runs the installed build."
+cache = false
+
+[verbs.log]
+run = "sh/log"
+summary = "The journal of shell, daemon or both for this boot, without the known harmless noise (data/log-noise.txt); --all keeps it."
+args = ["shell|daemon|all?", "lines?"]
+cache = false
+
+[verbs.restart]
+run = "sh/restart"
+summary = "Restart the shell, the daemon or both (default shell), then show the status; the shell restart also reports QML errors."
+args = ["shell|daemon|all?"]
+cache = false
+
+[verbs.build]
+run = "sh/build"
+summary = "Build the system of a host without switching (catches what the gate does not, e.g. broken symlinks in the store)."
+args = ["host?"]
+cache = false
+
+[verbs.switch]
+run = "sh/switch"
+summary = "sudo nixos-rebuild switch for a host (default: this machine), then the status. The user runs it, never the agent."
+args = ["host?"]
+cache = false

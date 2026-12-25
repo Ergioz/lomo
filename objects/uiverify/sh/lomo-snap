@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Fast visual capture helper for lomo-shell (Niri + grim).
+# Usage:
+#   lomo-snap notch [output.png]                               # Top-center idle notch crop (420x80)
+#   lomo-snap panel [clock|media|theme|battery] [tab] [sub] [output.png]
+#                                                              # Top-center expanded notch panel crop (440x450)
+#   (set LOMO_SNAP_H / LOMO_SNAP_W to crop taller or wider panels)
+#   lomo-snap audit [dir]                                      # Capture notch + all Battery/Theme tabs & submenus
+#   lomo-snap current [output.png]                             # Crop the already-open panel (no trigger, no close; used by lomo-keys)
+#   lomo-snap full  [output.png]                               # Full desktop screenshot
+set -euo pipefail
+
+# shellcheck source=/dev/null
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lomo-factory-guard.sh"
+lomo_factory_guard "$(basename "$0")"
+
+mode="${1:-notch}"
+panel_target=""
+panel_tab="-1"
+panel_sub=""
+out=""
+
+if [ "$mode" = "panel" ]; then
+  case "${2:-}" in
+    clock|media|theme|battery)
+      panel_target="$2"
+      if [[ "${3:-}" =~ ^[0-9]+$ ]]; then
+        panel_tab="$3"
+        if [ -n "${4:-}" ] && [[ "${4}" != *.png ]] && [[ "${4}" != */* ]]; then
+          panel_sub="$4"
+          out="${5:-/tmp/lomo-snap-panel-${panel_target}-${panel_tab}-${panel_sub}.png}"
+        else
+          out="${4:-/tmp/lomo-snap-panel-${panel_target}-${panel_tab}.png}"
+        fi
+      elif [ -n "${3:-}" ] && [[ "${3}" != *.png ]] && [[ "${3}" != */* ]]; then
+        echo "lomo-snap: tab index must be numeric (got '${3}'). Usage: lomo-snap panel ${panel_target} [0|1|2...] [sub] [out.png]" >&2
+        exit 1
+      else
+        out="${3:-/tmp/lomo-snap-panel-${panel_target}.png}"
+      fi
+      ;;
+    *)
+      out="${2:-/tmp/lomo-snap-panel.png}"
+      ;;
+  esac
+elif [ "$mode" = "audit" ]; then
+  audit_dir="${2:-/tmp/lomo-audit}"
+  mkdir -p "$audit_dir"
+  "$0" notch "$audit_dir/00-notch.png"
+  for t in 0 1 2; do
+    "$0" panel battery "$t" "$audit_dir/battery-tab-${t}.png"
+    "$0" panel theme "$t" "$audit_dir/theme-tab-${t}.png"
+  done
+  for t in 0 1; do
+    "$0" panel media "$t" "$audit_dir/media-tab-${t}.png"
+  done
+  for s in wifi bluetooth vpn audio; do
+    "$0" panel battery 0 "$s" "$audit_dir/battery-sub-${s}.png"
+  done
+  for s in cpu disk network services tray; do
+    "$0" panel battery 1 "$s" "$audit_dir/monitor-sub-${s}.png"
+  done
+  trigger_file="${LOMO_NOTCH_DEBUG_FILE:-${XDG_RUNTIME_DIR:-/tmp}/lomo/notch-debug.json}"
+  printf '{"panel":"none","tab":-1,"sub":"","seq":%s}\n' "$(date +%s%N)" > "$trigger_file"
+  printf '%s\n' "$audit_dir"
+  exit 0
+else
+  out="${2:-/tmp/lomo-snap-${mode}.png}"
+fi
+
+trigger_notch_panel() {
+  local target="$1"
+  local tab="${2:--1}"
+  local sub="${3:-}"
+  local dir="${XDG_RUNTIME_DIR:-/tmp}/lomo"
+  local file="${LOMO_NOTCH_DEBUG_FILE:-${dir}/notch-debug.json}"
+  mkdir -p "$(dirname "$file")"
+  local seq
+  seq=$(date +%s%N)
+  printf '{"panel":"%s","tab":%s,"sub":"%s","seq":%s}\n' "$target" "$tab" "$sub" "$seq" > "$file"
+}
+
+if [ "$mode" = "full" ]; then
+  grim "$out"
+  printf '%s\n' "$out"
+  exit 0
+fi
+
+# Parse the first Niri output's logical position and width.
+read -r out_x out_y out_w < <(
+  niri msg outputs | awk '
+    /Logical position:/ {
+      gsub(/,/, "", $3);
+      x = $3; y = $4;
+    }
+    /Logical size:/ {
+      split($3, s, "x");
+      w = s[1];
+      print x, y, w;
+      exit;
+    }
+  '
+)
+
+if [ -z "${out_w:-}" ]; then
+  echo "lomo-snap: failed to read logical output geometry from 'niri msg outputs'" >&2
+  exit 1
+fi
+
+case "$mode" in
+  notch)
+    crop_w=420
+    crop_h=80
+    ;;
+  panel|current)
+    crop_w=${LOMO_SNAP_W:-440}
+    crop_h=${LOMO_SNAP_H:-450}
+    ;;
+  *)
+    echo "Usage: lomo-snap {notch|panel [clock|media|theme|battery] [tab]|current|full} [output.png]" >&2
+    exit 1
+    ;;
+esac
+
+if [ -n "$panel_target" ]; then
+  trigger_notch_panel "$panel_target" "$panel_tab" "$panel_sub"
+  sleep 0.55
+fi
+
+crop_x=$(( out_x + (out_w - crop_w) / 2 ))
+grim -g "${crop_x},${out_y} ${crop_w}x${crop_h}" "$out"
+
+if [ -n "$panel_target" ]; then
+  trigger_notch_panel "none" "-1"
+fi
+
+printf '%s\n' "$out"

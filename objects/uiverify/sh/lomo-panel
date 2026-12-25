@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Keep a notch panel open while you work on it (`lomo-keys` closes it after every
+# call). For audits that mix keys, clicks and several captures on one panel state.
+#   lomo-panel open <clock|media|theme|battery> [tab] [sub]
+#   lomo-panel keys <key>...            # lomo-sendkeys tokens, incl. text:abc and hold:Right:1500
+#   lomo-panel click <px> <py> [button] # pixel in a capture of this panel (lomo-click --crop-px)
+#   lomo-panel snap <out.png>           # capture the open panel (LOMO_SNAP_H / LOMO_SNAP_W)
+#   lomo-panel close
+# The panel keeps its in-memory state between calls; a QML hot reload resets it
+# (drafts, focus, tab), so do not edit panel files in the middle of a sequence.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lomo-factory-guard.sh"
+lomo_factory_guard "$(basename "$0")"
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+trigger="${LOMO_NOTCH_DEBUG_FILE:-${XDG_RUNTIME_DIR:-/tmp}/lomo/notch-debug.json}"
+fire() { printf '{"panel":"%s","tab":%s,"sub":"%s","seq":%s}\n' "$1" "$2" "${3:-}" "$(date +%s%N)" > "$trigger"; }
+
+case "${1:-}" in
+  open)  mkdir -p "$(dirname "$trigger")"; fire "${2:?panel}" "${3:--1}" "${4:-}"; sleep 1.2 ;;
+  keys)  shift; "$repo/objects/uiverify/sh/lomo-sendkeys" "$@" ;;
+  click) shift; "$repo/objects/uiverify/sh/lomo-click" --crop-px "$@" ;;
+  snap)  "$repo/objects/uiverify/sh/lomo-snap" current "${2:?out.png}" >/dev/null; printf '%s\n' "$2" ;;
+  close) fire none -1 ;;
+  *) echo "usage: lomo-panel {open <panel> [tab] [sub]|keys <key>...|click <px> <py> [button]|snap <out.png>|close}" >&2; exit 2 ;;
+esac

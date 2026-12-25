@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# `lomo librewolf loop`: the edit loop; start the sandbox if it is not up, then run the chrome checks.
+#
+# The sandbox hot-reloads `chrome/` on its own, so after an edit this is all that is needed.
+# One summary line on success, the failing checks otherwise.
+set -euo pipefail
+fox="$LOMO_ROOT/objects/librewolf/sh/lomo-fox"
+checks="$LOMO_ROOT/objects/librewolf/data/chrome-checks.json"
+if "$fox" status | grep -q "not running"; then "$fox" start >/dev/null; fi
+# A hot reload takes about a second to repaint: give it that before judging.
+sleep 1.5
+out="$("$fox" check "$checks" 2>&1)" && rc=0 || rc=$?
+if [ "$rc" -ne 0 ]; then printf '%s\n' "$out" | grep -v '^ok ' ; exit "$rc"; fi
+echo "librewolf loop: $(printf '%s\n' "$out" | grep -c '^ok ') checks ok (sandbox left running; lomo librewolf stop)"

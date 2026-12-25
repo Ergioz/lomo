@@ -1,0 +1,8 @@
+# The `notch` object: the island that hosts the four panels (children), the fullscreen pill, the screen frame, and `objects/shell.qml`, the Quickshell entry (its config root is `objects/`).
+name = "notch"
+layer = "shell"
+summary = "The Single Dynamic Island: idle notch, fullscreen pill, panel host, screen frame and the daemon-to-panel routes, plus the shell.qml entry that wires the whole shell."
+depends = ["uikit", "notchclock", "notchmedia", "notchtheme", "notchbattery"]
+owns = ["objects/shell.qml", "docs/notch-ui-kit.md", "docs/agents/audit-notch.md"]
+
+[parts.qml]

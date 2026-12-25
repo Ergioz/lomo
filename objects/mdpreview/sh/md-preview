@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Renders a Markdown file in GitHub style (with live Mermaid.js diagram rendering) inside LibreWolf.
+# Usage: md-preview <file.md>
+set -e
+MD="${1:-}"
+[ -z "$MD" ] && { echo "usage: md-preview <file.md>" >&2; exit 1; }
+URL=$(python3 "$HOME/.local/share/md-preview/md-preview.py" "$MD")
+librewolf --new-window "$URL" >/dev/null 2>&1 &

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Replace a block of a file, from one line to another, with the contents of a
+# file. Safer than line-number cuts: both anchors are literal text and each must
+# match exactly ONE line, or nothing is written.
+#   replace-block [--dry-run] <file> <start-text> <end-text> <replacement-file>
+# The block runs from the line containing <start-text> to the first following
+# line containing <end-text>, both included: the replacement must restate any of
+# those lines (a signature, a closing brace) that should survive. Prints the
+# replaced range and its first and last line; --dry-run prints them and writes
+# nothing. Anchors are literal, backslashes included (they travel through the
+# environment, where awk does not treat them as escapes).
+set -euo pipefail
+
+dry=0
+if [ "${1:-}" = "--dry-run" ]; then dry=1; shift; fi
+[ "$#" -eq 4 ] || { echo "usage: replace-block [--dry-run] <file> <start-text> <end-text> <replacement-file>" >&2; exit 2; }
+file="$1"; start="$2"; end="$3"; repl="$4"
+[ -f "$file" ] && [ -f "$repl" ] || { echo "replace-block: file or replacement not found" >&2; exit 2; }
+export RB_START="$start" RB_END="$end"
+
+starts=$(awk 'index($0, ENVIRON["RB_START"]) { print NR }' "$file")
+count=$(printf '%s\n' "$starts" | grep -c . || true)
+if [ "$count" -ne 1 ]; then
+  echo "replace-block: start text matches $count lines (need exactly 1): $start" >&2
+  exit 1
+fi
+first="$starts"
+last=$(awk -v s="$first" 'NR >= s && index($0, ENVIRON["RB_END"]) { print NR; exit }' "$file")
+[ -n "$last" ] || { echo "replace-block: end text not found after line $first: $end" >&2; exit 1; }
+ends_after=$(awk -v s="$first" 'NR >= s && index($0, ENVIRON["RB_END"]) { n++ } END { print n + 0 }' "$file")
+if [ "$ends_after" -ne 1 ]; then
+  echo "replace-block: end text matches $ends_after lines after the start (need exactly 1): $end" >&2
+  exit 1
+fi
+
+show() { echo "  $1: $(sed -n "${2}p" "$file")"; }
+if [ "$dry" -eq 1 ]; then
+  echo "replace-block (dry run): would replace lines $first-$last of $file"
+  show first "$first"; show last "$last"
+  exit 0
+fi
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+first_line=$(sed -n "${first}p" "$file"); last_line=$(sed -n "${last}p" "$file")
+{ head -n $((first - 1)) "$file"; cat "$repl"; tail -n +$((last + 1)) "$file"; } > "$tmp"
+cat "$tmp" > "$file"
+echo "replace-block: replaced lines $first-$last of $file"
+echo "  first: $first_line"
+echo "  last:  $last_line"

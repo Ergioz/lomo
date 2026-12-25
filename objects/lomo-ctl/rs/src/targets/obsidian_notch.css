@@ -1,0 +1,1578 @@
+/* Obsidian dressed as a window of this desktop, using the structure of docs/notch-ui-kit.md.
+   Window body (one CARD_TONE off the notch surface, like the terminal) > blocks (sidebars and editor)
+   > cards and wells > controls. Every level is a tone of the window body and none is the notch's own
+   colour. Fills are flat: a level is told apart by tone alone, never by a gradient or an outline (they
+   read as glass). Radii 16 (block) / 14 (card) / 10 (control, row) / 8 (chip, inline code).
+   Geometry: 10px between blocks and to the window edge; header rows are 46px (8px padding, 30px
+   items); everything inside a block is inset 8px. Colours are --n-* tokens written by `lomo-ctl
+   theme apply`. */
+
+/* ---- Surfaces ---- */
+:root,
+body,
+body.theme-dark,
+body.theme-light,
+.theme-dark,
+.theme-light {
+  --background-primary: var(--n-block) !important;
+  --background-secondary: var(--n-block) !important;
+  --background-primary-alt: var(--n-card) !important;
+  --background-secondary-alt: var(--n-well) !important;
+  --background-modifier-hover: var(--n-block-hover) !important;
+  --background-modifier-active-hover: var(--n-block-accent) !important;
+  --background-modifier-border: transparent !important;
+  --background-modifier-border-hover: transparent !important;
+  --background-modifier-border-focus: transparent !important;
+  --background-modifier-form-field: var(--n-well) !important;
+  --background-modifier-form-field-highlighted: var(--n-well) !important;
+  --background-table-rows: var(--n-card) !important;
+  --divider-color: transparent !important;
+  --divider-width: 0px !important;
+  --frame-divider-color: transparent !important;
+  --titlebar-background: var(--n-window) !important;
+  --titlebar-background-focused: var(--n-window) !important;
+  --tab-container-background: transparent !important;
+  --tab-background-active: transparent !important;
+  --code-background: var(--n-well) !important;
+  --interactive-normal: var(--n-block-hover) !important;
+  --interactive-hover: var(--n-block-accent) !important;
+  --interactive-accent: var(--n-accent) !important;
+  --interactive-accent-hover: var(--n-accent) !important;
+  --text-on-accent: var(--n-accent-fg) !important;
+  --text-normal: var(--n-fg) !important;
+  --text-muted: var(--n-muted) !important;
+  --text-faint: var(--n-muted) !important;
+  --text-accent: var(--n-accent) !important;
+  --link-color: var(--n-accent) !important;
+  --tag-background: var(--n-block-accent) !important;
+  --tag-background-hover: var(--n-block-accent) !important;
+  --tag-color: var(--n-accent) !important;
+  --tag-border-color: transparent !important;
+  --icon-color: var(--n-muted) !important;
+  --icon-color-hover: var(--n-fg) !important;
+  --icon-color-active: var(--n-accent) !important;
+  --icon-color-focused: var(--n-accent) !important;
+  --radius-s: 8px !important;
+  --radius-m: 10px !important;
+  --radius-l: 14px !important;
+  --radius-xl: 14px !important;
+  --button-radius: 10px !important;
+  --input-radius: 10px !important;
+  --code-radius: 10px !important;
+  --callout-radius: 14px !important;
+  --menu-radius: 14px !important;
+  --modal-radius: 14px !important;
+  --prompt-radius: 14px !important;
+  --popover-radius: 14px !important;
+  --metadata-border-radius: 14px !important;
+  --toggle-radius: 10px !important;
+}
+
+/* ---- The window: a body, with blocks on it ---- */
+body,
+.app-container,
+.horizontal-main-container {
+  background: var(--n-window) !important;
+}
+.horizontal-main-container {
+  box-sizing: border-box;
+  padding: 10px;
+}
+.workspace {
+  gap: 10px;
+  background: transparent !important;
+}
+.workspace-split.mod-sidedock,
+.workspace-split.mod-root {
+  background: var(--n-block) !important;
+  border: 0 !important;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.workspace-leaf-resize-handle {
+  opacity: 0;
+}
+/* The title bar only repeats the window title (its buttons are hidden and Niri moves the window):
+   the 10px window margin takes its place. */
+.titlebar {
+  display: none !important;
+}
+/* The ribbon is a block like the sidebars: its own tone, radius 16, 10px from its neighbour. */
+.workspace-ribbon,
+.workspace-ribbon.mod-primary,
+.workspace-ribbon.mod-left {
+  --ribbon-background: var(--n-block) !important;
+  --ribbon-background-collapsed: var(--n-block) !important;
+  box-sizing: border-box;
+  margin-right: 0 !important;
+  margin-top: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 16px;
+  background: var(--n-block) !important;
+}
+.workspace-ribbon::before,
+.workspace-ribbon.mod-primary::before {
+  display: none !important;
+}
+.workspace-ribbon .side-dock-actions,
+.workspace-ribbon .side-dock-settings {
+  gap: 4px;
+  padding: 8px 6px !important;
+  background: transparent !important;
+}
+.workspace-ribbon > * {
+  background: transparent !important;
+}
+/* The left sidebar toggle sits in the text block's header row, at its left corner beside the tabs, mirroring
+   the right toggle in the right corner. Obsidian puts it in the ribbon, so it is anchored to the text block
+   (CSS anchor positioning: it follows the block when the sidebar is resized or collapsed). */
+.workspace-split.mod-root {
+  anchor-name: --n-text-block;
+}
+.workspace-ribbon .sidebar-toggle-button {
+  position: fixed !important;
+  position-anchor: --n-text-block;
+  top: calc(anchor(top) + 8px);
+  inset-inline-start: calc(anchor(left) + 8px);
+  width: 30px !important;
+  z-index: 50;
+}
+.workspace-split.mod-root .workspace-tab-header-container {
+  padding-left: 46px !important;
+}
+/* The tab header row is a window drag region, and a drag region later in the DOM than the ribbon wins over the
+   toggle's own no-drag: the toggle never got the click. A no-drag pseudo-element inside the row (later still)
+   carves the toggle's corner out of it; it takes no pointer events. */
+.workspace-split.mod-root .workspace-tab-header-container {
+  position: relative;
+}
+.workspace-split.mod-root .workspace-tab-header-container::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 46px;
+  -webkit-app-region: no-drag;
+  pointer-events: none;
+}
+
+/* ---- Header rows: 46px, 8px padding, 30px items, all on one centre line ---- */
+.workspace-tab-header-container {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 46px !important;
+  padding: 8px !important;
+  gap: 4px;
+  background: transparent !important;
+  border: 0 !important;
+}
+.workspace-tab-header-container-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.workspace-tabs .workspace-tab-header,
+.workspace-tabs .workspace-tab-header-inner {
+  position: relative;
+  height: 30px !important;
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  align-items: center;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.workspace-tab-header::before,
+.workspace-tab-header::after {
+  display: none !important;
+}
+.workspace-tabs .workspace-tab-header:hover {
+  background: var(--n-block-hover) !important;
+}
+.workspace-tabs .workspace-tab-header.is-active {
+  background: var(--n-block-accent) !important;
+}
+.workspace-tab-header.is-active .workspace-tab-header-inner-title,
+.workspace-tab-header.is-active .workspace-tab-header-inner-icon {
+  color: var(--n-accent) !important;
+  font-weight: 600;
+}
+.workspace-tab-header-inner {
+  padding: 0 10px !important;
+  gap: 6px;
+}
+.workspace-tab-header-inner-title {
+  color: var(--n-muted);
+  font-size: var(--n-text-body);
+}
+/* The 10x2 dash under the active sidebar tab is painted on the tab itself (a pseudo-element here is clipped to its
+   left half and ends up off centre). */
+.mod-left-split .workspace-tab-header.is-active,
+.mod-right-split .workspace-tab-header.is-active {
+  background: linear-gradient(var(--n-accent), var(--n-accent)) no-repeat center bottom 3px / 10px 2px, var(--n-block-accent) !important;
+}
+.mod-left-split .workspace-tab-header-inner,
+.mod-right-split .workspace-tab-header-inner {
+  width: 30px;
+  padding: 0 !important;
+  justify-content: center;
+}
+/* The buttons that share the row with the tabs: new tab, tab list, sidebar toggles */
+.workspace-tab-header-new-tab,
+.workspace-tab-header-tab-list,
+.sidebar-toggle-button {
+  display: flex;
+  align-items: center;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.workspace-tab-header-new-tab .clickable-icon,
+.workspace-tab-header-tab-list .clickable-icon,
+.sidebar-toggle-button .clickable-icon {
+  margin: 0 !important;
+}
+
+/* ---- Icon buttons: no fill, tinted glyph, soft hover, 30x30, radius 10 ---- */
+.clickable-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 10px !important;
+  background: transparent !important;
+}
+.clickable-icon:hover,
+.clickable-icon.is-active {
+  background: var(--n-block-hover) !important;
+}
+
+/* ---- Quick start (empty tab): one card of list rows, an icon well, the label, the shortcut as a keycap ---- */
+.empty-state-container {
+  width: min(360px, 90%);
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--n-card);
+}
+.empty-state-title:empty {
+  display: none;
+}
+.empty-state-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+.empty-state-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text-normal);
+  font-size: var(--n-text-field);
+}
+.empty-state-action:hover,
+.empty-state-action:focus-visible {
+  background: var(--n-card-accent) !important;
+  color: var(--n-accent);
+}
+.empty-state-action .text-button-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--n-well);
+  color: var(--n-accent);
+}
+.empty-state-action .text-button-label {
+  flex: 1;
+  text-align: left;
+}
+.empty-state-hotkey {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--n-well);
+  color: var(--n-muted);
+  font-size: var(--n-text-micro);
+  font-weight: 700;
+}
+
+/* ---- Lists: rows radius 10, inset 8px, hover and selection are tones of the block ---- */
+.workspace-tab-container {
+  padding: 0 8px 8px;
+}
+.nav-files-container,
+.nav-folder-children {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.tree-item-self,
+.nav-file-title,
+.nav-folder-title {
+  margin-bottom: 2px;
+  padding: 5px 10px !important;
+  border-radius: 10px !important;
+  color: var(--n-muted) !important;
+}
+.tree-item-self:hover,
+.nav-file-title:hover,
+.nav-folder-title:hover {
+  background: var(--n-block-hover) !important;
+  color: var(--n-fg) !important;
+}
+.tree-item-self.is-active,
+.nav-file-title.is-active,
+.tree-item-self.is-selected {
+  background: var(--n-block-accent) !important;
+  color: var(--n-accent) !important;
+  box-shadow: none !important;
+}
+.workspace-sidedock-vault-profile {
+  box-sizing: border-box;
+  width: calc(100% - 16px) !important;
+  margin: 0 8px 8px;
+  padding: 4px 6px;
+  border: 0 !important;
+  border-radius: 14px;
+  background: var(--n-card) !important;
+}
+
+/* ---- Cards: properties, callouts, tables, diagrams. A tone above the block ---- */
+.metadata-container,
+.callout,
+.markdown-rendered table,
+.markdown-rendered .mermaid {
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--n-card) !important;
+}
+.metadata-container {
+  padding: 8px 14px;
+}
+.callout {
+  padding: 12px 14px !important;
+  overflow: hidden;
+  /* Obsidian 1.15 gives --callout-color as a whole colour (`var(--color-blue)`), not an r,g,b triple */
+  background: color-mix(in srgb, var(--callout-color) 12%, var(--n-card)) !important;
+}
+.callout-title {
+  gap: 8px;
+}
+.markdown-rendered .mermaid {
+  padding: 14px;
+}
+.markdown-rendered table {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.markdown-rendered th {
+  background: var(--n-well) !important;
+  color: var(--n-muted);
+  font-size: var(--n-text-micro);
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.markdown-rendered th,
+.markdown-rendered td {
+  border: 0 !important;
+  padding: 8px 12px !important;
+}
+.markdown-rendered td {
+  background: transparent !important;
+}
+/* Whole-row zebra: Obsidian also shades single cells (`td:nth-child`), so every cell is set. */
+.markdown-rendered tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--n-card) 70%, var(--n-block)) !important;
+}
+
+
+/* ---- Wells: a tone below the block. Code blocks, inline code, inputs ---- */
+.markdown-rendered pre {
+  padding: 12px 14px !important;
+  border: 0;
+  border-radius: 14px !important;
+  background: var(--n-well) !important;
+}
+.markdown-rendered code,
+.cm-inline-code {
+  border-radius: 8px !important;
+  background: var(--n-well) !important;
+}
+.markdown-rendered pre code {
+  background: transparent !important;
+}
+.HyperMD-codeblock-bg {
+  background: var(--n-well) !important;
+}
+.HyperMD-codeblock-begin {
+  border-radius: 14px 14px 0 0 !important;
+}
+.HyperMD-codeblock-end {
+  border-radius: 0 0 14px 14px !important;
+}
+.markdown-rendered blockquote,
+.cm-quote {
+  border-radius: 10px;
+}
+
+/* ---- Overlays: menus, modals, palette, popovers. A card tone and a shadow, no outline ---- */
+.menu,
+.modal,
+.prompt,
+.suggestion-container,
+.popover,
+.tooltip {
+  --interactive-normal: var(--n-card-hover);
+  --background-modifier-hover: var(--n-card-hover);
+  --background-primary: var(--n-card);
+  --background-secondary: var(--n-card);
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--n-card) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+}
+/* Tooltips: the notch's NotchTooltip (docs/notch-ui-kit.md) - the notch surface (`--lomo-bg`), radius 8, body text, no
+   outline, no shadow, no arrow. Overrides the shared overlay rule above. */
+.tooltip {
+  --background-primary: var(--lomo-bg);
+  --background-secondary: var(--lomo-bg);
+  padding: 3px 8px !important;
+  border-radius: 8px !important;
+  background: var(--lomo-bg) !important;
+  color: var(--text-normal) !important;
+  font-size: var(--n-text-body) !important;
+  box-shadow: none !important;
+}
+.tooltip .tooltip-arrow {
+  display: none !important;
+}
+.tooltip kbd,
+.tooltip .tooltip-hotkey {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--n-card);
+  color: var(--text-muted);
+  font-size: var(--n-text-micro);
+  font-weight: 700;
+}
+.menu-item,
+.suggestion-item {
+  border-radius: 10px !important;
+}
+.menu-item.selected,
+.menu-item:hover,
+.suggestion-item.is-selected,
+.suggestion-item:hover {
+  background: var(--n-card-accent) !important;
+  color: var(--n-accent) !important;
+}
+
+/* Quick switcher and command palette: one card (10px inside), the field a well, the results rows, the key
+   hints keycaps. No focus ring (a level is told apart by tone alone). */
+.prompt {
+  padding: 10px !important;
+  width: min(640px, 90vw);
+}
+.prompt-input-container {
+  margin: 0 !important;
+}
+.prompt input,
+.prompt input:focus,
+.prompt input:focus-visible,
+.prompt-input-container,
+.prompt-input-container:focus-within {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+.prompt input {
+  border-radius: 10px !important;
+  background: var(--n-well) !important;
+}
+.prompt *:focus,
+.prompt *:focus-visible,
+.prompt *:focus-within {
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+.prompt-input-container::before,
+.prompt-input-container::after {
+  display: none !important;
+}
+.prompt-input,
+.prompt-input:focus,
+.prompt-input:focus-visible {
+  height: 38px;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--n-well) !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  font-size: var(--n-text-field) !important;
+}
+.prompt-results {
+  margin-top: 8px;
+  padding: 0 !important;
+}
+.suggestion-item {
+  padding: 8px 12px !important;
+}
+.prompt-instructions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0 !important;
+  padding: 6px 4px 0 !important;
+  border: 0 !important;
+  color: var(--n-muted);
+  font-size: var(--n-text-micro) !important;
+}
+.prompt-instruction {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.prompt-instruction-command {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--n-well);
+  color: var(--n-muted);
+  font-weight: 700;
+}
+
+/* ---- Controls: buttons radius 10, wells radius 10, switches 34x20 ---- */
+button:not(.clickable-icon):not(.mod-cta) {
+  height: 32px;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--interactive-normal) !important;
+  box-shadow: none !important;
+}
+button:not(.clickable-icon):not(.mod-cta):hover {
+  background: var(--n-block-accent) !important;
+}
+button.mod-cta {
+  height: 32px;
+  border-radius: 10px !important;
+  background: var(--n-accent) !important;
+  color: var(--n-accent-fg) !important;
+  box-shadow: none !important;
+}
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+textarea,
+select,
+.dropdown {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--n-well) !important;
+  box-shadow: none !important;
+}
+input[type="text"]:not(.prompt-input):focus,
+input[type="search"]:not(.prompt-input):focus,
+input[type="number"]:focus,
+textarea:focus,
+select:focus {
+  box-shadow: 0 0 0 1.5px var(--n-accent) !important;
+}
+.checkbox-container {
+  width: 34px !important;
+  height: 20px !important;
+  border-radius: 10px !important;
+  background: var(--n-track) !important;
+}
+.checkbox-container.is-enabled {
+  background: var(--n-accent) !important;
+}
+.checkbox-container::after {
+  width: 16px !important;
+  height: 16px !important;
+  top: 2px !important;
+  left: 2px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  transform: translateX(0) !important;
+  background: var(--n-knob) !important;
+}
+.checkbox-container.is-enabled::after {
+  transform: translateX(14px) !important;
+}
+
+/* ---- Scrollbars ---- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+  background-color: var(--n-track) !important;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--n-border-muted) !important;
+}
+
+/* ---- Window chrome decisions: status bar on hover, no duplicate title ---- */
+.status-bar {
+  right: 18px !important;
+  bottom: 18px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--n-card) !important;
+  opacity: 0 !important;
+  transition: opacity 0.15s ease;
+}
+.status-bar:hover {
+  opacity: 1 !important;
+}
+.inline-title {
+  display: none !important;
+}
+
+/* ---- Properties as one compact, wrapping line inside their card ---- */
+.metadata-properties-heading,
+.metadata-add-button {
+  display: none !important;
+}
+.metadata-container {
+  margin-bottom: var(--size-4-4) !important;
+}
+.metadata-properties {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  padding: 0 !important;
+}
+.metadata-property {
+  display: flex !important;
+  align-items: baseline;
+  gap: 6px;
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.metadata-property-icon {
+  display: none !important;
+}
+.metadata-property-key {
+  width: auto !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  color: var(--n-muted);
+  font-size: var(--n-text-caption);
+}
+input.metadata-property-key-input {
+  font-size: var(--n-text-caption) !important;
+  width: auto !important;
+  field-sizing: content;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.metadata-property-value {
+  flex: 0 1 auto !important;
+  font-size: var(--n-text-caption);
+}
+
+/* ---- A view's actions sit directly on the sidebar block, each in its own control (32x32, radius 10, a tone
+   above the block): no bar behind them, the block is already the container. Same in both sidebars ---- */
+.mod-left-split .nav-header,
+.mod-right-split .nav-header {
+  padding: 0 0 8px;
+}
+.mod-left-split .nav-buttons-container,
+.mod-right-split .nav-buttons-container {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  height: 32px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 0;
+  background: transparent;
+}
+.mod-left-split .nav-action-button,
+.mod-right-split .nav-action-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 10px !important;
+  background: var(--n-block-hover) !important;
+}
+.mod-left-split .nav-action-button:hover,
+.mod-right-split .nav-action-button:hover {
+  background: var(--n-block-accent) !important;
+}
+.mod-left-split .nav-action-button.is-active,
+.mod-right-split .nav-action-button.is-active {
+  background: var(--n-block-accent) !important;
+  color: var(--n-accent) !important;
+}
+/* ---- Sizes: the notch's (`objects/theme/data/metrics.json`), by role. Text first, then icons. ---- */
+:root,
+body {
+  /* Obsidian derives its whole interface text from these four */
+  --font-ui-smaller: var(--n-text-caption) !important;
+  --font-ui-small: var(--n-text-body) !important;
+  --font-ui-medium: var(--n-text-field) !important;
+  --font-ui-large: var(--n-text-title) !important;
+}
+.tree-item-self,
+.nav-file-title,
+.nav-folder-title,
+.menu-item,
+.suggestion-item,
+button,
+.dropdown {
+  font-size: var(--n-text-body) !important;
+}
+input[type="text"],
+input[type="search"],
+input[type="number"],
+textarea,
+select {
+  font-size: var(--n-text-field) !important;
+}
+.modal-title,
+.setting-item-heading {
+  font-size: var(--n-text-title) !important;
+  font-weight: 700;
+}
+.setting-item-description,
+.suggestion-note,
+.tree-item-flair {
+  font-size: var(--n-text-caption) !important;
+}
+.metadata-property-key,
+.metadata-property-value,
+input.metadata-property-key-input {
+  font-size: var(--n-text-caption) !important;
+}
+.workspace-tab-header-inner-icon::before {
+  font-size: var(--n-icon-tab) !important;
+}
+.mod-left-split .nav-action-button::before,
+.mod-right-split .nav-action-button::before {
+  font-size: var(--n-icon-bar) !important;
+}
+.workspace-drawer-vault-switcher-icon::before,
+.workspace-drawer-vault-actions .clickable-icon::before,
+.view-action::before {
+  font-size: var(--n-icon-medium) !important;
+}
+.workspace-tab-header-inner-close-button::before {
+  font-size: var(--n-icon-small) !important;
+}
+.multi-select-pill-remove-button::before {
+  font-size: var(--n-icon-tiny) !important;
+}
+
+/* ---- One tone for every chrome icon: muted at rest, foreground on hover, accent when active ---- */
+.workspace-tab-header-container .clickable-icon,
+.workspace-tab-header-inner-icon,
+.workspace-drawer-vault-actions .clickable-icon,
+.workspace-drawer-vault-switcher-icon,
+.workspace-tab-header-inner-close-button {
+  color: var(--n-muted) !important;
+}
+.workspace-tab-header-container .clickable-icon:hover,
+.workspace-drawer-vault-actions .clickable-icon:hover {
+  color: var(--n-fg) !important;
+}
+.mod-left-split .nav-action-button,
+.mod-right-split .nav-action-button {
+  color: var(--n-muted) !important;
+}
+.mod-left-split .nav-action-button:hover,
+.mod-right-split .nav-action-button:hover {
+  color: var(--n-fg) !important;
+}
+
+/* ---- Settings window: the window body with two blocks (navigation, content); each group of
+   settings is a card, its heading a section label, its rows plain (no rules between them) ---- */
+.titlebar,
+.titlebar-inner {
+  background: var(--n-window) !important;
+}
+.titlebar-text {
+  color: var(--n-muted) !important;
+  font-size: var(--n-text-body);
+}
+.modal.mod-settings {
+  box-sizing: border-box;
+  padding: 0 10px 10px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--n-window) !important;
+  box-shadow: none !important;
+}
+.modal.mod-settings .modal-content.vertical-tabs-container {
+  gap: 10px;
+  background: transparent !important;
+}
+.modal.mod-settings .vertical-tab-header,
+.modal.mod-settings .vertical-tab-content-container {
+  border: 0 !important;
+  border-radius: 16px;
+  background: var(--n-block) !important;
+  overflow: hidden;
+}
+.modal.mod-settings .vertical-tab-header {
+  padding: 8px;
+  --background-modifier-hover: var(--n-block-hover);
+}
+.setting-search-container {
+  padding: 0 0 8px !important;
+}
+.vertical-tab-header-group-title,
+.setting-item.setting-item-heading .setting-item-name {
+  padding: 8px 10px 4px;
+  color: var(--n-muted);
+  font-size: var(--n-text-micro) !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.vertical-tab-nav-item {
+  padding: 5px 10px !important;
+  border-radius: 10px !important;
+  color: var(--n-muted) !important;
+  font-size: var(--n-text-body) !important;
+}
+.vertical-tab-nav-item:hover {
+  background: var(--n-block-hover) !important;
+  color: var(--n-fg) !important;
+}
+.vertical-tab-nav-item.is-active {
+  background: var(--n-block-accent) !important;
+  color: var(--n-accent) !important;
+}
+.modal.mod-settings .vertical-tab-content {
+  padding: 16px 20px 24px !important;
+}
+.setting-group {
+  margin-bottom: 16px;
+}
+.setting-items {
+  padding: 4px 14px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--n-card) !important;
+}
+.setting-item {
+  padding: 12px 0 !important;
+  border: 0 !important;
+}
+.setting-item-name {
+  font-size: var(--n-text-body);
+}
+.modal.mod-settings {
+  /* the window is not an overlay card: its blocks are blocks, and the groups inside are the cards */
+  --background-primary: var(--n-block);
+  --background-secondary: var(--n-block);
+}
+.modal.mod-settings .vertical-tab-content {
+  background: transparent !important;
+}
+.setting-item.setting-item-heading .setting-item-name {
+  padding-left: 14px;
+}
+
+/* ---- Vault picker (starter window): the window body with two blocks, the recent vaults and the
+   splash; each vault is a row (radius 10), its hover a tone of the block, never a text colour change ---- */
+.starter-screen {
+  background: var(--n-window) !important;
+}
+.starter-screen-inner {
+  box-sizing: border-box;
+  gap: 10px;
+  padding: 10px;
+}
+.recent-vaults,
+.splash {
+  border: 0 !important;
+  border-radius: 16px;
+  background: var(--n-block) !important;
+  overflow: hidden;
+}
+.recent-vaults {
+  box-sizing: border-box;
+  padding: 8px 0 0;
+}
+.recent-vaults-list {
+  padding: 0 8px 8px;
+}
+.recent-vaults-list-item {
+  margin-bottom: 2px;
+  padding: 8px 48px 8px 12px;
+  border-radius: 10px;
+  background: var(--n-block-hover);
+  color: var(--n-fg);
+}
+.recent-vaults-list-item:hover {
+  background: var(--n-card-hover);
+  color: var(--n-fg);
+}
+.recent-vaults-list-item-path {
+  color: var(--n-muted);
+}
+.recent-vaults-list-item-option-button {
+  top: 50%;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  line-height: 1;
+  background: var(--n-card-hover);
+  color: var(--n-fg);
+}
+.recent-vaults-list-item:hover .recent-vaults-list-item-option-button,
+.recent-vaults-list-item-option-button:hover {
+  background: var(--n-card-accent);
+}
+.recent-vaults-list-item-option-button:hover {
+  color: var(--n-accent);
+}
+
+/* ---- Buttons on a card: a control is one tone above the container it sits in, so on a card (the
+   settings groups, the vault picker's actions, modals) it takes the card's raised tones ---- */
+:is(.setting-items, .modal, .empty-state-container) button:not(.clickable-icon):not(.mod-cta) {
+  background: var(--n-card-hover) !important;
+}
+:is(.setting-items, .modal, .empty-state-container) button:not(.clickable-icon):not(.mod-cta):hover {
+  background: var(--n-card-accent) !important;
+}
+
+/* ---- Actions as icons: the vault picker and help window tag their text buttons with the glyph
+   of the action (`data-lomo-icon`, set by the starter patch in `objects/obsidian/nix/system.nix`);
+   the label stays in the tooltip ---- */
+button[data-lomo-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px;
+  padding: 0 !important;
+  font-size: 0 !important;
+}
+button[data-lomo-icon]::before {
+  content: attr(data-lomo-icon);
+  font-family: "Material Symbols Rounded";
+  font-size: var(--n-icon-large);
+  line-height: 1;
+  font-weight: 400;
+  font-style: normal;
+  font-feature-settings: "liga";
+  font-variation-settings: "FILL" 0, "wght" 400, "opsz" 24;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
+}
+/* The language row stays in the card (the select, full width); its help glyph is an icon button in the
+   bottom-right corner of the splash block, so the .splash is the containing block and the pickers
+   between it and the glyph are static. */
+.splash {
+  position: relative;
+}
+.open-vault-options-container,
+.open-vault-options.mod-open-vault {
+  position: static;
+}
+.setting-item.mod-change-language {
+  position: static;
+}
+.setting-item.mod-change-language .setting-item-info {
+  position: static;
+  margin: 0;
+}
+.setting-item.mod-change-language .setting-item-name {
+  position: absolute;
+  top: auto;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--n-block-hover);
+  color: var(--n-fg);
+  cursor: pointer;
+}
+.setting-item.mod-change-language .setting-item-name:hover {
+  background: var(--n-block-accent);
+  color: var(--n-accent);
+}
+.setting-item.mod-change-language .setting-item-control {
+  flex: 1;
+}
+.setting-item.mod-change-language select {
+  width: 100%;
+}
+/* Help window: the icon beside each option sits in a well, like the quick-start rows. */
+.setting-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-right: 12px;
+  border-radius: 10px;
+  background: var(--n-well);
+  color: var(--n-accent);
+}
+
+/* ---- Dropdowns: a control one tone above its container, and a picker that is a card of its own.
+   `base-select` lets CSS style the open list too; it is anchored to the select and flips when it
+   would leave the screen, unlike the native popup. ---- */
+select.dropdown,
+select.dropdown::picker(select) {
+  appearance: base-select !important;
+}
+select.dropdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--n-card-hover) !important;
+  color: var(--n-fg);
+  font-size: var(--n-text-field);
+}
+select.dropdown:hover {
+  background: var(--n-card-accent) !important;
+}
+select.dropdown::picker-icon {
+  content: "expand_more";
+  font-family: "Material Symbols Rounded";
+  font-size: var(--n-icon-large);
+  color: var(--n-muted);
+  transition: rotate 0.15s;
+}
+select.dropdown:open::picker-icon {
+  rotate: 180deg;
+}
+select.dropdown::picker(select) {
+  box-sizing: border-box;
+  max-height: min(420px, 60vh);
+  margin: 4px 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--n-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+select option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--n-muted);
+  font-size: var(--n-text-field);
+}
+select option:hover,
+select option:focus-visible {
+  background: var(--n-card-hover);
+  color: var(--n-fg);
+}
+select option:checked {
+  background: var(--n-card-accent);
+  color: var(--n-accent);
+}
+select option::checkmark {
+  display: none;
+}
+
+/* ---- Context menus: the LibreWolf menu style (`objects/librewolf/css/menus.css`): an opaque card of radius 14,
+   rows 30 high with radius 10, the glyph in a 22px well, keycaps for hotkeys, an accent-tinted hover, groups split by
+   a 1px rule, a check or chevron at the end. Needs `nativeMenus: false` (the seed sets it): native menus are the OS's. ---- */
+.menu {
+  box-sizing: border-box;
+  min-width: 244px;
+  max-width: 340px;
+  padding: 6px !important;
+  color: var(--n-fg);
+  font-size: var(--n-text-field);
+}
+.menu .menu-scroll {
+  padding: 0 !important;
+}
+.menu .menu-group {
+  padding: 0 !important;
+}
+.menu .menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin: 0 0 1px;
+  padding: 0 8px 0 6px !important;
+  border-radius: 10px !important;
+  background: transparent;
+  color: var(--n-fg);
+  font-size: var(--n-text-field) !important;
+  cursor: default;
+}
+.menu .menu-item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The leading glyph sits in a well; the trailing ones (check, submenu chevron) are bare state glyphs. */
+.menu .menu-item > .menu-item-icon:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--n-icon-well);
+  color: var(--n-muted);
+}
+.menu .menu-item > .menu-item-icon:first-child .svg-icon {
+  width: var(--n-icon-large);
+  height: var(--n-icon-large);
+}
+.menu .menu-item > .menu-item-icon:first-child::before {
+  font-size: var(--n-icon-large) !important;
+}
+.menu .menu-item-icon.mod-checked,
+.menu .menu-item-icon.mod-submenu {
+  flex: none;
+  margin: 0;
+}
+.menu .menu-item-icon.mod-checked {
+  color: var(--n-accent);
+}
+.menu .menu-item-icon.mod-submenu {
+  color: var(--n-muted);
+}
+.menu .menu-item-hotkey {
+  flex: none;
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--n-fg) 12%, transparent);
+  color: var(--n-muted);
+  font-size: var(--n-text-micro);
+}
+.menu .menu-item.selected,
+.menu .menu-item:hover,
+.menu .menu-item.has-submenu.is-active {
+  background: color-mix(in srgb, var(--n-card), var(--n-accent) 20%) !important;
+  color: var(--n-fg) !important;
+}
+.menu .menu-item.selected > .menu-item-icon:first-child,
+.menu .menu-item:hover > .menu-item-icon:first-child {
+  color: var(--n-accent);
+}
+.menu .menu-item.is-disabled {
+  opacity: 0.4;
+}
+.menu .menu-item.is-disabled:hover {
+  background: transparent !important;
+}
+.menu .menu-item.is-warning {
+  background: color-mix(in srgb, var(--n-card), var(--n-danger) 16%);
+  color: var(--n-danger);
+}
+.menu .menu-item.is-warning > .menu-item-icon:first-child {
+  background: color-mix(in srgb, var(--n-danger) 18%, transparent);
+  color: var(--n-danger);
+}
+.menu .menu-item.is-warning:hover,
+.menu .menu-item.is-warning.selected {
+  background: color-mix(in srgb, var(--n-card), var(--n-danger) 28%) !important;
+  color: var(--n-danger) !important;
+}
+.menu .menu-separator {
+  height: 1px;
+  margin: 5px 4px;
+  border: 0;
+  background: var(--n-border-muted);
+}
+.menu .menu-grabber {
+  display: none;
+}
+
+/* ---- Vault profile (bottom of the left sidebar): a card whose three controls (vault switcher, help, settings)
+   each have a container one tone above it, 32 high, radius 10, like every other control on a card ---- */
+.workspace-sidedock-vault-profile {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  background: transparent !important;
+}
+.workspace-drawer-vault-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px 0 8px;
+  border-radius: 10px;
+  background: var(--n-block-hover);
+  cursor: pointer;
+}
+.workspace-drawer-vault-switcher:hover {
+  background: var(--n-block-accent);
+}
+.workspace-drawer-vault-switcher:hover .workspace-drawer-vault-switcher-icon,
+.workspace-drawer-vault-switcher:hover .workspace-drawer-vault-name {
+  color: var(--n-accent) !important;
+}
+.workspace-drawer-vault-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--n-fg);
+}
+.workspace-drawer-vault-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+.workspace-drawer-vault-actions .clickable-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--n-block-hover) !important;
+}
+.workspace-drawer-vault-actions .clickable-icon:hover {
+  background: var(--n-block-accent) !important;
+  color: var(--n-accent) !important;
+}
+
+/* ---- Audit fixes (see .scratch/obsidian/audit.md) ---- */
+/* D1: a dropdown never wraps its label, and never shrinks below it. */
+select.dropdown {
+  flex-shrink: 0;
+  width: auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.setting-item-control {
+  flex-wrap: nowrap;
+}
+/* D2: notices are cards (level 2) with a shadow, not black rectangles. */
+.notice {
+  padding: 10px 14px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+}
+.notice .notice-message {
+  color: var(--n-fg) !important;
+  font-size: var(--n-text-field);
+}
+.notice.mod-warning,
+.notice.mod-error {
+  background: color-mix(in srgb, var(--n-card), var(--n-danger) 16%) !important;
+}
+.notice.mod-warning .notice-message,
+.notice.mod-error .notice-message {
+  color: var(--n-danger) !important;
+}
+/* D12: the selected snapshot is a tone of the modal (accent text on `card-accent`), not a solid accent fill. */
+.modal-sidebar-list-item {
+  border-radius: 10px;
+  color: var(--n-fg);
+}
+.modal-sidebar-list-item:hover {
+  background: var(--n-card-hover);
+}
+.modal-sidebar-list-item.is-active {
+  background: var(--n-card-accent) !important;
+  color: var(--n-accent) !important;
+}
+.modal-sidebar-list-item.is-active .u-muted {
+  color: var(--n-accent);
+  opacity: 0.8;
+}
+/* Icon buttons that sit on a card or a modal (settings reset arrows, the folder glyph, plugin menus, hotkey add and
+   remove) are controls: a container one tone above, like the text buttons. */
+:is(.setting-items, .modal) .clickable-icon:not(.modal-close-button) {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--n-card-hover) !important;
+}
+:is(.setting-items, .modal) .clickable-icon:not(.modal-close-button):hover {
+  background: var(--n-card-accent) !important;
+  color: var(--n-accent);
+}
+.setting-add-hotkey-button,
+.setting-delete-hotkey-button {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--n-card-hover);
+}
+.setting-add-hotkey-button:hover,
+.setting-delete-hotkey-button:hover {
+  background: var(--n-card-accent);
+  color: var(--n-accent);
+}
+
+/* Hotkeys: the filter card and the list are one card (no rounded corners at the seam). */
+.setting-group-search:not(:empty) + .setting-items {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+/* ---- Graph: nodes in the muted tone, the focused node and the arrows in the accent, tags in the secondary ---- */
+.graph-view.color-fill { color: var(--n-muted); }
+.graph-view.color-fill-focused { color: var(--n-accent); }
+.graph-view.color-fill-tag { color: var(--n-secondary); }
+.graph-view.color-fill-unresolved { color: var(--n-border-muted); }
+.graph-view.color-fill-attachment { color: var(--n-secondary); }
+.graph-view.color-arrow { color: var(--n-accent); }
+.graph-view.color-circle { color: var(--n-accent); }
+.graph-view.color-line { color: var(--n-border-muted); }
+.graph-view.color-text { color: var(--n-fg); }
+
+/* ---- Canvas: the zoom/undo controls, the card bar and the card toolbar are controls too (32x32, one tone above) ---- */
+.canvas-controls .canvas-control-group {
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.canvas-control-item,
+.canvas-card-menu-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px !important;
+  background: var(--n-block-hover) !important;
+  color: var(--n-muted);
+}
+.canvas-control-item:hover,
+.canvas-card-menu-button:hover {
+  background: var(--n-block-accent) !important;
+  color: var(--n-accent);
+}
+.canvas-card-menu {
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.canvas-menu {
+  background: var(--n-card) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+}
+.canvas-menu .clickable-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--n-card-hover) !important;
+}
+.canvas-menu .clickable-icon:hover {
+  background: var(--n-card-accent) !important;
+  color: var(--n-accent);
+}
+
+/* ---- Bases: the toolbar items are controls; the table is a card with a tone header, hovering rows and quiet links ---- */
+.bases-toolbar {
+  gap: 4px;
+}
+.bases-toolbar-item,
+.bases-toolbar-views-menu .text-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--n-block-hover);
+  color: var(--n-muted);
+}
+.bases-toolbar-views-menu .text-icon-button {
+  padding: 0 10px;
+  color: var(--n-fg);
+}
+.bases-toolbar-item:hover,
+.bases-toolbar-views-menu .text-icon-button:hover {
+  background: var(--n-block-accent);
+  color: var(--n-accent);
+}
+.bases-toolbar-views-menu {
+  padding: 0;
+  background: transparent;
+}
+.bases-table-container {
+  margin: 0 8px 8px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--n-card) !important;
+}
+.bases-thead .bases-tr {
+  border-radius: 10px;
+  background: var(--n-card-hover);
+}
+.bases-table-header {
+  color: var(--n-muted);
+  font-size: var(--n-text-body);
+  font-weight: 700;
+}
+.bases-tbody .bases-tr {
+  border-radius: 10px;
+}
+.bases-tbody .bases-tr:hover {
+  background: var(--n-card-hover);
+}
+.bases-table-cell .internal-link {
+  color: var(--n-accent);
+  text-decoration: none;
+}
+.bases-toolbar-result-count {
+  min-width: max-content;
+  white-space: nowrap;
+}
+/* Bases toolbar: the glyph lives in a `span.text-button-icon` inside the item; it must not shrink below its glyph. */
+.bases-toolbar-item .text-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.bases-toolbar-item .text-button-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--n-icon-large);
+  overflow: visible;
+}
+.bases-toolbar-item .text-button-icon::before {
+  font-size: var(--n-icon-large) !important;
+}
+
+/* Long settings (class set by `objects/obsidian/js/button-icons.js`): the control goes under the text, full width. */
+.setting-item.lomo-stack {
+  flex-wrap: wrap;
+}
+.setting-item.lomo-stack .setting-item-info {
+  flex: 1 1 100%;
+}
+.setting-item.lomo-stack .setting-item-control {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+/* Bases: cells must not paint over the table card; the toolbar wraps instead of clipping; the view name stays readable. */
+.bases-table,
+.bases-thead,
+.bases-tbody,
+.bases-td,
+.bases-table-header {
+  background: transparent !important;
+}
+.bases-thead .bases-tr {
+  background: var(--n-card-hover) !important;
+}
+.bases-tbody .bases-tr:hover {
+  background: var(--n-card-hover) !important;
+}
+.bases-toolbar {
+  flex-wrap: wrap;
+}
+.bases-toolbar-views-menu {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.bases-toolbar-views-menu .text-button-label {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bases-header,
+.bases-header .bases-toolbar {
+  height: auto !important;
+  min-height: 32px;
+}
+.bases-header .bases-toolbar {
+  row-gap: 4px;
+  padding: 8px;
+}
+.bases-thead {
+  box-sizing: border-box;
+  margin-left: 8px;
+  padding-right: 8px;
+}

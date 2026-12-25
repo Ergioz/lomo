@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Tests that the live-session scripts of `uiverify` refuse to run under LOMO_FACTORY=1 and still run without it.
+#
+# Guarded scripts must exit 1 with a one-line message naming themselves and pointing at lomo-gallery / lomo-e2e; the
+# own-process tools (lomo-gallery, lomo-e2e) and the fixtures must not carry the guard. Nothing here touches the live session:
+# under the variable the guard exits first, and the without-variable cases pass no arguments so the script stops at its usage line.
+# Run: core/sh/test-factory-guard
+set -euo pipefail
+
+SH="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")/../objects/uiverify/sh"
+SH="$(cd "$SH" && pwd)"
+fail=0
+
+check() { # <label> <condition: 0 = ok> <detail>
+  if [ "$2" -eq 0 ]; then printf 'ok   %s\n' "$1"; else printf 'FAIL %s: %s\n' "$1" "$3"; fail=1; fi
+}
+
+for s in lomo-click lomo-sendkeys lomo-keys lomo-panel lomo-snap; do
+  rc=0
+  out="$(LOMO_FACTORY=1 "$SH/$s" 10 10 none 2>&1 >/dev/null)" || rc=$?
+  ok=0
+  [ "$rc" -eq 1 ] || ok=1
+  [ "$(printf '%s\n' "$out" | wc -l)" -eq 1 ] || ok=1
+  grep -q "^$s: .*lomo-gallery.*lomo-e2e" <<< "$out" || ok=1
+  check "guard $s" "$ok" "exit $rc, stderr: $out"
+done
+
+# Without the variable the guard stays silent (the scripts stop at their usage line, no arguments).
+for s in lomo-click lomo-keys lomo-panel; do
+  rc=0
+  out="$(env -u LOMO_FACTORY "$SH/$s" 2>&1)" || rc=$?
+  ok=0
+  ! grep -q "LOMO_FACTORY" <<< "$out" || ok=1
+  check "no guard without variable: $s" "$ok" "$out"
+done
+
+# Any other value than 1 does not trigger it.
+out="$(LOMO_FACTORY=0 "$SH/lomo-click" 2>&1)" || true
+ok=0; ! grep -q "LOMO_FACTORY" <<< "$out" || ok=1
+check "LOMO_FACTORY=0 is not a factory run" "$ok" "$out"
+
+# The own-process tools and the fixtures are not live-session actions: they never source the guard.
+for s in lomo-gallery lomo-e2e lomo-fake-player lomo-fake-tray lomo-audit-fixtures gallery-smoke; do
+  ok=0; ! grep -q lomo_factory_guard "$SH/$s" || ok=1
+  check "no guard in $s" "$ok" "carries the guard"
+done
+
+exit "$fail"

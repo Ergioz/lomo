@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# `lomo uidb contrast [filter]`: the WCAG contrast of the colour pairs in `data/contrast-pairs.txt`, measured on the real NotchTheme of each sample theme in dark and light (`objects/UiDbContrast.qml`); a table, one row per pair, one column per theme and polarity. `filter` keeps the rows whose label contains it. The numbers cited in the entries come from here.
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+timeout 30 quickshell -p "$repo/objects/UiDbContrast.qml" < /dev/null > "$log" 2>&1 || true
+if ! grep -q 'CONTRAST-DONE' "$log"; then
+  echo "lomo uidb contrast: the measurement did not finish; log:" >&2
+  sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -15 >&2
+  exit 1
+fi
+sed 's/\x1b\[[0-9;]*m//g' "$log" | grep 'CONTRAST|' | grep -v 'CONTRAST-DONE' | sed -E 's/^.*CONTRAST[|]//' \
+  | awk -F'|' -v want="${1:-}" '
+    want != "" && $3 !~ want { next }
+    { key = $3; cols[$1 " " $2] = 1; v[key, $1 " " $2] = $4; if (!(key in seen)) { seen[key] = 1; order[++n] = key } }
+    END {
+      if (n == 0) { printf "lomo uidb contrast: no pairs matched regex %s\n", want > "/dev/stderr"; exit 1 }
+      nc = 0; for (c in cols) names[++nc] = c
+      # a stable column order: ocean, ember, forest, dark then light
+      split("ocean dark|ocean light|ember dark|ember light|forest dark|forest light", want_order, "|")
+      printf "%-52s", "pair"; for (i = 1; i <= 6; i++) printf " %12s", want_order[i]; printf "\n"
+      for (r = 1; r <= n; r++) { printf "%-52s", order[r]; for (i = 1; i <= 6; i++) printf " %12s", v[order[r], want_order[i]]; printf "\n" }
+    }'

@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Open, capture or close the lomo-shell UI kit gallery (objects/UiKitGallery.qml).
+# Only ever touches the gallery's own process, never the running lomo-shell.
+#   lomo-gallery [panels|components|issues] [state] [dark|light]   # (re)open, full-width tiled
+#   lomo-gallery shot <out.png> [view] [state] [dark|light]        # (re)open, wait, capture
+#       `shot` always REOPENS with the given args: to capture a state pass it here
+#       (`shot out.png panels "Media › Now Playing" dark`), do not open it first.
+#   lomo-gallery keys <out.png> <key|mod+key|text:...>...              # send keys to the open gallery, capture
+#   state: panels = a Panels state by title (substring, e.g. "Focus › Rules"),
+#          components = foundations|controls|data
+#   lomo-gallery stop                                                  # close it
+#   LOMO_GALLERY_PALETTE=chiaro-1 lomo-gallery ...                     # other palette
+#   LOMO_GALLERY_SCROLL=700 lomo-gallery shot out.png issues           # Open issues opened scrolled down 700px (a capture past the fold)
+# QML errors from the gallery log are printed after opening (exit 1 if any).
+set -euo pipefail
+
+repo="${LOMO_ROOT:-$HOME/lomo}"
+qml="$repo/objects/UiKitGallery.qml"
+log="${XDG_RUNTIME_DIR:-/tmp}/lomo/gallery.log"
+mkdir -p "$(dirname "$log")"
+
+stop_gallery() {
+  # Match the gallery's own command line only (the path is unique to it).
+  pkill -f -- "quickshell -p $qml" 2>/dev/null || true
+  sleep 0.6
+}
+
+window_id() {
+  niri msg --json windows | grep -o '"id":[0-9]*,"title":"lomo UI kit"' | grep -o '[0-9]*' | head -1 || true
+}
+
+open_gallery() {
+  local view="${1:-panels}" state="${2:-}" polarity="${3:-dark}"
+  # An unknown state would silently open the default page: fail instead.
+  if [ "$view" = panels ] && [ -n "$state" ] \
+     && ! grep -qF -- "t: \"$state" "$repo/objects/uigallery/qml/UiKitPanels.qml"; then
+    echo "lomo-gallery: no Panels state starting with '$state' (titles: 't:' rows in objects/uigallery/qml/UiKitPanels.qml)" >&2
+    exit 1
+  fi
+  if [ "$view" = components ] && [ -n "$state" ]; then
+    case "$state" in foundations|controls|data) ;; *)
+      echo "lomo-gallery: components state must be foundations|controls|data" >&2; exit 1 ;;
+    esac
+  fi
+  stop_gallery
+  LOMO_GALLERY_VIEW="$view" LOMO_GALLERY_POLARITY="$polarity" \
+    LOMO_GALLERY_JUMP="$([ "$view" = panels ] && printf '%s' "$state")" \
+    LOMO_GALLERY_CATEGORY="$([ "$view" = components ] && printf '%s' "$state")" \
+    nohup quickshell -p "$qml" > "$log" 2>&1 &
+  local id=""
+  for _ in $(seq 1 40); do
+    id="$(window_id)"
+    [ -n "$id" ] && break
+    sleep 0.5
+  done
+  if [ -z "$id" ]; then
+    echo "lomo-gallery: window did not appear; log:" >&2
+    sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -15 >&2
+    exit 1
+  fi
+  # Full-width tiled column, not fullscreen: it must not take over the whole screen.
+  niri msg action focus-window --id "$id" >/dev/null
+  niri msg action maximize-column >/dev/null
+  sleep 2
+  local errors
+  errors="$("$repo/objects/uiverify/sh/lomo-log-errors" < "$log")"
+  if [ -n "$errors" ]; then
+    printf '%s\n' "$errors" >&2
+    exit 1
+  fi
+}
+
+case "${1:-panels}" in
+  stop)
+    stop_gallery
+    ;;
+  keys)
+    # The gallery must already be open (`lomo-gallery panels "<state>"`).
+    out="${2:?usage: lomo-gallery keys <out.png> <key|mod+key|text:...>...}"
+    shift 2
+    "$repo/objects/uiverify/sh/lomo-sendkeys" "$@"
+    sleep 0.4
+    grim "$out"
+    printf '%s\n' "$out"
+    errors="$("$repo/objects/uiverify/sh/lomo-log-errors" < "$log")"
+    if [ -n "$errors" ]; then
+      printf '%s\n' "$errors" >&2
+      exit 1
+    fi
+    ;;
+  shot)
+    out="${2:?usage: lomo-gallery shot <out.png> [view] [state] [dark|light]}"
+    open_gallery "${3:-panels}" "${4:-}" "${5:-dark}"
+    grim "$out"
+    printf '%s\n' "$out"
+    ;;
+  *)
+    open_gallery "${1:-panels}" "${2:-}" "${3:-dark}"
+    ;;
+esac

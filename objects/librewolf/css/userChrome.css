@@ -1,0 +1,340 @@
+/* LibreWolf browser chrome in the notch kit, hot-reloaded by `lomo-chrome.cfg`; tokens come from the generated lomo-colors.css.
+   Level 01: the window body (L0) and the rounded page block (L1). Docs: objects/librewolf/GUIDE.md, docs/notch-ui-kit.md. */
+
+:root {
+  --lomo-gap: 10px;
+  --lomo-block-radius: 16px;
+
+  /* Firefox's own variables, pointed at the kit so every control that reads them inherits the tones. */
+  --toolbar-bgcolor: var(--n-window) !important;
+  --toolbar-color: var(--n-fg) !important;
+  --toolbox-textcolor: var(--n-fg) !important;
+  --tabpanel-background-color: var(--n-block) !important;
+  --lwt-accent-color: var(--n-window) !important;
+  --lwt-text-color: var(--n-fg) !important;
+  --sidebar-background-color: var(--n-window) !important;
+  --sidebar-text-color: var(--n-fg) !important;
+  --chrome-content-separator-color: transparent !important;
+  --toolbarbutton-icon-fill: var(--n-fg) !important;
+  --focus-outline-color: var(--n-accent) !important;
+}
+
+/* L0: one flat body behind everything, no separator lines between the toolbox and the page. */
+#main-window,
+#navigator-toolbox,
+#nav-bar,
+#TabsToolbar,
+#browser,
+#sidebar-container,
+sidebar-main {
+  background: var(--n-window) !important;
+  color: var(--n-fg) !important;
+}
+
+#navigator-toolbox {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#nav-bar {
+  border: none !important;
+  box-shadow: none !important;
+  padding-inline: var(--lomo-gap) !important;
+}
+
+/* The row under the toolbar: the page (and the sidebar) float as blocks with a gap on every side. */
+#browser {
+  padding: 0 var(--lomo-gap) var(--lomo-gap);
+  gap: var(--lomo-gap);
+}
+
+/* L1: the page area. */
+#tabbrowser-tabbox,
+#tabbrowser-tabpanels {
+  background: var(--n-block) !important;
+  border-radius: var(--lomo-block-radius);
+}
+
+#tabbrowser-tabpanels {
+  overflow: hidden;
+}
+
+/* Fullscreen hides the toolbox; the page then fills the screen with no gap and no corner (FullscreenNotch owns the screen edge). */
+:root[inFullscreen] #browser {
+  padding: 0;
+  gap: 0;
+}
+
+:root[inFullscreen] #tabbrowser-tabbox,
+:root[inFullscreen] #tabbrowser-tabpanels {
+  border-radius: 0;
+}
+
+/* Firefox rounds and rules the page container itself (a hairline on top, a 12px corner next to the vertical tabs): the block owns both. */
+.browserContainer {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* The window controls belong to the Niri band (the three lines): the browser never shows its own. */
+.titlebar-buttonbox-container,
+.titlebar-buttonbox {
+  display: none !important;
+}
+
+/* A tab's close button shows only under the pointer (middle click closes too). */
+.tabbrowser-tab:not(:hover) .tab-close-button {
+  display: none !important;
+}
+
+/* The sidebar is the second L1 block: 16px, the page's tone, the same 10px inset. It is collapsed to an icon rail
+   (`sidebar.visibility = always-show`) that opens and closes by the expander button, so the container is the block in both
+   states; Firefox paints the expanded container with the toolbox gradient, which the block replaces. */
+#sidebar-container {
+  background: var(--n-block) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: var(--lomo-block-radius);
+  overflow: hidden;
+}
+
+#sidebar-container[sidebar-launcher-expanded] {
+  margin: 0 var(--lomo-gap) var(--lomo-gap) 0;
+}
+
+sidebar-main {
+  background: transparent !important;
+}
+
+/* The splitter sits between the page and the rail and would add a second gap; the rail has a fixed width, so it is not used. */
+#sidebar-launcher-splitter {
+  opacity: 0;
+  margin-inline-start: calc(-1 * var(--lomo-gap)) !important;
+}
+
+/* The rail opens beside the page, not over it: with `always-show` it stays in the row in both states, so the page narrows by
+   itself. (With `expand-on-hover` Firefox took the opened rail out of the flow and the page had to be kept clear by hand.) */
+:root:not([inFullscreen]) #tabbrowser-tabbox {
+  margin-inline-end: 0 !important;
+}
+
+/* The "drag important tabs here" card is a tip, not part of the kit. */
+sidebar-pins-promo {
+  display: none !important;
+}
+
+/* Layout C: no toolbar. The toolbox is a card that hangs over the top of the page and comes down when the pointer touches the
+   top edge (a 6px strip) or when the URL field takes focus (Ctrl+L). It holds navigation, the URL well and the star;
+   downloads, extensions, settings and the menu live in the sidebar rail. */
+:root {
+  --lomo-bar-max: 600px;
+  --lomo-bar-height: 44px;
+  /* The rail's width, collapsed or opened. The window is the L0 container and holds three blocks side by side with one gap
+     between them: the page and the rail, which opens beside the page and narrows it (it does not cover it). */
+  --lomo-rail-w: 65px;
+}
+
+:root:has(#sidebar-container[sidebar-launcher-expanded]) {
+  --lomo-rail-w: 249px;
+}
+
+:root:not([customizing]):not([inFullscreen]) {
+  /* The page block's width: the window minus the rail and three gaps (left edge, page to rail, rail to right edge). The bar is a
+     card inside that block, one gap in from its edges, centred, 600px at most. */
+  --lomo-page-w: calc(100vw - var(--lomo-rail-w) - 3 * var(--lomo-gap));
+  --lomo-bar-width: min(var(--lomo-bar-max), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
+}
+
+:root:not([customizing]):not([inFullscreen]) #navigator-toolbox {
+  position: absolute !important;
+  z-index: 100 !important;
+  top: calc(2 * var(--lomo-gap));
+  left: calc(2 * var(--lomo-gap) + (var(--lomo-page-w) - 2 * var(--lomo-gap) - var(--lomo-bar-width)) / 2);
+  width: var(--lomo-bar-width);
+  background: var(--n-card) !important;
+  border-radius: var(--lomo-block-radius);
+  overflow: visible !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(-1 * (var(--lomo-bar-height) + 3 * var(--lomo-gap))));
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+/* The strip that wakes it up: it hangs below the hidden card, so it sits along the top edge of the window, as wide as the card. */
+:root:not([customizing]):not([inFullscreen]) #navigator-toolbox::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(3 * var(--lomo-gap)); /* the card hides 3 gaps up, so this leaves about 8px of strip on the window's top edge */
+  pointer-events: auto;
+}
+
+/* Once the card is down, the strip moves above it and fills the space up to the window's top edge, so a pointer left on the edge keeps
+   the bar open instead of flickering (hover is lost when the strip drops away from under the pointer). */
+:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:hover::before {
+  top: calc(-2 * var(--lomo-gap));
+  height: calc(2 * var(--lomo-gap));
+}
+
+:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:hover,
+:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+/* Concentric corners: the card has radius 16, so a 6px padding leaves 10 for what sits in it (the URL well and the buttons are
+   32px high with radius 10). Every edge of the card is then the same distance from the content and the curves run parallel. */
+#nav-bar {
+  background: transparent !important;
+  padding: 6px !important;
+}
+
+#nav-bar toolbarbutton {
+  height: 32px !important;
+}
+
+/* The page now starts at the top gap, like the sidebar. */
+#browser {
+  padding-top: var(--lomo-gap) !important;
+}
+
+/* The toolbar's buttons that are no longer needed (downloads, extensions and the menu are in the rail), and the page actions that are gone. */
+#sidebar-button,
+#fire-button,
+#fxa-toolbar-menu-button,
+#alltabs-button,
+#new-tab-button,
+.unified-extensions-item,
+#customizableui-special-spring1,
+#customizableui-special-spring2,
+#vertical-spacer,
+#tracking-protection-icon-container,
+#trust-icon-container,
+#reader-mode-button,
+#picture-in-picture-button,
+#translations-button,
+#urlbar-zoom-button,
+#share-button,
+#pageActionButton,
+#split-view-button,
+#taskbar-tabs-button,
+#permissions-granted-icon,
+#blocked-permissions-container,
+#notification-popup-box {
+  display: none !important;
+}
+
+/* The URL field is a kit well: L2, radius 10, no outline at rest, a 1.5px accent ring on focus. Navigation buttons are 32px
+   icon buttons with no fill at rest and a soft hover. */
+#urlbar {
+  --urlbar-height: 32px;
+  --urlbar-min-height: 32px;
+  --urlbar-container-height: 32px;
+}
+
+#urlbar-container {
+  padding-block: 0 !important;
+  margin-inline: 4px !important;
+}
+
+.urlbar-background {
+  background: var(--n-well) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+#urlbar[focused] .urlbar-background,
+#urlbar[open] .urlbar-background {
+  outline: 1.5px solid var(--n-accent) !important;
+}
+
+#urlbar-input {
+  color: var(--n-fg) !important;
+}
+
+#nav-bar toolbarbutton {
+  --toolbarbutton-inner-padding: 8px;
+  --toolbarbutton-border-radius: 10px;
+  --toolbarbutton-hover-background: var(--n-card-hover);
+  --toolbarbutton-active-background: var(--n-card-accent);
+  border-radius: 10px !important;
+}
+
+/* The tab list's own "new tab" row is replaced by the rail's group (new tab, new window, private window). */
+#tabs-newtab-button,
+#vertical-tabs-newtab-button {
+  display: none !important;
+}
+
+/* Opened over the page, the sidebar keeps the same 10px inset at the top as the page block. */
+#sidebar-container[sidebar-launcher-expanded] {
+  margin-top: var(--lomo-gap);
+}
+
+/* Downloads, extensions and the menu are in the rail. Their old buttons are still the anchors Firefox opens the panels from, so
+   `rail.js` borrows one for the time of a click (the `lomo-anchor` attribute lifts this rule) and moves it under the rail button. */
+#downloads-button:not([lomo-anchor]),
+#unified-extensions-button:not([lomo-anchor]),
+#PanelUI-button:not([lomo-anchor]) {
+  display: none !important;
+}
+
+/* Level 04, round 1: the URL dropdown. Its rows read `--urlbarview-*` (the selected row is the system accent, cyan, by default).
+   They are set on `#urlbar` with !important: Firefox sets them on the root in a cascade layer that would otherwise be the
+   same origin. Rows are L2 items: radius 10, hover = block-hover, selected = block-accent. */
+#urlbar {
+  --urlbarview-background-color-selected: var(--n-block-accent) !important;
+  --urlbarview-text-color-selected: var(--n-fg) !important;
+  --urlbarview-background-color-hover: var(--n-block-hover) !important;
+  --urlbarview-text-color-hover: var(--n-fg) !important;
+  --urlbarview-separator-color: var(--n-border-muted) !important;
+  --urlbarview-text-color-action: var(--n-muted) !important;
+  --urlbarview-text-color-secondary: var(--n-muted) !important;
+  --urlbarview-border-radius: 10px !important;
+  --urlbarview-row-min-height: 34px !important;
+}
+
+/* Level 04, round 1: menus (the tab and page context menus, the URL field's, every `menupopup`) and panels are L2 cards: radius
+   14 and a hairline border; items radius 10, the pointed one `card-hover`. Their text defaults to the system `MenuText`,
+   so the colours are set on the popup. The hover colour is a system colour in a zero-specificity rule: a plain rule wins. */
+menupopup,
+panel {
+  --panel-background-color: var(--n-card) !important;
+  --panel-text-color: var(--n-fg) !important;
+  --panel-border-color: var(--n-border-muted) !important;
+  --panel-border-radius: 14px !important;
+  --panel-padding: 6px !important;
+  --panel-separator-color: var(--n-border-muted) !important;
+  --menuitem-border-radius: 10px !important;
+  --menuitem-padding-block: 7px !important;
+  --menuitem-padding-inline: 12px !important;
+  --text-color-disabled: var(--n-muted) !important;
+}
+
+:is(menuitem, menu)[_moz-menuactive]:not([disabled]) {
+  background-color: var(--n-card-hover) !important;
+  color: var(--n-fg) !important;
+}
+
+/* Level 04, round 2: the main menu and the arrow panels (extensions, downloads). Their rows are `.subviewbutton`, which read
+   `--panel-menuitem-*` (not the `--menuitem-*` of plain menus) and a hover colour pair: the same card rows, 30 high, radius 10.
+   The "Sync your data" promo is not wanted (no Sync), and its zap separator goes with it. */
+panel {
+  --panel-menuitem-border-radius: 10px !important;
+  --panel-menuitem-margin: 0 !important;
+  --panel-menuitem-padding: 6px 12px !important; /* the shorthand is resolved on the root, so set it, not its parts */
+  --button-background-color-menu-hover: var(--n-card-hover) !important;
+  --button-text-color-menu-hover: var(--n-fg) !important;
+}
+
+#appMenu-fxa-sign-in-promo,
+#appMenu-fxa-separator {
+  display: none !important;
+}

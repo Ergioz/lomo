@@ -1,0 +1,33 @@
+# The `lomo-ctl` object: the Rust daemon and CLI behind the shell (theme engine, Niri state, shell commands).
+#
+# `rs/` is the crate (`cd objects/lomo-ctl/rs && nix develop ../../..#lomo-ctl -c cargo test`), `nix/package.nix` the package the flake builds.
+# The daemon only changes after the user's `switch`; never rename a snapshot field the shell already reads (AGENTS.md, Gotchas).
+name = "lomo-ctl"
+layer = "services"
+summary = "The Rust daemon and CLI: theme pipeline and targets, Niri state, shell-to-daemon commands."
+
+# Rust sources run clippy and the tests; the two targets that write the browser's token file also run the LibreWolf smoke.
+[gate]
+rust = [
+  "objects/lomo-ctl/rs/src/*", "objects/lomo-ctl/rs/tests/*", "objects/lomo-ctl/rs/clippy.toml",
+]
+fox = ["objects/lomo-ctl/rs/src/targets/librewolf.rs", "objects/lomo-ctl/rs/src/targets/notch_tokens.rs"]
+ignore = ["objects/lomo-ctl/rs/target/*"]
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.rs]
+
+[parts.sh]
+lint = "shellcheck -x -S warning {files}"
+
+[verbs.test]
+run = "sh/test"
+summary = "cargo clippy (-D warnings) and cargo test in the crate's dev shell."
+cache = false
+
+[verbs.build]
+run = "sh/build"
+summary = "nix build .#lomo-ctl (the package the system installs)."
+cache = false

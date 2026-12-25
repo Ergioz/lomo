@@ -1,0 +1,14 @@
+# The `tubehaus` object: the local self-hosted TubeHaus Docker stack, its launcher and the role-based `Video` desktop entry.
+#
+# `nix/system.nix` runs the containers on 127.0.0.1:8480 (and turns on `my.dev.docker`); `nix/module.nix` is the launcher and entry. One switch: `my.tubehaus.enable`.
+name = "tubehaus"
+layer = "apps"
+summary = "Local TubeHaus Docker stack with its launcher and Video desktop entry."
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.tubehaus.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

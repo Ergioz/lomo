@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Run one `ready-for-agent` ticket through the `/implement` skill, headless, in its own worktree on a `factory/*` branch.
+#   lomo core factory <.scratch/slug/issues/NN-name.md> [--budget USD] [--dry-run]
+# What it fixes from the pilot: the ticket is copied and committed onto the branch (it may be untracked in the
+# main checkout), LOMO_ROOT points at the worktree (so the gate judges the right tree), LOMO_FACTORY=1 stops the
+# live-session scripts, and a dollar budget caps the run. It never pushes and never touches the branch you are on.
+# Permission mode comes from LOMO_FACTORY_PERMISSION (default acceptEdits) plus the explicit allow-list and deny-list
+# below, approved by the user 2026-12-25: without them every shell command is refused in headless mode and the first
+# notch runs verified nothing. Widening either list is the user's decision.
+set -euo pipefail
+
+usage() { echo "usage: lomo core factory <ticket.md> [--budget USD] [--dry-run]" >&2; exit 2; }
+
+ticket="" budget="5" dry=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --budget) budget="${2:?--budget needs a value}"; shift 2 ;;
+    --dry-run) dry=1; shift ;;
+    -*) usage ;;
+    *) [ -z "$ticket" ] && ticket="$1" || usage; shift ;;
+  esac
+done
+[ -n "$ticket" ] || usage
+
+root="${LOMO_ROOT:-$HOME/lomo}"
+cd "$root"
+ticket="$(realpath --relative-to="$root" "$ticket")"
+case "$ticket" in
+  .scratch/*/issues/[0-9][0-9]-*.md) ;;
+  *) echo "factory: not a ticket path (.scratch/<slug>/issues/NN-name.md): $ticket" >&2; exit 2 ;;
+esac
+[ -f "$ticket" ] || { echo "factory: no such ticket: $ticket" >&2; exit 2; }
+grep -qx 'Status: ready-for-agent' "$ticket" \
+  || { echo "factory: $ticket is not 'Status: ready-for-agent' (see docs/agents/issue-tracker.md)" >&2; exit 1; }
+
+slug="$(echo "$ticket" | cut -d/ -f2)"
+num="$(basename "$ticket" | cut -c1-2)"
+branch="factory/${slug}-${num}"
+wt="$(dirname "$root")/lomo-factory-${slug}-${num}"
+log="$wt.log"
+
+echo "factory: ticket $ticket"
+echo "factory: branch $branch, worktree $wt, log $log, budget \$$budget"
+if [ "$dry" = 1 ]; then echo "factory: dry run, nothing created"; exit 0; fi
+
+[ ! -e "$wt" ] || { echo "factory: $wt exists; remove it (git worktree remove) or pick another ticket" >&2; exit 1; }
+git worktree add -b "$branch" "$wt" HEAD >/dev/null
+
+# The ticket must exist on the branch. When it is already tracked in HEAD the worktree has it; otherwise copy only the
+# spec and the tickets (never the whole directory: it may hold untracked captures) and commit them. `--no-verify`:
+# bookkeeping on a factory branch, the pre-commit lint judges the work, not this copy. A failure here stops the run.
+if ! git ls-files --error-unmatch "$ticket" >/dev/null 2>&1; then
+  mkdir -p "$wt/.scratch/$slug"
+  [ ! -f ".scratch/$slug/spec.md" ] || cp ".scratch/$slug/spec.md" "$wt/.scratch/$slug/"
+  cp -r ".scratch/$slug/issues" "$wt/.scratch/$slug/"
+  git -C "$wt" add ".scratch/$slug"
+  git -C "$wt" commit -q --no-verify -m "factory: spec and tickets for $slug"
+fi
+
+# What the headless agent may run. No push, no force, no branch switching, no deletes, no change to the live system.
+allowed='Edit,Write,Read,Grep,Glob,Skill,Bash(lomo:*),Bash(lomo-*),Bash(lomo-* *),Bash(./core/sh/*),Bash(./core/sh/* *),Bash(core/sh/*),Bash(core/sh/* *),Bash(shellcheck:*),Bash(env -u LD_LIBRARY_PATH nix shell:*),Bash(nix build:*),Bash(nix flake check:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(ls:*),Bash(cat:*),Bash(grep:*),Bash(find:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(sort:*),Bash(wc:*),Bash(head:*),Bash(tail:*),Bash(sed -n:*)'
+denied='Bash(git push:*),Bash(git checkout:*),Bash(git switch:*),Bash(git reset:*),Bash(git branch:*),Bash(git worktree:*),Bash(git merge:*),Bash(git rebase:*),Bash(rm -rf:*),Bash(sudo:*),Bash(nixos-rebuild:*),Bash(lomo session switch:*)'
+
+prompt="/implement $wt/$ticket"
+echo "factory: running; follow with: tail -f $log"
+set +e
+(
+  cd "$wt"
+  LOMO_ROOT="$wt" LOMO_FACTORY=1 claude -p "$prompt" \
+    --permission-mode "${LOMO_FACTORY_PERMISSION:-acceptEdits}" \
+    --allowedTools "$allowed" --disallowedTools "$denied" \
+    --max-budget-usd "$budget" >"$log" 2>&1
+)
+rc=$?
+set -e
+echo "factory: claude exited $rc; review with: git -C $wt log --oneline master..HEAD && git -C $wt diff master"
+exit "$rc"

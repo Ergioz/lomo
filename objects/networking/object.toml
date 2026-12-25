@@ -1,0 +1,13 @@
+# The `networking` object: NetworkManager and the static LAN `/etc/hosts` mappings.
+#
+# `my.networking.enable` switches it on; `my.networking.extraHosts` is the list of mappings.
+name = "networking"
+layer = "system"
+summary = "NetworkManager and the static LAN host mappings."
+
+[nix]
+system = "nix/system.nix"
+option = "my.networking.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

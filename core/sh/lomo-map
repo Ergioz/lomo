@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# The map of this repo: every source file with the one-line purpose from its own header
+# comment, grouped by area. Generated, so it cannot go stale; reach for it before grepping.
+#   lomo-map                   # the areas, with their groups and file counts
+#   lomo-map <area>            # every file of an area (objects, lomo-ctl, scripts, ...)
+#   lomo-map <keyword>         # every file whose path or purpose mentions it (case-insensitive)
+#   lomo-map --concepts        # ideas that cross files (docs/agents/map-concepts.md)
+#   lomo-map --check [root]    # fail when a file has no header, an area is missing, or a
+#                              # concept names a path that does not exist (gate and qml-lint run it)
+# A file's purpose is the first sentence of the comment block that opens it (`//`, `//!`, `#`;
+# the title of a .md). Start every new file with one: that sentence is its entry here.
+set -euo pipefail
+
+root="${LOMO_ROOT:-$HOME/lomo}"
+concepts_file="docs/agents/map-concepts.md"
+
+# area | directories (space separated) | what it is
+areas='
+lomo-ctl|objects/lomo-ctl/rs/src objects/lomo-ctl/rs/tests objects/lomo-ctl/nix|Rust daemon and CLI: theme pipeline, Niri state, shell commands
+core|core|The `lomo` dispatcher (`lomo <object> <verb>`), manifest format tooling, ownership lint, call log, check cache
+objects|objects|Every capability and tool, one folder with an `object.toml` each: the whole Quickshell QML interface (root `objects/`, entries shell.qml, greeter.qml, UiKitGallery.qml), LibreWolf, the home layout
+docs|docs README.md AGENTS.md CODING_STANDARDS.md GLOSSARY.md|Reference docs, decisions (adr/), agent docs
+'
+
+# Source files of one area, as paths relative to the root.
+files_of() {
+  local dirs="$1" d
+  for d in $dirs; do
+    [ -e "$root/$d" ] || continue
+    if [ -f "$root/$d" ]; then echo "$d"; continue; fi
+    find "$root/$d" -type f \( -name '*.qml' -o -name '*.rs' -o -name '*.nix' -o -name '*.kdl' -o -name '*.md' \
+        -o -name '*.py' -o -name '*.sh' -o -name '*.toml' -o -path '*/sh/*' \) \
+      -not -path '*/target/*' -not -path '*/.git/*' -not -name '*.png' -not -name '*.json' \
+      | sed "s|^$root/||"
+  done | sort -u
+}
+
+# The one-line purpose of a file ("" when it has no header).
+purpose() { # file, then "full" for the whole opening comment block (what a keyword search reads)
+  local f="$root/$1"
+  case "$1" in
+    *.md) awk '/^# /{ sub(/^# /, ""); print; exit }' "$f" ;;
+    *)
+      awk -v full="${2:-}" '
+        NR == 1 && /^#!/ { next }
+        /^[ \t]*$/ && !seen { next }
+        # A Python docstring opens the file instead of comments.
+        /^"""/ && !seen { seen = 1; doc = 1; l = $0; sub(/^"""/, "", l); sub(/"""$/, "", l); text = l; if ($0 ~ /"""$/ && length($0) > 3) doc = 0; next }
+        doc { if ($0 ~ /^[ \t]*$/ || $0 ~ /"""/) { doc = 0; next } text = text " " $0; next }
+        /^\/\/[\/!]? ?/ || /^# ?/ {
+          if (stop) next
+          seen = 1
+          l = $0
+          sub(/^\/\/[\/!]? ?/, "", l); sub(/^# ?/, "", l)
+          text = text (text == "" ? "" : " ") l
+          # A line that ends in a colon introduces a list or a usage: the sentence stops there.
+          if (l ~ /:$/) stop = 1
+          next
+        }
+        { if (!doc) exit }
+        END {
+          if (full != "") { print text; exit }
+          if (text ~ /:$/) sub(/:$/, "", text)
+          # First sentence, else the first 110 characters.
+          if (match(text, /\. /)) text = substr(text, 1, RSTART)
+          if (length(text) > 110) text = substr(text, 1, 107) "..."
+          print text
+        }' "$f" ;;
+  esac
+}
+
+# Group inside an area: the object folder for objects, the directory otherwise.
+group_of() {
+  local area="$1" p="$2"
+  case "$area" in
+    objects)
+      # The object folder (a child object such as notch/notchclock keeps both names); loose files
+      # in objects/ are the Quickshell entries.
+      case "$p" in
+        objects/*/*) printf '%s\n' "${p#objects/}" | awk -F/ '$2 ~ /^notch-/ { print $1 "/" $2; next } { print $1 }' ;;
+        *) echo "entries" ;;
+      esac ;;
+    lomo-ctl) dirname "$p" | sed 's|^lomo-ctl/||' ;;
+    docs) case "$p" in docs/agents/*) echo agents ;; docs/adr/*) echo adr ;; *) echo top ;; esac ;;
+    *) echo "" ;;
+  esac
+}
+
+area_names() { printf '%s\n' "$areas" | awk -F'|' 'NF == 3 { print $1 }'; }
+area_field() { printf '%s\n' "$areas" | awk -F'|' -v a="$1" -v n="$2" '$1 == a { print $n }'; }
+
+print_files() { # area, optional filter regex
+  local area="$1" filter="${2:-}" p w g last="" line n=0
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    w="$(purpose "$p")"
+    line="$p  $(purpose "$p" full)"
+    if [ -n "$filter" ] && ! printf '%s\n' "$line" | grep -qiE -- "$filter"; then continue; fi
+    g="$(group_of "$area" "$p")"
+    if [ "$g" != "$last" ]; then [ -z "$g" ] || printf '  [%s]\n' "$g"; last="$g"; fi
+    printf '    %s — %s\n' "$p" "${w:-(no header)}"
+    n=$((n + 1))
+  done < <(files_of "$(area_field "$area" 2)" | while IFS= read -r p; do printf '%s\t%s\n' "$(group_of "$area" "$p")" "$p"; done | sort | cut -f2)
+  return $((n == 0))
+}
+
+check() {
+  local status=0 a p top covered
+  # Every area directory must exist; every source file needs a header.
+  while IFS= read -r a; do
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      [ -n "$(purpose "$p")" ] || { echo "lomo-map: $p has no header comment (start the file with one sentence saying what it is for)" >&2; status=1; }
+    done < <(files_of "$(area_field "$a" 2)")
+  done < <(area_names)
+  # Every top-level directory with source files belongs to an area.
+  covered=" $(printf '%s\n' "$areas" | awk -F'|' 'NF == 3 { print $2 }' | tr ' ' '\n' | sed 's|/.*||' | sort -u | tr '\n' ' ') "
+  for top in $(cd "$root" && ls -d */ 2>/dev/null | tr -d /); do
+    case "$top" in .*|result|theme) continue ;; esac
+    case "$covered" in *" $top "*) continue ;; esac
+    if find "$root/$top" -type f \( -name '*.qml' -o -name '*.rs' -o -name '*.nix' -o -name '*.kdl' \) -not -path '*/target/*' | grep -q .; then
+      echo "lomo-map: directory $top/ has source files but belongs to no area (add it to \`areas\` in core/sh/lomo-map)" >&2
+      status=1
+    fi
+  done
+  # Concepts only name paths that exist.
+  if [ -f "$root/$concepts_file" ]; then
+    while IFS= read -r p; do
+      [ -e "$root/${p%/}" ] || { echo "lomo-map: $concepts_file names $p, which does not exist" >&2; status=1; }
+    done < <(grep -oE '`[A-Za-z0-9_./-]+/[A-Za-z0-9_./-]*`' "$root/$concepts_file" | tr -d '`' | sort -u)
+  else
+    echo "lomo-map: $concepts_file is missing" >&2
+    status=1
+  fi
+  [ "$status" -eq 0 ] && echo "lomo-map: ok"
+  return "$status"
+}
+
+case "${1:-}" in
+  --check) [ -z "${2:-}" ] || root="$2"; check ;;
+  --concepts) cat "$root/$concepts_file" ;;
+  -h|--help) sed -n 2,13p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  "")
+    echo "lomo-map: areas (lomo-map <area> lists its files, lomo-map <keyword> searches all)"
+    while IFS= read -r a; do
+      n="$(files_of "$(area_field "$a" 2)" | wc -l)"
+      printf '  %-15s %3s files  %s\n' "$a" "$n" "$(area_field "$a" 3)"
+      files_of "$(area_field "$a" 2)" | while IFS= read -r p; do group_of "$a" "$p"; done | sort | uniq -c \
+        | awk '$2 != "" { c = $1; $1 = ""; printf "%19s%s (%d)\n", "", substr($0, 2), c }'
+    done < <(area_names)
+    echo "  concepts        lomo-map --concepts  ideas that cross files (fullscreen, window bands, theme, ...)"
+    ;;
+  *)
+    if area_names | grep -qx -- "$1"; then
+      print_files "$1" || true
+    else
+      found=0
+      while IFS= read -r a; do
+        out="$(print_files "$a" "$1" || true)"
+        [ -z "$out" ] || { printf '%s\n%s\n' "[$a]" "$out"; found=1; }
+      done < <(area_names)
+      grep -iE -- "$1" "$root/$concepts_file" 2>/dev/null | sed 's/^/  concept: /' || true
+      [ "$found" = 1 ] || echo "lomo-map: nothing matches '$1' (lomo-map lists the areas)" >&2
+    fi
+    ;;
+esac

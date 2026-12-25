@@ -1,0 +1,163 @@
+/* The page context menu in the notch kit's menu style (built by `menus.js`; user sheet hot-reloaded by `lomo-chrome.cfg`).
+   Round 1 of the menu style: grouped rows with captions, icon wells, keycaps, accent hover, flat (no outline, no shadow).
+   The card is an opaque L2 tone, radius 14; rows are 30 high, radius 10. The card never outgrows the window (`menus.js`). */
+panel.lomo-menu {
+  appearance: none !important;
+  -moz-appearance: none !important;
+  --panel-background: transparent !important;
+  --panel-background-color: transparent !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 0 !important;
+  --panel-padding: 0 !important;
+  --panel-box-shadow: none !important;
+  --panel-box-shadow-margin: 0px !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-width: 0;
+}
+
+.lm-wrap {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 244px;
+  max-width: 340px;
+  border-radius: 14px;
+  background: var(--n-card);
+  color: var(--n-fg);
+  font-size: var(--n-text-field, 13px);
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 80ms ease-out, transform 80ms ease-out;
+}
+
+.lm-wrap.lm-in {
+  opacity: 1;
+  transform: none;
+  transition-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-wrap, .lm-wrap.lm-in { transition: none; transform: none; }
+}
+
+.lm-card {
+  box-sizing: border-box;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  outline: none;
+  border-radius: 14px;
+}
+
+.lm-glyph {
+  font-family: "Material Symbols Rounded";
+  font-size: 16px;
+  line-height: 1;
+  font-feature-settings: "liga";
+  letter-spacing: normal;
+  text-transform: none;
+  user-select: none;
+}
+
+.lm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px 0 6px;
+  margin-bottom: 1px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  cursor: default;
+}
+
+.lm-well {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--n-fg) 12%, transparent);
+  color: var(--n-muted);
+}
+
+.lm-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lm-key {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--n-fg) 12%, transparent);
+  color: var(--n-muted);
+  font-size: var(--n-text-micro, 10px);
+}
+
+.lm-state { flex: none; color: var(--n-accent); }
+.lm-item .lm-glyph.lm-state:last-child { color: var(--n-muted); }
+
+.lm-item.lm-active,
+.lm-icon.lm-active {
+  background: color-mix(in srgb, var(--n-card), var(--n-accent) 20%);
+}
+.lm-item.lm-active .lm-well { color: var(--n-accent); }
+
+.lm-item.lm-disabled,
+.lm-icon.lm-disabled { opacity: 0.4; }
+.lm-item.lm-disabled.lm-active,
+.lm-icon.lm-disabled.lm-active { background: none; }
+
+.lm-item.lm-danger { background: color-mix(in srgb, var(--n-card), var(--n-danger) 16%); color: var(--n-danger); }
+.lm-item.lm-danger .lm-well { background: color-mix(in srgb, var(--n-danger) 18%, transparent); color: var(--n-danger); }
+
+.lm-cap {
+  padding: 8px 10px 4px;
+  color: var(--n-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.lm-sep { height: 1px; margin: 5px 4px; background: var(--n-border-muted); }
+
+.lm-icons { display: flex; gap: 2px; margin-bottom: 1px; }
+.lm-icon {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--n-muted);
+}
+.lm-icon .lm-glyph { font-size: 18px; }
+.lm-icon.lm-active { color: var(--n-accent); }
+
+/* Scroll hints on a card cut by the window: a fade with a chevron on each edge that has more rows. */
+.lm-fade {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 26px;
+  display: none;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--n-muted);
+  border-radius: 10px;
+}
+.lm-fade.lm-on { display: flex; }
+.lm-fade-top { top: 6px; align-items: flex-start; background: linear-gradient(var(--n-card), transparent); }
+.lm-fade-bottom { bottom: 6px; align-items: flex-end; background: linear-gradient(transparent, var(--n-card)); }
+
+/* The panel's own `::part(content)` draws a 1px border and a box shadow of its own: our card brings its own shape. */
+panel.lomo-menu::part(content) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}

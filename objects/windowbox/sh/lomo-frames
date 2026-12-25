@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Consecutive captures of one rectangle, tiled into a single labelled image: to see an
+# animation (a band hiding, a notch sliding) frame by frame. Same coordinates as `lomo-grab`
+# and `lomo-click` (logical pixels from the top-left of the primary output). Each tile is
+# captioned with its frame number and the milliseconds since the first capture. Start it right
+# after the trigger:  niri msg action fullscreen-window --id 7; lomo-frames /tmp/f.png 12 668 0 200 56
+#   lomo-frames <out.png> <count> <x> <y> <w> <h> [scale]     # columns: LOMO_CONTACT_COLS
+set -euo pipefail
+
+[ "$#" -ge 6 ] || { echo "usage: lomo-frames <out.png> <count> <x> <y> <w> <h> [scale]" >&2; exit 2; }
+out="$1"; count="$2"; x="$3"; y="$4"; w="$5"; h="$6"; scale="${7:-}"
+here="$(cd "$(dirname "$0")" && pwd)"
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+
+t0=$(date +%s%N)
+frames=()
+for i in $(seq 1 "$count"); do
+  ms=$(( ($(date +%s%N) - t0) / 1000000 ))
+  f="$dir/$(printf 'f%02d_%04dms' "$i" "$ms").png"
+  "$here/lomo-grab" "$x" "$y" "$w" "$h" "$f" $scale > /dev/null
+  frames+=("$f")
+done
+LOMO_CONTACT_COLS="${LOMO_CONTACT_COLS:-4}" "$here/lomo-contact" "$out" "${frames[@]}"

@@ -1,0 +1,36 @@
+# The `uidb` object: the UI database, a light standalone window with the style of every UI element (entries to read, prototypes to decide, a queue of elements still to be styled).
+#
+# Two tabs: Components (one block per adopted or draft element: the element itself, its description and the rules it follows and imposes, read from `data/entries/<tier>/<id>.md`) and Prototypes (the open questions as real QML candidates, plus the queue of elements found while auditing apps).
+# It starts empty on purpose and grows one element at a time: prototype, decide, write the entry, then retire the old gallery's version (`uigallery`).
+name = "uidb"
+layer = "dev"
+summary = "The UI database: a window with one block per UI element (name, element, description, rules followed and imposed), the open prototypes and the queue of elements still to style."
+depends = ["uikit"]
+owns = ["objects/UiDb.qml", "objects/UiDbContrast.qml", "docs/agents/ui-database.md"]
+
+[parts.qml]
+# The check opens the window, waits for every specimen to load and fails on any QML error or warning, then runs the lint of the database rules.
+test = "{dir}/../sh/lomo-uidb check && {dir}/../sh/lomo-uidb-lint"
+
+[parts.data]
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[verbs.window]
+run = "sh/lomo-uidb"
+summary = "The UI database window: `snap <tab> <dark|light> <out.png> [entry-id]` renders it offscreen to a PNG (nothing opens on the screen), `check` renders both tabs in both polarities and fails on QML errors and warnings, `open` and `shot` use the live window on the screen, `stop` closes it."
+args = ["action", "args..."]
+cache = false
+
+[verbs.lint]
+run = "sh/lomo-uidb-lint"
+summary = "The database rules a script can check: every entry has a component and its specimen uses it, the window uses only the spacing steps of the spacing entry, and none of the superseded kit atoms."
+args = []
+cache = false
+
+[verbs.contrast]
+run = "sh/lomo-uidb-contrast"
+summary = "The WCAG contrast of the colour pairs in data/contrast-pairs.txt on the real NotchTheme of each sample theme, dark and light; a table. The numbers cited in the entries come from here."
+args = ["filter?"]
+cache = false

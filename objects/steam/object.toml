@@ -1,0 +1,13 @@
+# The `steam` object: the Steam client with 32-bit graphics support and GameMode.
+#
+# `my.steam.enable` switches it on; it is enabled on the desktop Host Profile only.
+name = "steam"
+layer = "apps"
+summary = "Steam client, 32-bit graphics support and GameMode."
+
+[nix]
+system = "nix/system.nix"
+option = "my.steam.enable"
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"

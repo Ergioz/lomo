@@ -1,0 +1,5 @@
+# Journal lines of the shell that are known, harmless and not ours; `lomo session log` drops them (one extended regex per line).
+# Qt's Wayland text-input bug: the surface is disabled before it was enabled.
+QWaylandTextInputv3::disableSurface
+# Quickshell registers an app ID with the portal after the session already has one.
+Could not register app ID: Connection already associated with an application ID

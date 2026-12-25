@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Disposable targets for auditing the Battery panel's destructive actions, so
+# Kill / Quit never touch a real process or app:
+#   * a CPU burner (`yes`) that tops Monitor > CPU, for Kill (two steps, held K);
+#   * a fake tray app (`lomo-fake-tray`) in Monitor > Tray, for Quit; its log
+#     shows whether the notch really sent SecondaryActivate.
+# Services has no fixture: its unit list is closed (`objects/lomo-ctl/rs/src/services.rs`);
+# restart `wireplumber` (user unit, audio resumes by itself) to test restart.
+#   lomo-audit-fixtures start | stop | status
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+dir="${XDG_RUNTIME_DIR:-/tmp}/lomo-fixtures"
+burner="$dir/burner.pid"
+mkdir -p "$dir"
+
+# The recorded pid is `timeout`, which ends its `yes` child when it is terminated.
+burning() { [ -f "$burner" ] && [ "$(ps -o comm= -p "$(cat "$burner")" 2>/dev/null)" = timeout ]; }
+
+case "${1:-}" in
+  start)
+    if ! burning; then
+      # Detached from the caller's pipes, or a `| tail` would wait for it forever.
+      nohup timeout 1800 yes > /dev/null 2>&1 < /dev/null &
+      echo $! > "$burner"
+    fi
+    "$here/lomo-fake-tray" start
+    echo "lomo-audit-fixtures: burner pid $(cat "$burner") (tops Monitor > CPU), fake tray app registered"
+    ;;
+  stop)
+    # By recorded pid and name only: never a pattern match that could hit the caller or a real process.
+    if burning; then kill "$(cat "$burner")" 2>/dev/null || true; fi
+    rm -f "$burner"
+    "$here/lomo-fake-tray" stop
+    ;;
+  status)
+    if burning; then echo "burner: running (pid $(cat "$burner"))"; else echo "burner: stopped"; fi
+    echo "fake tray log:"; "$here/lomo-fake-tray" log
+    ;;
+  *) echo "usage: lomo-audit-fixtures {start|stop|status}" >&2; exit 2 ;;
+esac

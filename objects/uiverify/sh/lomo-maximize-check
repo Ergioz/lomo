@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# `lomo-ctl window maximize` is what Mod+F and the window band's resize line run. This opens a
+# window of its own (a gallery, then a floating Ghostty), sets it to half width, runs the command
+# twice and fails unless the width goes out to full and comes back. Cleans up both windows.
+#   lomo-maximize-check
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+gallery_started=0
+float_id=""
+cleanup() {
+  [ "$gallery_started" = 1 ] && "$here/lomo-gallery" stop > /dev/null 2>&1 || true
+  [ -n "$float_id" ] && niri msg action close-window --id "$float_id" > /dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+tile_w() {
+  niri msg --json windows | tr '{' '\n' | grep -A3 "\"id\":$1," | grep -o 'tile_size":\[[0-9.]*' | head -n 1 | grep -o '[0-9.]*$'
+}
+# Widths within a few pixels count as equal.
+near() { awk -v a="$1" -v b="$2" 'BEGIN { d = a - b; exit !(d < 8 && d > -8) }'; }
+
+check() {
+  local label="$1" id="$2" half full back
+  niri msg action focus-window --id "$id"
+  niri msg action set-window-width --id "$id" 50%
+  sleep 1.2
+  half="$(tile_w "$id")"
+  lomo-ctl window maximize; sleep 1.2; full="$(tile_w "$id")"
+  lomo-ctl window maximize; sleep 1.2; back="$(tile_w "$id")"
+  echo "$label: half=$half full=$full back=$back"
+  if near "$half" "$full" || ! near "$half" "$back"; then
+    echo "lomo-maximize-check: FAILED for the $label window (the width must go out, then come back)" >&2
+    return 1
+  fi
+}
+
+"$here/lomo-gallery" components > /dev/null 2>&1 &
+gallery_started=1
+sleep 6
+gid="$(niri msg --json windows | tr '{' '\n' | grep '"app_id":"org.quickshell"' | grep -o '"id":[0-9]*' | head -n 1 | cut -d: -f2)"
+[ -n "$gid" ] || { echo "lomo-maximize-check: the gallery window did not open" >&2; exit 1; }
+status=0
+check tiled "$gid" || status=1
+
+float_id="$("$here/lomo-float" 50 50 | tail -n 1)"
+sleep 1.5
+check floating "$float_id" || status=1
+[ "$status" = 0 ] && echo "lomo-maximize-check: ok"
+exit "$status"

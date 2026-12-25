@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# The `lomo` dispatcher: `lomo <object> <verb>` reads the object's manifest and runs the verb, logging every call.
+#   lomo                         # the objects by layer
+#   lomo <object> check          # lint, tests and host eval of that object (cached; --force ignores the cache)
+#   lomo <object> info           # layer, files, verbs, hazards, dependents
+#   lomo <object> <verb> [args]  # a verb the manifest declares (`[verbs.<name>]`, see docs/agents/objects.md)
+#   lomo core lint | map | stats # manifests and ownership, the layer tree, the call log
+# Flags: --json (verbs that support it print one JSON object), --force (check), --progress=auto|plain|none
+# (a live bar with the stage's last output line on a terminal; none otherwise). Exit code is the
+# result; stdout is one summary line, details only on failure. Every call is appended to
+# ~/.local/state/lomo/calls.log (time, object, verb, ms, output bytes, exit code).
+set -euo pipefail
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+CORE_DIR="$(dirname "$(dirname "$SELF")")"
+ROOT="${LOMO_ROOT:-$(dirname "$CORE_DIR")}"
+export LOMO_ROOT="$ROOT"
+export SELF
+
+# The manifests are TOML read with yq: borrow it from nixpkgs until it is installed (core module).
+if ! command -v yq >/dev/null 2>&1; then
+  [ -z "${LOMO_BOOTSTRAPPED:-}" ] || { echo "lomo: yq is not available" >&2; exit 127; }
+  LOMO_BOOTSTRAPPED=1 exec env -u LD_LIBRARY_PATH nix shell nixpkgs#yq-go --command "$SELF" "$@"
+fi
+
+# shellcheck source=/dev/null
+for lib in manifest lint info progress check; do . "$CORE_DIR/sh/lib/$lib.sh"; done
+
+usage() { sed -n 2,12p "$SELF" | sed 's/^# \{0,1\}//'; }
+
+force=0
+progress="${LOMO_PROGRESS:-auto}"
+LOMO_JSON=0
+args=()
+for a in "$@"; do
+  case "$a" in
+    --json) LOMO_JSON=1 ;;
+    --force) force=1 ;;
+    --progress=*) progress="${a#--progress=}" ;;
+    -h|--help) usage; exit 0 ;;
+    *) args+=("$a") ;;
+  esac
+done
+export LOMO_JSON
+
+# Progress goes to the terminal the call started on (fd 3), never into stdout: `auto` draws a live
+# bar only on a terminal, `plain` prints one line per stage, `none` nothing. A parent that runs
+# this as a nested call sets LOMO_PROGRESS_MODE itself.
+exec 3>&2
+if [ -z "${LOMO_PROGRESS_MODE:-}" ]; then
+  case "$progress" in
+    plain) LOMO_PROGRESS_MODE=plain ;;
+    none) LOMO_PROGRESS_MODE=none ;;
+    auto) if [ -t 2 ]; then LOMO_PROGRESS_MODE=bar; else LOMO_PROGRESS_MODE=none; fi ;;
+    *) echo "lomo: --progress takes auto, plain or none" >&2; exit 2 ;;
+  esac
+fi
+export LOMO_PROGRESS_MODE
+set -- "${args[@]+"${args[@]}"}"
+
+load_index
+
+if [ $# -eq 0 ]; then cmd_map; exit 0; fi
+object="$1"; verb="${2:-info}"; [ $# -ge 2 ] && shift 2 || shift 1
+if [ -z "${OBJ_DIR[$object]:-}" ]; then
+  echo "lomo: no object '$object' (lomo lists them)" >&2
+  exit 2
+fi
+
+# Run the declared verb: validate the arguments, wrap it in its hazards' setup and restore.
+run_declared() {
+  local n="$1" v="$2" run h hv declared min=0 max=0 a
+  shift 2
+  declared="$(field "$n" "(.verbs // {}) | keys | .[]")"
+  if ! printf '%s\n' "$declared" | grep -qx -- "$v"; then
+    echo "lomo: $n has no verb '$v' (check info $(printf '%s ' $declared))" >&2
+    return 2
+  fi
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    # `name?` is optional, `name...` takes any number of arguments (none included).
+    case "$a" in
+      *...) max=999999 ;;
+      *\?) max=$((max + 1)) ;;
+      *) max=$((max + 1)); min=$((min + 1)) ;;
+    esac
+  done < <(list "$n" ".verbs.$v.args")
+  if [ "$#" -lt "$min" ] || [ "$#" -gt "$max" ]; then
+    echo "lomo: $n $v takes: $(list "$n" ".verbs.$v.args" | paste -sd' ' -)" >&2
+    return 2
+  fi
+  run="$ROOT/${OBJ_DIR[$n]}/$(field "$n" ".verbs.$v.run")"
+  (
+    export LOMO_OBJECT="$n" LOMO_VERB="$v" LOMO_OBJECT_DIR="$ROOT/${OBJ_DIR[$n]}"
+    restores=()
+    for h in $(field "$n" '(.hazards // {}) | keys | .[]'); do
+      printf '%s\n' "$(list "$n" ".hazards.$h.verbs")" | grep -qx -- "$v" || continue
+      hv="$(field "$n" ".hazards.$h.setup // \"\"")"
+      [ -z "$hv" ] || "$ROOT/${OBJ_DIR[$n]}/$hv"
+      restores+=("$(field "$n" ".hazards.$h.restore // \"\"")")
+    done
+    # shellcheck disable=SC2329
+    restore_all() { for r in "${restores[@]+"${restores[@]}"}"; do [ -z "$r" ] || "$ROOT/${OBJ_DIR[$n]}/$r" || true; done; }
+    trap restore_all EXIT
+    cd "$ROOT"
+    "$run" "$@"
+  )
+}
+
+dispatch() {
+  if [ "$object" = core ]; then
+    case "$verb" in
+      lint) cmd_lint; return ;;
+      map) cmd_map; return ;;
+      stats) cmd_stats; return ;;
+    esac
+  fi
+  case "$verb" in
+    info) cmd_info "$object" ;;
+    check) cmd_check "$object" "$force" ;;
+    *) run_declared "$object" "$verb" "$@" ;;
+  esac
+}
+
+# Run and log: stdout and stderr stream through, their size and the exit code go to the call log.
+mkdir -p "${LOMO_STATE:-$HOME/.local/state/lomo}"
+tmp="$(mktemp)"
+start=$(date +%s%N)
+set +e
+dispatch "$@" 2>&1 | tee "$tmp"
+rc="${PIPESTATUS[0]}"
+set -e
+ms=$(( ($(date +%s%N) - start) / 1000000 ))
+printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -Is)" "$object" "$verb" "$ms" "$(wc -c < "$tmp")" "$rc" >> "${LOMO_STATE:-$HOME/.local/state/lomo}/calls.log"
+rm -f "$tmp"
+exit "$rc"

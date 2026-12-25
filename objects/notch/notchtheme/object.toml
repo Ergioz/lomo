@@ -1,0 +1,7 @@
+# The `notchtheme` object: the Theme panel of the notch (palette studio and Night Mode).
+name = "notchtheme"
+layer = "shell"
+summary = "The Theme panel: palette studio and Night Mode."
+depends = ["uikit"]
+
+[parts.qml]

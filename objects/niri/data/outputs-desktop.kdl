@@ -1,0 +1,4 @@
+// Desktop monitor outputs (`objects/niri/data/outputs-desktop.kdl`).
+// Run `niri msg outputs` on the Desktop PC to inspect your monitor connector names
+// (e.g., "DP-1", "HDMI-A-1") and customize resolution/refresh rate below.
+// When left empty, Niri automatically enables all connected monitors at their preferred mode.

@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# `lomo core export --out <dir> --repo-url <url> [--commit] [--verify]`: builds the public, distributable copy of this repository.
+#
+# It copies the tracked files minus what `core/export.toml` excludes, swaps in the neutral `local.nix`, points `install.sh` and the
+# palettes at the public places, generates the wallpapers from the palettes (the originals are not redistributable), refuses a
+# result that still mentions a forbidden string, and leaves a git repository in <dir> (one commit with --commit). The private
+# repository is never changed. With --verify the copy must also evaluate a host made from the template.
+#
+#   --out <dir>        where the copy goes (must be empty or missing)
+#   --repo-url <url>   the public clone URL `install.sh` should use
+#   --commit           make the single commit (author "lomo"), ready to push to the public remote
+#   --verify           evaluate a throwaway host made from the template (takes a minute)
+#   --check            only copy to a temporary directory and scan for personal data (seconds; a gate step)
+set -euo pipefail
+
+: "${LOMO_ROOT:?run it through the dispatcher: lomo core export}"
+. "$LOMO_ROOT/core/sh/lib/verb.sh"
+
+# A step the stages below run by re-entering this script, so the live stage line works with plain functions.
+if [ "${1:-}" = "--step" ]; then
+  step=$2; shift 2
+else
+  step=""
+fi
+
+CONF="$LOMO_ROOT/core/export.toml"
+out="${EXPORT_OUT:-}"
+url="${EXPORT_URL:-}"
+commit="${EXPORT_COMMIT:-0}"
+verify="${EXPORT_VERIFY:-0}"
+check=0
+
+excluded() { # <path>: succeeds when core/export.toml leaves it out
+  local pat
+  while IFS= read -r pat; do
+    # shellcheck disable=SC2254 # the patterns are meant to be globs
+    case $1 in $pat) return 0 ;; esac
+  done < <(yq -p toml -oy '.exclude[]' "$CONF")
+  return 1
+}
+
+step_copy() {
+  cd "$LOMO_ROOT"
+  local f n=0
+  while IFS= read -r -d '' f; do
+    [ -e "$f" ] || continue
+    excluded "$f" && continue
+    mkdir -p "$out/$(dirname "$f")"
+    cp -P --preserve=mode "$f" "$out/$f"
+    n=$((n + 1))
+  done < <(git ls-files -z)
+  echo "copied $n files"
+}
+
+step_replace() {
+  local pub src
+  while IFS=$'\t' read -r pub src; do
+    [ -n "$pub" ] || continue
+    cp "$LOMO_ROOT/$src" "$out/$pub"
+    echo "$pub <- $src"
+  done < <(yq -p toml -oy '.replace | to_entries | .[] | .key + "\t" + .value' "$CONF")
+}
+
+step_rewrite() {
+  # install.sh clones the public repository, not the private one.
+  local esc
+  esc=$(printf '%s' "$url" | sed 's/[&|\\]/\\&/g')
+  sed -i "s|^REPO_URL=.*|REPO_URL=\${LOMO_REPO:-$esc}|" "$out/install.sh"
+  grep -q "^REPO_URL=\${LOMO_REPO:-$url}" "$out/install.sh" || { echo "could not set REPO_URL in install.sh" >&2; return 1; }
+  # The README shows a placeholder for the clone URL.
+  sed -i "s|https://github.com/OWNER/lomo.git|$esc|g" "$out/README.md"
+  # A palette names its wallpaper under the checkout of whoever installs: `~/lomo/...` (lomo-ctl expands the `~`).
+  local p name
+  for p in "$out"/objects/theme/data/palettes/*.json; do
+    name=$(basename "$p" .json)
+    sed -i "s|\"wallpaper\": *\"[^\"]*\"|\"wallpaper\": \"~/lomo/home/assets/wallpapers/$name.jpg\"|" "$p"
+  done
+}
+
+step_wallpapers() {
+  # One gradient per palette from its own colours, light palettes (`chiaro-*`) in the light polarity, the others in the dark one.
+  local dir="$out/home/assets/wallpapers" p name pol bg fg
+  mkdir -p "$dir"
+  for p in "$out"/objects/theme/data/palettes/*.json; do
+    name=$(basename "$p" .json)
+    pol=dark; case $name in chiaro-*) pol=light ;; esac
+    bg=$(yq -p json -oy ".$pol.surface" "$p")
+    fg=$(yq -p json -oy ".$pol.accent" "$p")
+    env -u LD_LIBRARY_PATH nix shell nixpkgs#imagemagick -c magick -size 3840x2160 \
+      -define gradient:angle=135 "gradient:$bg-$fg" -quality 88 "$dir/$name.jpg"
+  done
+  ls "$dir" | wc -l | sed 's/$/ wallpapers generated/'
+}
+
+step_scan() {
+  # The forbidden strings are this checkout's own `local.nix` values (account, name, git identity, the dotted host names and
+  # addresses of `extraHosts`): nothing personal is stored
+  # in the export config itself, so the config can ship.
+  local pat bad=0 hits
+  local -a forbid
+  mapfile -t forbid < <(nix eval --raw --impure --expr \
+    "let l = import $LOMO_ROOT/local.nix; in builtins.concatStringsSep \"\\n\" (builtins.filter (s: s != \"\") ([ l.username l.fullName l.git.name l.git.email ] ++ builtins.filter (w: builtins.isString w && builtins.match \".*[.].*\" w != null) (builtins.split \"[[:space:]]+\" (l.extraHosts or \"\"))))")
+  while IFS= read -r pat; do
+    # -I skips binary files; the fonts and images carry no text of the author's.
+    hits=$(grep -rIl --exclude-dir=.git -e "$pat" "$out" || true)
+    if [ -n "$hits" ]; then
+      echo "forbidden string '$pat' in:" >&2
+      printf '  %s\n' "${hits//$out\//}" >&2
+      bad=1
+    fi
+  done < <(printf '%s\n' "${forbid[@]}")
+  return $bad
+}
+
+step_git() {
+  cd "$out"
+  git init -q -b main
+  git add -A
+  if [ "$commit" = 1 ]; then
+    git -c user.name=lomo -c user.email=lomo@users.noreply.invalid commit -q -m "lomo: public release"
+    echo "committed on main"
+  else
+    echo "staged, not committed"
+  fi
+}
+
+step_verify() {
+  # A host made from the template with this machine's hardware: it must evaluate in the copy.
+  local host="$out/objects/system/nix/hosts/exportcheck"
+  mkdir -p "$host"
+  cp "$out/objects/system/data/host-template/default.nix" "$host/default.nix"
+  nixos-generate-config --show-hardware-config >"$host/hardware-configuration.nix"
+  git -C "$out" add -A
+  nix eval --raw "$out#nixosConfigurations.exportcheck.config.system.build.toplevel.drvPath"
+  git -C "$out" reset -q
+  rm -rf "$host"
+  git -C "$out" add -A
+}
+
+if [ -n "$step" ]; then
+  "step_$step"
+  exit
+fi
+
+# --- Entry --------------------------------------------------------------------------------------------------------------------
+
+while [ $# -gt 0 ]; do
+  case $1 in
+    --out) out=${2:?--out needs a directory}; shift ;;
+    --repo-url) url=${2:?--repo-url needs a URL}; shift ;;
+    --commit) commit=1 ;;
+    --verify) verify=1 ;;
+    --check) check=1 ;;
+    *) echo "lomo core export: unknown argument $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+if [ "$check" = 1 ]; then
+  out=$(mktemp -d)
+  trap 'rm -rf "$out"' EXIT
+  export EXPORT_OUT="$out" EXPORT_URL="https://example.invalid/lomo.git"
+  for s in copy replace rewrite scan; do "$0" --step "$s" >/dev/null; done
+  echo "core export: the public copy carries no personal data"
+  exit 0
+fi
+[ -n "$out" ] && [ -n "$url" ] || { echo "usage: lomo core export --out <dir> --repo-url <url> [--commit] [--verify]" >&2; exit 2; }
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+[ -z "$(ls -A "$out")" ] || { echo "lomo core export: $out is not empty" >&2; exit 2; }
+export EXPORT_OUT="$out" EXPORT_URL="$url" EXPORT_COMMIT="$commit" EXPORT_VERIFY="$verify"
+
+verb_begin
+total=6; [ "$verify" = 1 ] && total=7
+verb_stage 0 "$total" "copy files" "$0" --step copy
+verb_stage 1 "$total" "neutral stand-ins" "$0" --step replace
+verb_stage 2 "$total" "public URLs and palettes" "$0" --step rewrite
+verb_stage 3 "$total" "generate wallpapers" "$0" --step wallpapers
+verb_stage 4 "$total" "scan for personal data" "$0" --step scan
+verb_stage 5 "$total" "git repository" "$0" --step git
+[ "$verify" = 1 ] && verb_stage 6 "$total" "evaluate a template host" "$0" --step verify
+verb_ok "$(find "$out" -path "$out/.git" -prune -o -type f -print | wc -l) files in $out"

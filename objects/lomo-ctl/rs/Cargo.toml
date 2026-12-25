@@ -1,0 +1,16 @@
+# Crate manifest of `lomo-ctl`, the headless theme engine, Niri IPC daemon and companion CLI of lomo-shell.
+[package]
+name = "lomo-ctl"
+version = "0.1.0"
+edition = "2021"
+description = "Headless theme engine and companion CLI for lomo-shell"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+niri-ipc = { version = "26.4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

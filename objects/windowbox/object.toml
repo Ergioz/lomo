@@ -1,0 +1,42 @@
+# The `windowbox` object: the band (close, resize, fullscreen lines) drawn above every window, and the logic that hides it while anything moves.
+#
+# QML lives in `qml/`. The Quickshell config root is `objects/` (its entry is `objects/shell.qml`), so imports
+# between objects are plain relative folders (`import "../../uikit/qml"`). The ring around a window is a Niri
+# rule written by `lomo-ctl`, listed under `touches`.
+name = "windowbox"
+layer = "windows"
+summary = "The band above every window with its three action lines, hidden while any window moves, resizes or Super is held."
+depends = ["uikit"]
+
+# Shared files the window box reads or feeds without owning them.
+touches = [
+  "objects/shell.qml",
+  "objects/uikit/qml/NotchTooltip.qml",
+  "objects/lomo-ctl/rs/src/daemon/input.rs",
+  "objects/lomo-ctl/rs/src/targets/mod.rs",
+]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.windowbox.enable"
+
+[parts.qml]
+
+[parts.nix]
+lint = "nix-instantiate --parse {files} >/dev/null"
+
+[parts.sh]
+lint = "shellcheck -S warning {files}"
+
+[verbs.float]
+run = "sh/lomo-float"
+summary = "Open a throwaway floating Ghostty, size, place and focus it (to test the band without touching real windows)."
+args = ["width%?", "height%?", "x?", "y?"]
+cache = false
+
+[verbs.frames]
+run = "sh/lomo-frames"
+summary = "Grab consecutive frames (about 30 ms apart) of one screen rectangle, to inspect an animation."
+args = ["out.png", "count", "x", "y", "w", "h"]
+cache = false

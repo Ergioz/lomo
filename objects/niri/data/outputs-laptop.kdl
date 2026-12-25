@@ -1,0 +1,14 @@
+// Laptop monitor outputs (`objects/niri/data/outputs-laptop.kdl`).
+// Chosen per host by `my.niri.outputsProfile` in `objects/niri/nix/module.nix`.
+
+output "HDMI-A-1" {
+    mode "1920x1080@60.000"
+    scale 1
+    position x=0 y=0
+}
+
+output "eDP-1" {
+    mode "1920x1080@60.008"
+    scale 1.25
+    position x=0 y=1080
+}

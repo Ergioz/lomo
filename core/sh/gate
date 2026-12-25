@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# Pre-handoff gate for this repo, run from the checkout:
+#   lomo core gate           # scoped: only the steps the changed files need
+#   lomo core gate --full    # every step, as before the scoping existed
+#   lomo core gate --scope   # print the scope and the steps, run nothing
+# Run it in the background and read the log (its path is the first line); do
+# not pipe it through tail, the output only appears when the pipe closes.
+#
+# Scope = files changed against HEAD (tracked diff plus untracked files), mapped to steps by the `[gate]`
+# tables of the object manifests (docs/agents/objects.md):
+#   rust  -> cargo clippy + cargo test, and the nix package build (`nix build .#lomo-ctl`)
+#   (always) the repo map: `lomo-map --check`, and the public export's personal-data scan
+#   qml   -> qml-lint + repo-lint, gallery smoke
+#   fox   -> librewolf smoke (headless browser, chrome checks)
+#   nix   -> nix flake check; also what a file matching no rule is taken for (*.nix, flake.lock,
+#            objects/system/nix/, objects/theme/data/, objects/lomo-ctl/rs/Cargo.*, ...)
+#   ignore-> nothing (notes and docs)
+# `nix flake check` already evaluates both hosts and builds qml-lint,
+# repo-lint and the lomo-ctl package, so the two `nixos-rebuild dry-build`s
+# only run with --full (they add the activation plan, not more evaluation).
+# Cargo runs in the background next to the nix steps; its output is printed
+# when it ends. Its `nix develop` calls may wait briefly on the eval cache lock
+# held by a nix step: that costs seconds, not correctness.
+# Files that only change notes or docs (.md, .scratch/) run nothing, except
+# docs/notch-ui-kit.md which the qml-lint cross-checks.
+# Nix steps stay sequential: parallel evals contend on the SQLite eval cache.
+#
+# Success is the last line `gate: all steps passed` and exit 0; a failure
+# prints `gate: FAILED at step: <name>`. Every step prints its duration and a
+# summary table closes the run, so slow steps are visible.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+# The gate judges the checkout it lives in. A worktree run (factory) inherits LOMO_ROOT of the main checkout from the
+# environment, and the steps below would then lint the wrong tree.
+export LOMO_ROOT="$PWD"
+
+full=0
+scope_only=0
+for arg in "$@"; do
+  case "$arg" in
+    --full) full=1 ;;
+    --scope) scope_only=1 ;;
+    *) echo "usage: gate [--full] [--scope]" >&2; exit 2 ;;
+  esac
+done
+
+# --- Scope ---------------------------------------------------------------
+changed="$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u )"
+# Test hook: LOMO_GATE_FILES="a b c" replaces the git-derived list.
+[ -z "${LOMO_GATE_FILES:-}" ] || changed="$(printf '%s\n' $LOMO_GATE_FILES)"
+
+# The rules come from the `[gate]` table of each object manifest (`flag = [globs]`, see docs/agents/objects.md): a changed
+# file that matches a rust/qml/nix/fox glob asks for that step; one that matches only `ignore` asks for nothing; one that
+# matches nothing is treated as something that builds (`nix`). `*` in a glob crosses `/`.
+ROOT="$PWD"
+CORE_DIR="$PWD/core"
+# shellcheck source=core/sh/lib/manifest.sh
+. core/sh/lib/manifest.sh
+mapfile -t rules < <(gate_rules)
+
+want_rust=0 want_qml=0 want_nix=0 want_fox=0
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  hit=0 skip=0
+  for r in "${rules[@]}"; do
+    flag="${r%%$'\t'*}"
+    glob="${r#*$'\t'}"
+    # shellcheck disable=SC2053
+    [[ $f == $glob ]] || continue
+    case "$flag" in
+      rust) want_rust=1 hit=1 ;;
+      qml) want_qml=1 hit=1 ;;
+      nix) want_nix=1 hit=1 ;;
+      fox) want_fox=1 hit=1 ;;
+      ignore) skip=1 ;;
+    esac
+  done
+  if [ "$hit" -eq 0 ] && [ "$skip" -eq 0 ]; then want_nix=1; fi
+done <<< "$changed"
+if [ "$full" -eq 1 ]; then want_rust=1 want_qml=1 want_nix=1; fi
+
+plan=" repo-map objects-lint export-check"
+[ "$want_nix" -eq 1 ] && plan="$plan nix-flake-check"
+[ "$want_nix" -eq 0 ] && [ "$want_qml" -eq 1 ] && plan="$plan nix-lints"
+[ "$want_nix" -eq 0 ] && [ "$want_rust" -eq 1 ] && plan="$plan nix-package"
+[ "$want_qml" -eq 1 ] && plan="$plan gallery-smoke"
+[ "$want_fox" -eq 1 ] && plan="$plan librewolf-smoke"
+# The hosts kept in this checkout; the public copy has none.
+hosts="$(ls objects/system/nix/hosts 2>/dev/null || true)"
+if [ "$full" -eq 1 ]; then for host in $hosts; do plan="$plan dry-build-$host"; done; fi
+[ "$want_rust" -eq 1 ] && plan="$plan cargo(background)"
+
+if [ "$scope_only" -eq 1 ]; then
+  printf 'gate scope: rust=%s qml=%s nix=%s fox=%s full=%s\nsteps:%s\n' "$want_rust" "$want_qml" "$want_nix" "$want_fox" "$full" "${plan:- (none)}"
+  exit 0
+fi
+
+# Per-run log (kept: compare runs), `lomo-gate.log` always points at the latest.
+tmp="${TMPDIR:-/tmp}"
+log="${LOMO_GATE_LOG:-$tmp/lomo-gate-$(date +%H%M%S).log}"
+exec > >(tee "$log") 2>&1
+ln -sf "$log" "$tmp/lomo-gate.log" 2>/dev/null || true
+printf 'gate: log at %s\n' "$log"
+printf 'gate: scope rust=%s qml=%s nix=%s fox=%s full=%s\ngate: steps:%s\n' "$want_rust" "$want_qml" "$want_nix" "$want_fox" "$full" "${plan:- (none)}"
+
+current="start"
+cargo_pid=""
+cargo_log=""
+summary=""
+started=$(date +%s)
+step_start=$started
+
+cleanup() {
+  rc=$?
+  if [ -n "$cargo_pid" ] && kill -0 "$cargo_pid" 2>/dev/null; then
+    kill "$cargo_pid" 2>/dev/null || true
+  fi
+  [ -z "$cargo_log" ] || rm -f "$cargo_log"
+  if [ "$rc" -ne 0 ]; then printf "\ngate: FAILED at step: %s (exit %s)\n" "$current" "$rc"; fi
+}
+trap cleanup EXIT
+
+finish_step() {
+  [ "$current" = "start" ] && return 0
+  local now secs
+  now=$(date +%s)
+  secs=$((now - step_start))
+  printf 'step ok: %s (%ss)\n' "$current" "$secs"
+  summary="$summary$(printf '%5ss  %s' "$secs" "$current")"$'\n'
+}
+
+step() {
+  finish_step
+  current="$*"
+  step_start=$(date +%s)
+  printf '\n==> %s\n' "$*"
+}
+
+# --- Cargo in the background ------------------------------------------------
+if [ "$want_rust" -eq 1 ]; then
+  cargo_log="$(mktemp "$tmp/lomo-gate-cargo.XXXXXX")"
+  (
+    cd objects/lomo-ctl/rs
+    s=$(date +%s)
+    nix develop ../../..#lomo-ctl -c cargo clippy --all-targets -- -D warnings || { echo "FAILED: cargo clippy"; exit 1; }
+    echo "cargo clippy: $(( $(date +%s) - s ))s"
+    s=$(date +%s)
+    nix develop ../../..#lomo-ctl -c cargo test || { echo "FAILED: cargo test"; exit 1; }
+    echo "cargo test: $(( $(date +%s) - s ))s"
+  ) > "$cargo_log" 2>&1 &
+  cargo_pid=$!
+  printf 'gate: cargo clippy + test started in the background (pid %s)\n' "$cargo_pid"
+fi
+
+# --- Nix and QML steps --------------------------------------------------------
+
+# The repo map is cheap and every change can break it (a new file without a header, a renamed
+# path a concept names), so it runs whatever the scope is.
+step "repo map: lomo-map --check"
+./core/sh/lomo-map --check
+
+# Manifests and file ownership (`core/`, `objects/`): every tracked file has exactly one owner.
+step "objects: lomo core lint"
+./core/sh/lomo core lint
+step "objects: layer lint tests (core/sh/test-layers)"
+./core/sh/test-layers
+step "uiverify: factory guard tests (core/sh/test-factory-guard)"
+./core/sh/test-factory-guard
+step "public export: no personal data (lomo core export --check)"
+./core/sh/lomo core export --check
+
+if [ "$want_qml" -eq 1 ]; then
+  # The same checks the flake runs, in seconds: fail before the long build.
+  step "qml-lint (fast, no build)"
+  ./core/sh/qml-lint
+fi
+
+if [ "$want_nix" -eq 1 ]; then
+  step "nix flake check (both hosts evaluated, qml-lint, repo-lint, lomo-ctl package)"
+  nix flake check
+elif [ "$want_qml" -eq 1 ]; then
+  step "nix build qml-lint + repo-lint"
+  nix build .#checks.x86_64-linux.qml-lint .#checks.x86_64-linux.repo-lint --no-link
+fi
+
+if [ "$want_nix" -eq 0 ] && [ "$want_rust" -eq 1 ]; then
+  # The cargo checks run in the dev shell; this is the build `nix flake check`
+  # would do (vendored sources, cargoHash, untracked files missing from the flake).
+  step "nix build .#lomo-ctl"
+  nix build .#lomo-ctl --no-link
+fi
+
+if [ "$want_qml" -eq 1 ]; then
+  step "gallery smoke: UiKitGallery.qml loads without QML errors"
+  ./objects/uiverify/sh/gallery-smoke
+fi
+
+if [ "$want_fox" -eq 1 ]; then
+  step "librewolf smoke: chrome checks on a throwaway headless LibreWolf"
+  ./objects/librewolf/sh/smoke
+fi
+
+if [ "$full" -eq 1 ]; then
+  for host in $hosts; do
+    step "nixos-rebuild dry-build .#$host"
+    nixos-rebuild dry-build --flake ".#$host"
+  done
+fi
+
+# --- Join cargo -----------------------------------------------------------------
+if [ -n "$cargo_pid" ]; then
+  step "wait for cargo clippy + test"
+  if ! wait "$cargo_pid"; then
+    cat "$cargo_log"
+    exit 1
+  fi
+  cargo_pid=""
+  cat "$cargo_log"
+fi
+
+finish_step
+current="done"
+total=$(( $(date +%s) - started ))
+printf '\ngate: timings\n%s' "$summary"
+if [ -z "$plan" ]; then printf 'gate: nothing to check (only docs or notes changed)\n'; fi
+printf 'gate: total %ss\n' "$total"
+printf '\ngate: all steps passed\n'

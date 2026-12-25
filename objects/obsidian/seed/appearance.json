@@ -1,0 +1,10 @@
+{
+  "theme": "system",
+  "cssTheme": "",
+  "enabledCssSnippets": [
+    "lomo-colors"
+  ],
+  "showRibbon": true,
+  "showViewHeader": false,
+  "nativeMenus": false
+}

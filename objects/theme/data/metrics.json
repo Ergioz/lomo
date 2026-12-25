@@ -1,0 +1,25 @@
+{
+  "text": {
+    "title": 14,
+    "body": 11,
+    "caption": 10,
+    "micro": 9,
+    "field": 12
+  },
+  "icon": {
+    "large": 16,
+    "tab": 15,
+    "medium": 14,
+    "button": 13,
+    "small": 12,
+    "tiny": 11,
+    "bar": 18,
+    "barActive": 20
+  },
+  "terminal": {
+    "fontSize": 12
+  },
+  "obsidian": {
+    "textBoost": 2
+  }
+}

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# `lomo session build [host]`: build the system of a host without switching. The gate only evaluates; this builds the
+# toplevel, which is what finds a dangling symlink in the store or a failing derivation before the switch.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=core/sh/lib/verb.sh
+. "$LOMO_ROOT/core/sh/lib/verb.sh"
+# shellcheck source=objects/session/sh/lib
+. "$here/lib"
+
+host="${1:-$(default_host)}"
+verb_begin
+cd "$repo"
+verb_stage 0 1 "build $host" nix build ".#nixosConfigurations.$host.config.system.build.toplevel" --no-link
+verb_ok "$host builds"

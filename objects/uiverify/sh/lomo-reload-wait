@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Wait for lomo-shell to finish a live reload and print the QML errors it hit.
+#   lomo-reload-wait [file...]
+# With files it forces a reload of exactly those files (the watcher ignores
+# `touch` and same-content rewrites, so it appends a newline and removes it
+# again: two reloads, the last one loads the real content). Without files it
+# looks back LOMO_RELOAD_WINDOW seconds (default 15) for a reload that already
+# started. Exit 1 on QML errors (a configuration that fails to load prints its
+# ERROR lines), 2 if no reload was seen.
+set -euo pipefail
+
+window="${LOMO_RELOAD_WINDOW:-15}"
+want=1
+if [ "$#" -gt 0 ]; then
+  since="$(date '+%Y-%m-%d %H:%M:%S')"
+  want=2
+  for f in "$@"; do printf '\n' >> "$f"; done
+  sleep 1.5
+  for f in "$@"; do sed -i '$ d' "$f"; done
+else
+  since="-${window}s"
+fi
+
+log() { journalctl --user -u lomo-shell --since "$since" --no-pager 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g'; }
+
+loaded=0
+idle_after_one=0
+for _ in $(seq 1 80); do
+  loaded="$(log | grep -c 'Configuration Loaded' || true)"
+  [ "$loaded" -ge "$want" ] && break
+  if [ "$want" -eq 2 ] && [ "$loaded" -eq 1 ]; then
+    idle_after_one=$((idle_after_one + 1))
+    # Quickshell often coalesces the append+delete into a single reload; stop after 4s idle.
+    [ "$idle_after_one" -ge 8 ] && break
+  fi
+  sleep 0.5
+done
+if [ "$loaded" -lt 1 ]; then
+  # A reload that fails to load never prints `Configuration Loaded`: show why.
+  failed="$(log | grep -E 'ERROR' | grep -v 'valid color name' || true)"
+  if [ -n "$failed" ]; then
+    echo "lomo-reload-wait: the configuration failed to load:" >&2
+    printf '%s\n' "$failed" | tail -12 >&2
+    exit 1
+  fi
+  echo "lomo-reload-wait: no reload seen in 40s (the shell may have stopped watching: systemctl --user restart lomo-shell)" >&2
+  exit 2
+fi
+sleep 1
+
+errors="$(log | grep -E 'ERROR|not a type|ReferenceError|TypeError|Cannot (override|assign)|Unable to assign' | grep -v 'valid color name' || true)"
+if [ -n "$errors" ]; then
+  printf '%s\n' "$errors"
+  exit 1
+fi
+echo "lomo-reload-wait: reloaded cleanly"

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# `lomo session restart [shell|daemon|all]`: restart the user service(s) (default shell), then report like `status`.
+# After a shell restart the QML errors of the load are part of the failure report; restarting the daemon reconnects the shell by itself.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=core/sh/lib/verb.sh
+. "$LOMO_ROOT/core/sh/lib/verb.sh"
+# shellcheck source=objects/session/sh/lib
+. "$here/lib"
+
+target="${1:-shell}"
+case "$target" in
+  all) units=(lomo-ctl-daemon lomo-shell) ;;
+  shell|daemon) units=("$(unit_of "$target")") ;;
+  *) echo "usage: lomo session restart [shell|daemon|all]" >&2; exit 2 ;;
+esac
+verb_begin
+since="$(date '+%Y-%m-%d %H:%M:%S')"
+verb_stage 0 1 "restart $target" systemctl --user restart "${units[@]}"
+sleep 3
+errors="$(journalctl --user -u lomo-shell --since "$since" --no-pager 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'ERROR|not a type|ReferenceError|TypeError' || true)"
+found="$(problems)"
+[ -z "$errors$found" ] || verb_fail "the checks after the restart" "$(printf '%s\n%s' "$errors" "$found" | sed '/^$/d')"
+verb_ok "$target restarted"

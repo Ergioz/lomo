@@ -1,0 +1,68 @@
+# The `core` object: the `lomo` dispatcher, its libraries and the repo-wide files it owns.
+#
+# Everything shared that no single object owns (flake, rule files, hooks, notes) belongs here.
+name = "core"
+layer = "dev"
+summary = "The lomo dispatcher, manifest format, ownership lint, call log and check cache."
+
+# Files outside `core/` that core owns: shared by every object, so no object may claim them.
+owns = [
+  "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "docs/guide.md", "docs/screenshots/*", "flake.nix", "flake.lock", "local.nix", "install.sh", ".gitignore", ".githooks/*", ".obsidian/*",
+  "AGENTS.md", "CLAUDE.md", "CODING_STANDARDS.md", "GLOSSARY.md", "README.md",
+  ".scratch/*",
+  # General docs (the ones that belong to one object are claimed by it: verify-ui, niri, theme-pipeline, notch).
+  "docs/adr/*", "docs/archive/*",
+  "docs/agents/domain.md", "docs/agents/issue-tracker.md", "docs/agents/map-concepts.md",
+  "docs/agents/objects.md", "docs/agents/package-sources.md", "docs/agents/triage-labels.md",
+]
+
+# What a changed file needs from `lomo core gate` when no object claims it more precisely.
+[gate]
+qml = ["objects/*.qml", "objects/*/qml/*", "docs/notch-ui-kit.md"]
+ignore = [".scratch/*", "*.md"]
+
+[nix]
+system = "nix/system.nix"
+home = "nix/module.nix"
+option = "my.core.enable"
+
+[parts.sh]
+lint = "shellcheck -x -S warning {files}"
+
+[verbs.gate]
+run = "sh/gate"
+summary = "The pre-handoff gate, scoped to the changed files (--full: every step, --scope: print the plan only). Run it in the background and read its log."
+args = ["--full|--scope?"]
+cache = false
+
+[verbs.factory]
+run = "sh/factory-run"
+summary = "Run one ready-for-agent ticket through /implement, headless, in its own worktree on a factory/* branch (--budget USD, --dry-run)."
+args = ["<ticket.md>", "--budget?", "--dry-run?"]
+cache = false
+
+[verbs.qml-lint]
+run = "sh/qml-lint"
+summary = "The mechanical QML checks (tokens, radii, duplicates, repo map), no build."
+cache = false
+
+[verbs.lint]
+summary = "Validate every manifest and the ownership of every tracked file."
+builtin = true
+cache = false
+
+[verbs.map]
+summary = "List the objects by layer, as a tree."
+builtin = true
+cache = false
+
+[verbs.stats]
+summary = "Which verbs produce the most output or fail most (from the call log)."
+builtin = true
+cache = false
+
+[verbs.export]
+run = "sh/export"
+summary = "Build the public, distributable copy of the repo in a new directory (core/export.toml says what stays out); never changes this repo."
+args = ["options..."]   # --out <dir> --repo-url <url> [--commit] [--verify], or --check
+cache = false

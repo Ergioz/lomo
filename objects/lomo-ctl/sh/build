@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# `lomo lomo-ctl build`: build the Nix package of the daemon and CLI (vendored sources, cargoHash, files the flake cannot see).
+set -euo pipefail
+# shellcheck source=core/sh/lib/verb.sh
+. "${LOMO_ROOT:-$HOME/lomo}/core/sh/lib/verb.sh"
+
+verb_begin
+cd "${LOMO_ROOT:-$HOME/lomo}"
+verb_stage 0 1 "nix build .#lomo-ctl" nix build .#lomo-ctl --no-link
+verb_ok "package builds"

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Move the real pointer to absolute logical coordinates of the primary output
+# and click (wlrctl virtual pointer; niri honours it). For pointer audits of the
+# live notch: hover, click, drag targets that screenshots cannot reach.
+#   lomo-click <x> <y> [left|right|middle|none]   # default left; `none` only hovers
+#   lomo-click --crop-px <px> <py> [button]       # pixel position in a `lomo-snap` capture
+#   lomo-click --stay <dx> <dy> [button]          # relative to the current pointer, no corner reset
+# Coordinates are logical pixels from the output's top-left: in a `lomo-snap`
+# crop (scale 1.25 on the laptop) logical = crop_origin + pixel / scale; the notch
+# crop starts at the output's top edge, centred horizontally (x origin = width/2 - 220).
+# `--crop-px` does that sum for you: read the pixel straight off the screenshot
+# (crop width = LOMO_SNAP_W, default 440, as in `lomo-snap`).
+# Clicks toggle: the media slot at ~(750,16) opens the panel on the first click and
+# closes it on the second. The cursor shape never shows in grim captures.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lomo-factory-guard.sh"
+lomo_factory_guard "$(basename "$0")"
+
+crop=0; stay=0
+if [ "${1:-}" = "--crop-px" ]; then crop=1; shift; fi
+if [ "${1:-}" = "--stay" ]; then stay=1; shift; fi
+x="${1:?usage: lomo-click [--crop-px] <x> <y> [left|right|middle|none]}"
+y="${2:?missing y}"
+button="${3:-left}"
+
+if [ "$crop" = 1 ]; then
+  # First output: logical width and scale from `niri msg outputs`.
+  read -r out_w scale < <(niri msg outputs | awk '
+    /Logical size:/ { split($3, s, "x"); w = s[1] }
+    /Scale:/ { print w, $2; exit }')
+  crop_w="${LOMO_SNAP_W:-440}"
+  read -r x y < <(awk -v px="$x" -v py="$y" -v ow="$out_w" -v sc="$scale" -v cw="$crop_w" \
+    'BEGIN { printf "%d %d\n", (ow - cw) / 2 + px / sc, py / sc }')
+fi
+
+wl() { env -u LD_LIBRARY_PATH nix shell --inputs-from "${LOMO_ROOT:-$HOME/lomo}" nixpkgs#wlrctl -c wlrctl "$@"; }
+
+# Relative motion only: clamp to the top-left corner first, then walk to (x, y); `--stay`
+# skips the clamp and moves (x, y) from wherever the pointer is.
+[ "$stay" = 1 ] || wl pointer move -10000 -10000
+wl pointer move "$x" "$y"
+sleep 0.3
+[ "$button" = none ] || wl pointer click "$button"

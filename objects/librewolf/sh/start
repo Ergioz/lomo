@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# `lomo librewolf start [options]`: start the throwaway sandbox browser (never the real profile).
+#
+# Options go to `lomo-fox start`: --mode dark|light, --palette NAME, --window (borrows the screen), --chrome DIR.
+set -euo pipefail
+exec "$LOMO_ROOT/objects/librewolf/sh/lomo-fox" start "$@"
