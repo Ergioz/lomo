@@ -5,6 +5,7 @@
 // the network.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: weather
@@ -56,6 +57,21 @@ Item {
         return out;
     }
 
+    // Material Symbols name for a weather key from `panel.glyphFor`.
+    function weatherIcon(key) {
+        const m = {
+            "sun": "sunny",
+            "moon": "bedtime",
+            "partly": "partly_cloudy_day",
+            "cloud": "cloud",
+            "fog": "foggy",
+            "rain": "rainy",
+            "snow": "weather_snowy",
+            "thunder": "thunderstorm"
+        };
+        return m[key] || "cloud";
+    }
+
     function unit(series) {
         return series === 2 ? "%" : series === 3 ? " km/h" : "°";
     }
@@ -96,21 +112,20 @@ Item {
 
         width: parent ? parent.width : 300
         height: large ? panel.scrubLargeHeight : panel.scrubCompactHeight
-        radius: 14
-        gradient: theme.cardGradient
-        border.width: 1
-        border.color: theme.softBorder
+        radius: 12
+        color: theme.softCard
 
         Row {
             x: 12
             y: 10
             height: 42
-            spacing: 10
-            NotchGlyph {
+            spacing: 8
+            UiIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                name: weather.hourly ? panel.glyphFor(weather.hourly.icon[weather.idx], weather.hourly.isDay[weather.idx]) : "cloud"
+                theme: weather.theme
+                name: weather.weatherIcon(weather.hourly ? panel.glyphFor(weather.hourly.icon[weather.idx], weather.hourly.isDay[weather.idx]) : "cloud")
                 color: theme.accent
-                size: 26
+                size: 20
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -192,20 +207,18 @@ Item {
         id: tiles
         readonly property var day0: weather.fc && weather.fc.daily.length > 0 ? weather.fc.daily[0] : null
         readonly property var items: !weather.hourly ? [] : [
-            { i: "sun", l: "Feels like", v: panel.degrees(weather.hourly.feels[weather.idx]) },
-            { i: "cloud", l: "Humidity", v: Math.round(weather.hourly.humidity[weather.idx]) + "%" },
-            { i: "activity", l: "Wind", v: Math.round(weather.hourly.wind[weather.idx]) + " km/h" },
-            { i: "rain", l: "Rain chance", v: Math.round(weather.hourly.rain[weather.idx]) + "%" },
-            { i: "sun", l: "UV index", v: weather.hourly.uv[weather.idx].toFixed(1) },
-            { i: "partly", l: "Sunrise · sunset", v: day0 ? weather.sunText(day0.sunrise) + " · " + weather.sunText(day0.sunset) : "—" }
+            { i: "device_thermostat", l: "Feels like", v: panel.degrees(weather.hourly.feels[weather.idx]) },
+            { i: "water_drop", l: "Humidity", v: Math.round(weather.hourly.humidity[weather.idx]) + "%" },
+            { i: "air", l: "Wind", v: Math.round(weather.hourly.wind[weather.idx]) + " km/h" },
+            { i: "rainy", l: "Rain chance", v: Math.round(weather.hourly.rain[weather.idx]) + "%" },
+            { i: "sunny", l: "UV index", v: weather.hourly.uv[weather.idx].toFixed(1) },
+            { i: "wb_twilight", l: "Sunrise · sunset", v: day0 ? weather.sunText(day0.sunrise) + " · " + weather.sunText(day0.sunset) : "—" }
         ]
 
         width: parent ? parent.width : 300
         height: panel.tilesHeight
-        radius: 14
-        gradient: theme.cardGradient
-        border.width: 1
-        border.color: theme.softBorder
+        radius: 12
+        color: theme.softCard
 
         Grid {
             x: 12
@@ -218,16 +231,16 @@ Item {
                     required property var modelData
                     width: (tiles.width - 24 - 6) / 2
                     height: 40
-                    radius: 10
+                    radius: 6
                     color: theme.softDeep
                     Rectangle {
                         x: 8
                         anchors.verticalCenter: parent.verticalCenter
                         width: 26
                         height: 26
-                        radius: 8
+                        radius: 6
                         color: theme.softIconWell
-                        NotchGlyph { anchors.centerIn: parent; name: parent.parent.modelData.i; size: 14; color: theme.fgMuted }
+                        UiIcon { anchors.centerIn: parent; theme: weather.theme; name: parent.parent.modelData.i; size: 16; color: theme.fgMuted }
                     }
                     Column {
                         x: 42
@@ -256,14 +269,12 @@ Item {
         visible: !weather.fc
         width: parent.width
         height: 130
-        radius: 14
-        gradient: theme.cardGradient
-        border.width: 1
-        border.color: theme.softBorder
+        radius: 12
+        color: theme.softCard
         Column {
             anchors.centerIn: parent
             spacing: 8
-            NotchGlyph { anchors.horizontalCenter: parent.horizontalCenter; name: "cloud"; size: 28; color: theme.fgMuted }
+            UiIcon { anchors.horizontalCenter: parent.horizontalCenter; theme: weather.theme; name: "cloud"; size: 20; color: theme.fgMuted }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: panel.places.length === 0 ? "Add a place to see the weather"
@@ -284,6 +295,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 theme: weather.theme
                 icon: panel.places.length === 0 ? "plus" : "refresh"
+                label: panel.places.length === 0 ? "Add a place" : "Retry"
                 tone: "accent"
                 emphasis: true
                 onClicked: panel.places.length === 0 ? panel.pushView("places") : panel.requestWeather(true)
@@ -310,6 +322,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 theme: weather.theme
                 icon: "globe"
+                label: "Places"
                 size: 26
                 tone: "accent"
                 onClicked: panel.pushView("places")
@@ -343,15 +356,13 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: 40
-                        radius: 14
-                        gradient: theme.cardGradient
-                        border.width: 1
-                        border.color: theme.softBorder
+                        radius: 12
+                        color: theme.softCard
                         Row {
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 10
-                            NotchGlyph { anchors.verticalCenter: parent.verticalCenter; name: "rain"; size: 16; color: theme.accent }
+                            spacing: 8
+                            UiIcon { anchors.verticalCenter: parent.verticalCenter; theme: weather.theme; name: "rainy"; size: 16; color: theme.accent }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: weather.rainInsight
@@ -371,23 +382,17 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: panel.dayListHeight
-                    radius: 14
-                    gradient: theme.cardGradient
-                    border.width: 1
-                    border.color: theme.softBorder
+                    radius: 12
+                    color: theme.softCard
 
                     Column {
                         x: 12
                         y: 12
                         width: parent.width - 24
-                        Text {
+                        UiSectionLabel {
                             height: 14
-                            text: "NEXT 7 DAYS"
-                            color: theme.accent
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontMicro
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1.0
+                            theme: weather.theme
+                            text: "Next 7 days"
                         }
                         Repeater {
                             model: weather.fc ? weather.fc.daily : []
@@ -412,10 +417,11 @@ Item {
                                     font.pixelSize: NotchMetrics.fontBody
                                     font.weight: dayRow.index === 0 ? Font.DemiBold : Font.Normal
                                 }
-                                NotchGlyph {
+                                UiIcon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    name: panel.glyphFor(dayRow.modelData.icon, true)
-                                    size: 15
+                                    theme: weather.theme
+                                    name: weather.weatherIcon(panel.glyphFor(dayRow.modelData.icon, true))
+                                    size: 16
                                     color: theme.accent
                                 }
                                 Text {
