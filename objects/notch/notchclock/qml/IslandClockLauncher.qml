@@ -3,7 +3,8 @@
 //
 // Two views of the same list, chosen with the icon switch next to the field
 // (remembered): Grid (two columns of `UiLauncherCard`) and List (one column of
-// the same card). The hovered or selected card is `softHover` and shows its
+// the same card). The hovered or selected card is `softHover`; the selected
+// one, which the keys act on, also has the 2px accent bar and shows its
 // action (Focus or Open) as an icon button; below the list, a strip with one
 // card per open window of that app, to focus one precisely. Shift+click opens a
 // new window.
@@ -301,6 +302,15 @@ Item {
         running: itemData.wins.length > 0
         onActivated: (Qt.application.keyboardModifiers & Qt.ShiftModifier) ? view.newInstance(itemData) : view.focusApp(itemData)
         onActionClicked: view.focusApp(itemData)
+
+        Rectangle {
+            visible: appCard.selected && view.windowPickIndex < 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: 2
+            height: Math.max(12, parent.height - 24)
+            radius: 1
+            color: view.theme.accent
+        }
 
         HoverHandler {
             onPointChanged: view.hoverSelect(appCard, point.position, appCard.itemData.app.id)
