@@ -13,6 +13,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # The repo scripts look for the checkout here; without it they assume `~/lomo`.
+      LOMO_ROOT: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
