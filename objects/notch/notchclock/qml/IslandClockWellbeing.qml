@@ -127,10 +127,9 @@ Item {
                                         width: 8
                                         height: 8
                                         radius: 4
-                                        // Done: accent; the one in progress: accent at half; to come: track.
-                                        color: index < filled ? theme.accent
-                                            : index === filled && wb.phase === "focus" ? theme.softAccent
-                                            : theme.softTrack
+                                        color: index < filled ? theme.accent : "transparent"
+                                        border.width: index < filled ? 0 : 1.5 // audit-ok: backlog
+                                        border.color: index === filled && wb.phase === "focus" ? theme.accent : theme.softTrack // audit-ok: backlog
                                     }
                                 }
                             }
