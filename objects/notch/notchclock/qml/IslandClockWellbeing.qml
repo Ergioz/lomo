@@ -129,7 +129,7 @@ Item {
                                         radius: 4
                                         // Done: accent; the one in progress: accent at half; to come: track.
                                         color: index < filled ? theme.accent
-                                            : index === filled && wb.phase === "focus" ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.5)
+                                            : index === filled && wb.phase === "focus" ? theme.softAccent
                                             : theme.softTrack
                                     }
                                 }
