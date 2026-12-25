@@ -14,6 +14,17 @@ Item {
     readonly property var cur: panel.forecast ? panel.forecast.current : null
     readonly property var day0: panel.forecast && panel.forecast.daily.length > 0 ? panel.forecast.daily[0] : null
 
+    // A real pointer move (over 2px, not the jitter of a panel sliding under it) hides the keyboard focus.
+    HoverHandler {
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (last.x >= 0 && Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) today.panel.todayKeyNav = false;
+            last = p;
+        }
+        onHoveredChanged: if (!hovered) last = Qt.point(-1, -1)
+    }
+
     // Footer wording: the selected day's summary when it is not today,
     // otherwise what is next.
     readonly property bool showsOtherDay: panel.selectedDay !== "" && panel.selectedDay !== panel.todayKey
@@ -61,7 +72,7 @@ Item {
             width: parent.width
             height: panel.heroHeight
             radius: 12
-            color: (panel.todayFocus === 0 || heroMouse.containsMouse) ? theme.softHover : theme.softAccent
+            color: ((panel.todayKeyNav && panel.todayFocus === 0) || heroMouse.containsMouse) ? theme.softHover : theme.softAccent
             scale: heroMouse.pressed ? 0.98 : 1.0
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             Rectangle {
@@ -71,7 +82,7 @@ Item {
                 color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
             }
             Rectangle {
-                visible: panel.todayFocus === 0
+                visible: panel.todayKeyNav && panel.todayFocus === 0
                 x: 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: 2
@@ -164,7 +175,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     theme: today.theme
                     name: "chevron_right"
-                    color: (heroMouse.containsMouse || panel.todayFocus === 0) ? theme.fg : theme.fgMuted
+                    color: (heroMouse.containsMouse || (panel.todayKeyNav && panel.todayFocus === 0)) ? theme.fg : theme.fgMuted
                     size: 16
                 }
             }
@@ -242,9 +253,9 @@ Item {
             width: parent.width
             height: panel.monthCardHeight
             radius: 12
-            color: panel.todayFocus === 1 ? theme.softHover : theme.cardFill
+            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.softHover : theme.cardFill
             Rectangle {
-                visible: panel.todayFocus === 1
+                visible: panel.todayKeyNav && panel.todayFocus === 1
                 x: 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: 2
@@ -262,7 +273,7 @@ Item {
                 month: panel.viewMonth
                 todayKey: panel.todayKey
                 selectedKey: panel.selectedDay
-                focusedKey: panel.todayFocus === 1 ? panel.activeDay : ""
+                focusedKey: panel.todayKeyNav && panel.todayFocus === 1 ? panel.activeDay : ""
                 marks: panel.dayMarks
                 holidays: panel.holidayMap
                 titleHint: "Week " + NotchDates.isoWeek(panel.activeDay)

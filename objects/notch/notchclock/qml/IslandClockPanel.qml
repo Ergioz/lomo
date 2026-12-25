@@ -62,8 +62,9 @@ Item {
     // (0 Agenda, 1 Day, 2 Tasks).
     property int weatherSeg: 0
     property int calendarSeg: 0
-    // Keyboard focus on Today: 0 hero, 1 month.
+    // Keyboard focus on Today: 0 hero, 1 month. It shows only after the first arrow key (`todayKeyNav`), pointer moves hide it.
     property int todayFocus: 1
+    property bool todayKeyNav: false
 
     // --- Launcher tab (daemon `searchResults` forwarded by shell.qml) ---
     property var results: []
@@ -471,6 +472,7 @@ Item {
         selectedDay = "";
         scrubIndex = 0;
         todayFocus = 1;
+        todayKeyNav = false;
         notice = "";
     }
 
@@ -780,6 +782,12 @@ Item {
         if (k === Qt.Key_T) { monthShift = 0; selectedDay = todayKey; return true; }
         if (k === Qt.Key_BracketLeft || k === Qt.Key_PageUp) { stepMonth(-1); return true; }
         if (k === Qt.Key_BracketRight || k === Qt.Key_PageDown) { stepMonth(1); return true; }
+        // The first arrow only shows where the focus is.
+        const arrow = k === Qt.Key_Up || k === Qt.Key_Down || k === Qt.Key_Left || k === Qt.Key_Right;
+        if (arrow && !todayKeyNav) {
+            todayKeyNav = true;
+            return true;
+        }
         if (k === Qt.Key_Up) {
             // From the first week of the month, step up into the hero.
             if (todayFocus === 1 && NotchDates.diffDays(activeDay, monthGrid.first) < 7) todayFocus = 0;
