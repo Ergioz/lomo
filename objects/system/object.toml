@@ -1,11 +1,11 @@
-# The `system` object: the NixOS foundation of both machines (`my.system.enable`) and the Host Profiles that enable everything else.
+# The `system` object: the NixOS foundation of every machine (`my.system.enable`) and the Host Profiles that enable everything else.
 #
 # `nix/core.nix` is the foundation module (bootloader, LTS kernel, locale, user, system fonts) and `nix/hosts/<host>/` the Host
 # Profiles the flake imports per machine (ADR-0003). Every other capability is an object with its own `nix/` part and a single
 # `my.<name>.enable`; the Host Profile turns them on.
 name = "system"
 layer = "system"
-summary = "The NixOS foundation (my.system.*) and the laptop and desktop Host Profiles that enable every other object."
+summary = "The NixOS foundation (my.system.*) and the Host Profiles that enable every other object."
 # Read from `shell` (the fonts `core.nix` installs system-wide); `shell` is a higher layer, so it cannot be a dependency.
 touches = ["home/assets/fonts/*"]
 

@@ -17,7 +17,7 @@ docs/          this guide, ADRs, reference documents
 
 ## Settings
 
-`local.nix` holds the username, git identity, time zone, language, keyboard and the objects a generated host enables (`dev.docker` means `my.dev.docker.enable`). A Host Profile is `objects/system/nix/hosts/<host>/`: a `default.nix` next to the machine's `hardware-configuration.nix`. The flake exposes one `nixosConfigurations.<host>` per folder.
+`local.nix` holds the username, git identity, time zone, language, keyboard and the objects a generated host enables (`dev.docker` means `my.dev.docker.enable`). A Host Profile is `objects/system/nix/hosts/<host>/`: a `default.nix` next to the machine's `hardware-configuration.nix`. The flake exposes one `nixosConfigurations.<host>` per folder; Host Profiles can also live in a private flake (below).
 
 ## Keeping your settings in your own flake
 

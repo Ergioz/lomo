@@ -45,7 +45,7 @@ echo "factory: branch $branch, worktree $wt, log $log, budget \$$budget"
 if [ "$dry" = 1 ]; then echo "factory: dry run, nothing created"; exit 0; fi
 
 [ ! -e "$wt" ] || { echo "factory: $wt exists; remove it (git worktree remove) or pick another ticket" >&2; exit 1; }
-base="$(git rev-parse --abbrev-ref HEAD)"
+start="$(git rev-parse HEAD)"
 git worktree add -b "$branch" "$wt" HEAD >/dev/null
 
 # The ticket must exist on the branch. When it is already tracked in HEAD the worktree has it; otherwise copy only the
@@ -66,18 +66,26 @@ fi
 allowed='Edit,Write,Read,Grep,Glob,Skill,Bash(lomo:*),Bash(lomo-*),Bash(lomo-* *),Bash(./core/sh/*),Bash(./core/sh/* *),Bash(core/sh/*),Bash(core/sh/* *),Bash(shellcheck:*),Bash(env -u LD_LIBRARY_PATH nix shell:*),Bash(nix build:*),Bash(nix flake check:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(ls:*),Bash(cat:*),Bash(grep:*),Bash(find:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(sort:*),Bash(wc:*),Bash(head:*),Bash(tail:*),Bash(sed -n:*)'
 denied='Bash(git push:*),Bash(git checkout:*),Bash(git switch:*),Bash(git reset:*),Bash(git branch:*),Bash(git worktree:*),Bash(git merge:*),Bash(git rebase:*),Bash(rm -rf:*),Bash(sudo:*),Bash(nixos-rebuild:*),Bash(lomo session switch:*)'
 
-prompt="/implement $wt/$ticket"
+# The second paragraph is what the first real run lost turns on (refused commands, a "before" capture taken too late).
+prompt="/implement $wt/$ticket
+
+Headless run: run one plain command per call (no cd, variables or && chains), keep temporary files inside this worktree, read an old version with git show, and take any \"before\" capture before the first edit."
 echo "factory: running; follow with: tail -f $log"
 set +e
 (
   cd "$wt"
-  LOMO_ROOT="$wt" LOMO_FACTORY=1 claude -p "$prompt" \
+  LOMO_ROOT="$wt" LOMO_FACTORY=1 LOMO_GATE_BASE="$start" claude -p "$prompt" --output-format json \
     --permission-mode "${LOMO_FACTORY_PERMISSION:-acceptEdits}" \
     --allowedTools "$allowed" --disallowedTools "$denied" \
-    --max-budget-usd "$budget" >"$log" 2>&1
+    --max-budget-usd "$budget" >"$log.json" 2>"$log"
 )
 rc=$?
 set -e
+# The run record: what the agent reported, what it cost. Anything that is not JSON goes to the log as it is.
+if ! yq -p json -oy '(.result // .subtype) + "\n\nfactory: cost $" + (.total_cost_usd | tostring) + ", " + (.num_turns | tostring) + " turns"' \
+  "$log.json" >>"$log" 2>/dev/null; then
+  cat "$log.json" >>"$log"
+fi
 # Excluded notes are not on the branch: the run's captures come back to the main checkout, edited notes are only reported
 # (two runs may edit the same checklist).
 if git check-ignore -q ".scratch"; then
@@ -88,5 +96,5 @@ if git check-ignore -q ".scratch"; then
   fi
   echo "factory: notes the run may have edited: diff -ru .scratch/$slug $wt/.scratch/$slug"
 fi
-echo "factory: claude exited $rc; review with: git -C $wt log --oneline $base..HEAD && git -C $wt diff $base"
+echo "factory: claude exited $rc; review with: git -C $wt log --oneline $start..HEAD && git -C $wt diff $start"
 exit "$rc"

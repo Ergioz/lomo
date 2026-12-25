@@ -10,7 +10,7 @@ Which file owns X, where something lives, what a file is for: run `lomo-map [are
 
 ## Architecture
 
-Opt-in Feature Modules (ADR-0003): every capability is an object with a single switch `my.<name>.enable`, declared by its NixOS half (`objects/<name>/nix/system.nix`; an object with only a user half still has one) and followed by its Home Manager half (`nix/module.nix`, default `osConfig.my.<name>.enable`), so the Host Profile sets it once. The foundation is `my.system.enable` (`objects/system/nix/core.nix`); the dispatcher's is `my.core.enable` (`core/nix/`). A Host Profile (`objects/system/nix/hosts/<host>/default.nix`) enables only the Feature Modules that machine needs. `my.session.liveReload` (default `true`) Live-Links `objects/` (the Quickshell root), `objects/theme/data/palettes/`, and Niri configs into `~/lomo` for zero-rebuild hot reload.
+Opt-in Feature Modules (ADR-0003): every capability is an object with a single switch `my.<name>.enable`, declared by its NixOS half (`objects/<name>/nix/system.nix`; an object with only a user half still has one) and followed by its Home Manager half (`nix/module.nix`, default `osConfig.my.<name>.enable`), so the Host Profile sets it once. The foundation is `my.system.enable` (`objects/system/nix/core.nix`); the dispatcher's is `my.core.enable` (`core/nix/`). A Host Profile (`hosts/<host>/default.nix` in `~/lomo-private`, or `objects/system/nix/hosts/<host>/default.nix` in the checkout) enables only the Feature Modules that machine needs. `my.session.liveReload` (default `true`) Live-Links `objects/` (the Quickshell root), `objects/theme/data/palettes/`, and Niri configs into `~/lomo` for zero-rebuild hot reload.
 
 ## Making a change
 

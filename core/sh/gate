@@ -6,7 +6,8 @@
 # Run it in the background and read the log (its path is the first line); do
 # not pipe it through tail, the output only appears when the pipe closes.
 #
-# Scope = files changed against HEAD (tracked diff plus untracked files), mapped to steps by the `[gate]`
+# Scope = files changed against HEAD, or against LOMO_GATE_BASE in a factory run, which commits as it goes (tracked diff plus
+# untracked files), mapped to steps by the `[gate]`
 # tables of the object manifests (docs/agents/objects.md):
 #   rust  -> cargo clippy + cargo test, and the nix package build (`nix build .#lomo-ctl`)
 #   (always) the repo map: `lomo-map --check`, and the public export's personal-data scan
@@ -46,7 +47,7 @@ for arg in "$@"; do
 done
 
 # --- Scope ---------------------------------------------------------------
-changed="$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u )"
+changed="$( { git diff --name-only "${LOMO_GATE_BASE:-HEAD}"; git ls-files --others --exclude-standard; } | sort -u )"
 # Test hook: LOMO_GATE_FILES="a b c" replaces the git-derived list.
 [ -z "${LOMO_GATE_FILES:-}" ] || changed="$(printf '%s\n' $LOMO_GATE_FILES)"
 

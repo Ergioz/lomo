@@ -19,17 +19,18 @@ with_tool() {
 # Hash of what a green check covered: the object's files, its dependencies' files, and for an
 # object with Nix code the host profiles and the flake that enable it.
 check_hash() {
-  local n="$1" dep f hosts h
+  local n="$1" dep f hosts h nix
   hosts="$(hosts_dir)"
+  nix="$(field "$n" '.nix.home // .nix.system // ""')"
   {
     owned_files "$n"
     for dep in $(list "$n" '.depends'); do owned_files "$dep"; done
-    if [ -n "$(field "$n" '.nix.home // .nix.system // ""')" ]; then
+    if [ -n "$nix" ]; then
       for f in "${FILES[@]}"; do case "$f" in "$hosts"/*/default.nix|flake.nix|flake.lock) printf '%s\n' "$f" ;; esac; done
-    fi
-    # Private hosts are outside the checkout, so their files are hashed by their own paths.
-    if [ -n "$(field "$n" '.nix.home // .nix.system // ""')" ]; then
-      for h in "$private"/hosts/*/default.nix "$private"/local.nix "$private"/flake.nix; do [ -f "$h" ] && printf '%s\n' "$h"; done
+      # Private hosts are outside the checkout, so their files are hashed by their own paths.
+      for h in "$private"/hosts/*/default.nix "$private"/local.nix "$private"/flake.nix; do
+        if [ -f "$h" ]; then printf '%s\n' "$h"; fi
+      done
     fi
   } | sort -u | (cd "$ROOT" && xargs -r sha256sum) | sha256sum | cut -d' ' -f1
 }
@@ -105,7 +106,7 @@ cmd_check() {
     done
   fi
   if [ -n "$(field "$n" '.nix.home // .nix.system // ""')" ]; then
-    touched="$({ git -C "$ROOT" diff --name-only HEAD; git -C "$ROOT" ls-files --others --exclude-standard; } 2>/dev/null | grep -E "^$d/.*\.nix$" || true)"
+    touched="$({ git -C "$ROOT" diff --name-only "${LOMO_GATE_BASE:-HEAD}"; git -C "$ROOT" ls-files --others --exclude-standard; } 2>/dev/null | grep -E "^$d/.*\.nix$" || true)"
     if [ -n "$touched" ] || [ "$force" = 1 ]; then
       for host in $(host_names); do add "eval $host" host "$host"; done
     fi

@@ -16,13 +16,23 @@ NOT_CHROME = {"lomo-chrome.cfg", "chrome-checks.json"}
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lomo-fox"
 HOME = STATE / "home"  # the sandbox HOME: `lomo-ctl theme apply` renders the token file into its profile
 PROFILE = HOME / ".librewolf/default"
-# A host kept in the checkout is built from it; otherwise from the private flake (same rule as core/sh/lib/flake.sh).
+# This machine's host and its flake, by the rules of objects/session/sh/lib and core/sh/lib/flake.sh (keep in step): LOMO_HOST or
+# the hostname when it is a Host Profile, else laptop; built from the checkout if kept there, else from the private flake.
 PRIVATE = Path(os.environ.get("LOMO_PRIVATE", Path.home() / "lomo-private"))
-if not (REPO / "objects/system/nix/hosts" / socket.gethostname()).is_dir() and (PRIVATE / "flake.nix").is_file():
+
+
+def host_profile(root, name):
+    return (root / name / "default.nix").is_file()
+
+
+HOST = os.environ.get("LOMO_HOST") or socket.gethostname()
+if not (host_profile(REPO / "objects/system/nix/hosts", HOST) or host_profile(PRIVATE / "hosts", HOST)):
+    HOST = "laptop"
+if not host_profile(REPO / "objects/system/nix/hosts", HOST) and host_profile(PRIVATE / "hosts", HOST):
     HOST_FLAKE, HOST_OPTS = PRIVATE, ("--override-input", "lomo", f"git+file://{REPO}")
 else:
     HOST_FLAKE, HOST_OPTS = REPO, ()
-HOST_ATTR = f"nixosConfigurations.{socket.gethostname()}.config.home-manager.users.{getpass.getuser()}.programs.librewolf"
+HOST_ATTR = f"nixosConfigurations.{HOST}.config.home-manager.users.{getpass.getuser()}.programs.librewolf"
 
 
 class Marionette:

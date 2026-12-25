@@ -127,7 +127,7 @@
       };
 
       # Automated checks for `nix flake check`:
-      #   - full evaluation of both Host Profiles (nothing is built)
+      #   - full evaluation of the Host Profiles kept in the checkout (nothing is built)
       #   - repo lint: module placement, duplicated lines, prototype files
       #   - qml-lint: `core/sh/qml-lint` (qmlformat parse + token, radius, card and
       #     gallery/doc coverage checks) on the QML under objects/ + notch
