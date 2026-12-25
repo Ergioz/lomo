@@ -1,12 +1,13 @@
 // Rules segment of the Focus sub-view: what the app does for you, each row
-// saying what happens (title) and when (second line). Changes are saved by the
-// daemon and applied by `IslandWellbeing.qml`:
+// saying what happens (title) and when (the detail, shown on hover). Changes
+// are saved by the daemon and applied by `IslandWellbeing.qml`:
 //   - while a focus runs: mute notifications, pause when idle, look-away;
 //   - when a timer ends: Auto or Manual for the break and the next focus, and
 //     the break lengths;
 //   - on a schedule: start a focus at a time, on chosen days, with a name.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Column {
     id: rules
@@ -15,7 +16,7 @@ Column {
     readonly property var theme: panel.theme
     readonly property var wb: panel.wellbeing
 
-    spacing: 8
+    spacing: 6
 
     function stepRule(key, delta, lo, hi) {
         wb.setRule(key, Math.max(lo, Math.min(hi, wb.rules[key] + delta)));
@@ -32,7 +33,8 @@ Column {
     }
 
     // A rule: a switch, and an optional value pill that cycles through choices.
-    component Rule: NotchListRow {
+    // The detail shows while the pointer is over the row.
+    component Rule: UiListRow {
         id: rule
         property bool checked: false
         property string value: ""
@@ -40,9 +42,9 @@ Column {
         signal valueClicked()
 
         theme: rules.theme
-        height: 42
         active: checked
-        clickable: true
+        onPointerMoved: current = true
+        onPointerLeft: current = false
         onClicked: toggled()
 
         NotchPill {
@@ -53,7 +55,7 @@ Column {
             label: rule.value
             onClicked: rule.valueClicked()
         }
-        NotchToggleSwitch {
+        UiSwitch {
             theme: rules.theme
             checked: rule.checked
         }
@@ -73,14 +75,14 @@ Column {
             Text { text: mode.title; color: rules.theme.fg; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontBody; font.weight: Font.Medium }
             Text { text: mode.detail; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontMicro }
         }
-        NotchSegmentedControl {
+        UiSegmented {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: 136
             theme: rules.theme
-            tabs: ["Auto", "Manual"]
+            items: ["Auto", "Manual"]
             currentIndex: mode.current
-            onTabSelected: i => mode.chosen(i)
+            onItemSelected: i => mode.chosen(i)
         }
     }
 
@@ -93,20 +95,23 @@ Column {
         signal more()
         spacing: 6
         Text { anchors.verticalCenter: parent.verticalCenter; width: 74; text: stepper.label; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontCaption }
-        NotchIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_left"; size: 24; onClicked: stepper.less() }
+        UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_left"; label: "Less"; onClicked: stepper.less() } // audit-ok: tooltip comes from label (the "width: parent.width - 24" of the cards is no icon control)
         Text { anchors.verticalCenter: parent.verticalCenter; width: 56; horizontalAlignment: Text.AlignHCenter; text: stepper.value; color: rules.theme.fg; font.family: rules.theme.uiFontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
-        NotchIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_right"; size: 24; onClicked: stepper.more() }
+        UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_right"; label: "More"; onClicked: stepper.more() }
     }
 
-    NotchCard {
-        theme: rules.theme
-        height: whileColumn.implicitHeight + 20
+    Rectangle {
+        width: parent.width
+        radius: 12
+        color: rules.theme.softCard
+        height: whileColumn.implicitHeight + 24
         Column {
             id: whileColumn
             x: 12
-            y: 10
+            y: 12
             width: parent.width - 24
-            NotchSectionLabel { theme: rules.theme; text: "WHILE A FOCUS RUNS"; bottomPadding: 2 }
+            spacing: 3
+            UiSectionLabel { theme: rules.theme; text: "While a focus runs"; bottomPadding: 4 }
             Rule {
                 icon: "suspend"
                 title: "Mute notifications"
@@ -136,16 +141,18 @@ Column {
         }
     }
 
-    NotchCard {
-        theme: rules.theme
-        height: endColumn.implicitHeight + 20
+    Rectangle {
+        width: parent.width
+        radius: 12
+        color: rules.theme.softCard
+        height: endColumn.implicitHeight + 24
         Column {
             id: endColumn
             x: 12
-            y: 10
+            y: 12
             width: parent.width - 24
-            spacing: 2
-            NotchSectionLabel { theme: rules.theme; text: "WHEN A TIMER ENDS"; bottomPadding: 2 }
+            spacing: 3
+            UiSectionLabel { theme: rules.theme; text: "When a timer ends"; bottomPadding: 4 }
             ModeRow {
                 title: "Start the break"
                 detail: "Auto starts it, Manual waits for you"
@@ -165,16 +172,18 @@ Column {
         }
     }
 
-    NotchCard {
-        theme: rules.theme
-        height: schedColumn.implicitHeight + 20
+    Rectangle {
+        width: parent.width
+        radius: 12
+        color: rules.theme.softCard
+        height: schedColumn.implicitHeight + 24
         Column {
             id: schedColumn
             x: 12
-            y: 10
+            y: 12
             width: parent.width - 24
             spacing: 8
-            NotchSectionLabel { theme: rules.theme; text: "ON A SCHEDULE" }
+            UiSectionLabel { theme: rules.theme; text: "On a schedule" }
             Rule {
                 icon: "play"
                 title: "Start a focus by itself"
@@ -215,7 +224,7 @@ Column {
                 spacing: 6
                 width: parent.width
                 Text { anchors.verticalCenter: parent.verticalCenter; width: 74; text: "Session"; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontCaption }
-                NotchTextField {
+                UiTextField {
                     id: schedName
                     width: parent.width - 80
                     theme: rules.theme
@@ -233,10 +242,9 @@ Column {
                     onTriggered: wb.setSchedule("name", schedName.text)
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: rules.theme.softBorder }
             Row {
                 spacing: 6
-                NotchGlyph { anchors.verticalCenter: parent.verticalCenter; name: "calendar"; size: 12; color: rules.theme.accent }
+                UiIcon { anchors.verticalCenter: parent.verticalCenter; theme: rules.theme; name: "calendar_today"; size: 16; color: rules.theme.accent }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: wb.nextRunText !== ""
