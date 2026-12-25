@@ -4,6 +4,7 @@
 // forecast (glyph, temperature, place chip, the place's clock) and unavailable.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: today
@@ -35,6 +36,21 @@ Item {
         return next ? panel.relativeIn(next.inMinutes) : "";
     }
 
+    // Material Symbols name for the panel's weather glyph key.
+    function weatherIcon(key) {
+        const m = {
+            "sun": "sunny",
+            "moon": "bedtime",
+            "partly": "partly_cloudy_day",
+            "cloud": "cloud",
+            "fog": "foggy",
+            "rain": "rainy",
+            "snow": "weather_snowy",
+            "thunder": "thunderstorm"
+        };
+        return m[key] || "cloud";
+    }
+
     Column {
         anchors.fill: parent
         spacing: 8
@@ -45,8 +61,24 @@ Item {
             width: parent.width
             height: panel.heroHeight
             radius: 12
-            color: panel.todayFocus === 0 ? theme.softHover : theme.softAccent
-            Rectangle { visible: panel.todayFocus === 0; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 20; radius: 1; color: theme.accent }
+            color: (panel.todayFocus === 0 || heroMouse.containsMouse) ? theme.softHover : theme.softAccent
+            scale: heroMouse.pressed ? 0.98 : 1.0
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Rectangle {
+                visible: panel.todayFocus === 0
+                x: 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: 2
+                height: Math.max(12, parent.height - 24)
+                radius: 1
+                color: theme.accent
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: 12
+                visible: heroMouse.pressed
+                color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+            }
 
             MouseArea {
                 id: heroMouse
@@ -68,12 +100,13 @@ Item {
                 Row {
                     x: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 14
-                    NotchGlyph {
+                    spacing: 12
+                    UiIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        name: today.cur ? panel.glyphFor(today.cur.icon, today.cur.isDay) : "cloud"
+                        theme: today.theme
+                        name: today.weatherIcon(today.cur ? panel.glyphFor(today.cur.icon, today.cur.isDay) : "cloud")
                         color: theme.accent
-                        size: 36
+                        size: 20
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
@@ -125,14 +158,14 @@ Item {
                     }
                 }
 
-                NotchGlyph {
+                UiIcon {
                     anchors.right: parent.right
-                    anchors.rightMargin: 10
+                    anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
+                    theme: today.theme
                     name: "chevron_right"
                     color: (heroMouse.containsMouse || panel.todayFocus === 0) ? theme.fg : theme.fgMuted
-                    opacity: (heroMouse.containsMouse || panel.todayFocus === 0) ? 1.0 : 0.55
-                    size: 14
+                    size: 16
                 }
             }
 
@@ -141,7 +174,7 @@ Item {
                 anchors.centerIn: parent
                 visible: panel.placesLoaded && panel.places.length === 0
                 spacing: 12
-                NotchGlyph { anchors.verticalCenter: parent.verticalCenter; name: "globe"; color: theme.accent; size: 28 }
+                UiIcon { anchors.verticalCenter: parent.verticalCenter; theme: today.theme; name: "public"; color: theme.accent; size: 20 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
@@ -162,6 +195,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     theme: today.theme
                     icon: "plus"
+                    label: "Add a place"
                     tone: "accent"
                     emphasis: true
                     onClicked: panel.pushView("places")
@@ -173,7 +207,7 @@ Item {
                 anchors.centerIn: parent
                 visible: panel.places.length > 0 && today.cur === null
                 spacing: 12
-                NotchGlyph { anchors.verticalCenter: parent.verticalCenter; name: "cloud"; color: theme.fgMuted; size: 28 }
+                UiIcon { anchors.verticalCenter: parent.verticalCenter; theme: today.theme; name: "cloud"; color: theme.fgMuted; size: 20 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Text {
@@ -196,6 +230,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     theme: today.theme
                     icon: "refresh"
+                    label: "Retry"
                     onClicked: panel.requestWeather(true)
                 }
             }
@@ -208,7 +243,15 @@ Item {
             height: panel.monthCardHeight
             radius: 12
             color: panel.todayFocus === 1 ? theme.softHover : theme.cardFill
-            Rectangle { visible: panel.todayFocus === 1; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 20; radius: 1; color: theme.accent }
+            Rectangle {
+                visible: panel.todayFocus === 1
+                x: 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: 2
+                height: Math.max(12, parent.height - 24)
+                radius: 1
+                color: theme.accent
+            }
 
             NotchMonthGrid {
                 x: 12
@@ -240,7 +283,7 @@ Item {
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: theme.softBorder
+                    color: theme.softTrack
                 }
 
                 MouseArea {
@@ -256,6 +299,7 @@ Item {
                     anchors.verticalCenterOffset: 1
                     theme: today.theme
                     icon: "chevron_right"
+                    label: "Open calendar"
                     tone: "accent"
                     size: 30
                     onClicked: panel.pushView("calendar")
@@ -296,6 +340,7 @@ Item {
                     anchors.verticalCenterOffset: 1
                     theme: today.theme
                     icon: "plus"
+                    label: "Add event"
                     size: 26
                     onClicked: {
                         if (panel.selectedDay === "") panel.selectedDay = panel.todayKey;
