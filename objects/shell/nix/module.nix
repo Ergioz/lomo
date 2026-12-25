@@ -12,16 +12,21 @@
 let
   cfg = config.my.shell;
 
+  # A file of `home/assets/<kind>/`, or the one of the same name in `local.<kind>` when `local.nix` names a folder of its own.
+  asset = kind: name:
+    let own = (local.${kind} or (../../../home/assets + "/${kind}")) + "/${name}"; in
+    if builtins.pathExists own then own else ../../../home/assets + "/${kind}/${name}";
+
   # Seeded configs that apps rewrite themselves (copied once if absent, left writable).
   # A seed whose file is not in the checkout is skipped: the public export leaves out the author's own tool configs.
   seeds = lib.filterAttrs (_: builtins.pathExists) {
-    ".claude/CLAUDE.md" = ../../../home/assets/seeds/claude/CLAUDE.md;
-    ".claude/settings.json" = ../../../home/assets/seeds/claude/settings.json;
-    ".vibe/config.toml" = ../../../home/assets/seeds/vibe/config.toml;
-    ".vibe/AGENTS.md" = ../../../home/assets/seeds/vibe/AGENTS.md;
-    ".vibe/hooks.toml" = ../../../home/assets/seeds/vibe/hooks.toml;
-    ".vibe/hooks/guard-rm-rf.py" = ../../../home/assets/seeds/vibe/hooks/guard-rm-rf.py;
-    ".config/qt6ct/qt6ct.conf" = ../../../home/assets/seeds/qt6ct/qt6ct.conf;
+    ".claude/CLAUDE.md" = asset "seeds" "claude/CLAUDE.md";
+    ".claude/settings.json" = asset "seeds" "claude/settings.json";
+    ".vibe/config.toml" = asset "seeds" "vibe/config.toml";
+    ".vibe/AGENTS.md" = asset "seeds" "vibe/AGENTS.md";
+    ".vibe/hooks.toml" = asset "seeds" "vibe/hooks.toml";
+    ".vibe/hooks/guard-rm-rf.py" = asset "seeds" "vibe/hooks/guard-rm-rf.py";
+    ".config/qt6ct/qt6ct.conf" = asset "seeds" "qt6ct/qt6ct.conf";
   };
 
   # `@HOME@` in a seed becomes the home directory of whoever runs the activation.
@@ -32,8 +37,9 @@ let
     fi
   '') seeds);
 
-  # Every image of `home/assets/wallpapers/` (and of its `Icons/` folder, when there is one) lands in `~/Pictures`.
-  wallpaperDir = ../../../home/assets/wallpapers;
+  # Every image of `home/assets/wallpapers/`, or of `local.wallpapers` (and of its `Icons/` folder, when there is one),
+  # lands in `~/Pictures`. The palettes name them there.
+  wallpaperDir = local.wallpapers or ../../../home/assets/wallpapers;
   imagesIn = dir: lib.optionalAttrs (builtins.pathExists dir)
     (lib.filterAttrs (_: kind: kind == "regular") (builtins.readDir dir));
   pictureLinks = destDir: dir: lib.mapAttrs'

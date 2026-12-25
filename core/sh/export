@@ -6,7 +6,7 @@
 # result that still mentions a forbidden string, and leaves a git repository in <dir> (one commit with --commit). The private
 # repository is never changed. With --verify the copy must also evaluate a host made from the template.
 #
-#   --out <dir>        where the copy goes (must be empty or missing)
+#   --out <dir>        where the copy goes: empty or missing, or a clean clone of the public repository (one commit on top)
 #   --repo-url <url>   the public clone URL `install.sh` should use
 #   --commit           make the single commit (author "lomo"), ready to push to the public remote
 #   --verify           evaluate a throwaway host made from the template (takes a minute)
@@ -69,12 +69,6 @@ step_rewrite() {
   grep -q "^REPO_URL=\${LOMO_REPO:-$url}" "$out/install.sh" || { echo "could not set REPO_URL in install.sh" >&2; return 1; }
   # The README shows a placeholder for the clone URL.
   sed -i "s|https://github.com/OWNER/lomo.git|$esc|g" "$out/README.md"
-  # A palette names its wallpaper under the checkout of whoever installs: `~/lomo/...` (lomo-ctl expands the `~`).
-  local p name
-  for p in "$out"/objects/theme/data/palettes/*.json; do
-    name=$(basename "$p" .json)
-    sed -i "s|\"wallpaper\": *\"[^\"]*\"|\"wallpaper\": \"~/lomo/home/assets/wallpapers/$name.jpg\"|" "$p"
-  done
 }
 
 step_wallpapers() {
@@ -87,7 +81,7 @@ step_wallpapers() {
     bg=$(yq -p json -oy ".$pol.surface" "$p")
     fg=$(yq -p json -oy ".$pol.accent" "$p")
     env -u LD_LIBRARY_PATH nix shell nixpkgs#imagemagick -c magick -size 3840x2160 \
-      -define gradient:angle=135 "gradient:$bg-$fg" -quality 88 "$dir/$name.jpg"
+      -define gradient:angle=135 "gradient:$bg-$fg" -quality 88 -strip -define png:exclude-chunks=date "$dir/$name.jpg"
   done
   ls "$dir" | wc -l | sed 's/$/ wallpapers generated/'
 }
@@ -114,11 +108,13 @@ step_scan() {
 
 step_git() {
   cd "$out"
-  git init -q -b main
+  local msg="lomo: public release"
+  if [ -d .git ]; then msg="lomo: update"; else git init -q -b main; fi
   git add -A
   if [ "$commit" = 1 ]; then
-    git -c user.name=lomo -c user.email=lomo@users.noreply.invalid commit -q -m "lomo: public release"
-    echo "committed on main"
+    if git rev-parse -q --verify HEAD >/dev/null && git diff --cached --quiet; then echo "nothing changed"; return; fi
+    git -c user.name=lomo -c user.email=lomo@users.noreply.invalid commit -q -m "$msg"
+    echo "committed"
   else
     echo "staged, not committed"
   fi
@@ -166,7 +162,13 @@ fi
 [ -n "$out" ] && [ -n "$url" ] || { echo "usage: lomo core export --out <dir> --repo-url <url> [--commit] [--verify]" >&2; exit 2; }
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-[ -z "$(ls -A "$out")" ] || { echo "lomo core export: $out is not empty" >&2; exit 2; }
+# An existing clone of the public repository gets one more commit on top (no force push); anything else must be empty.
+if [ -d "$out/.git" ]; then
+  [ -z "$(git -C "$out" status --porcelain)" ] || { echo "lomo core export: $out has uncommitted changes" >&2; exit 2; }
+  find "$out" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+else
+  [ -z "$(ls -A "$out")" ] || { echo "lomo core export: $out is not empty" >&2; exit 2; }
+fi
 export EXPORT_OUT="$out" EXPORT_URL="$url" EXPORT_COMMIT="$commit" EXPORT_VERIFY="$verify"
 
 verb_begin

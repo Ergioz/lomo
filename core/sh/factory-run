@@ -24,7 +24,8 @@ done
 
 root="${LOMO_ROOT:-$HOME/lomo}"
 cd "$root"
-ticket="$(realpath --relative-to="$root" "$ticket")"
+# `-s`: `.scratch` may be a link to private notes, and the path must stay the one inside the checkout.
+ticket="$(realpath -s --relative-to="$root" "$ticket")"
 case "$ticket" in
   .scratch/*/issues/[0-9][0-9]-*.md) ;;
   *) echo "factory: not a ticket path (.scratch/<slug>/issues/NN-name.md): $ticket" >&2; exit 2 ;;
@@ -53,8 +54,11 @@ if ! git ls-files --error-unmatch "$ticket" >/dev/null 2>&1; then
   mkdir -p "$wt/.scratch/$slug"
   [ ! -f ".scratch/$slug/spec.md" ] || cp ".scratch/$slug/spec.md" "$wt/.scratch/$slug/"
   cp -r ".scratch/$slug/issues" "$wt/.scratch/$slug/"
-  git -C "$wt" add ".scratch/$slug"
-  git -C "$wt" commit -q --no-verify -m "factory: spec and tickets for $slug"
+  # Excluded notes (private tickets next to a public checkout) are copied for the agent and never committed.
+  if ! git check-ignore -q ".scratch"; then
+    git -C "$wt" add ".scratch/$slug"
+    git -C "$wt" commit -q --no-verify -m "factory: spec and tickets for $slug"
+  fi
 fi
 
 # What the headless agent may run. No push, no force, no branch switching, no deletes, no change to the live system.
