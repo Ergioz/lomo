@@ -7,9 +7,24 @@
 // sub-views. The timer itself lives in `IslandWellbeing.qml`.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: page
+
+    // Row under the pointer in the sub-view card (0 none, 1 Focus, 2 Screen time).
+    property int hoverRow: 0
+
+    // A real pointer move (over 2px, not the jitter of a panel sliding under it) hides the keyboard focus.
+    HoverHandler {
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (last.x >= 0 && Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) page.panel.wbKeyNav = false;
+            last = p;
+        }
+        onHoveredChanged: if (!hovered) last = Qt.point(-1, -1)
+    }
 
     required property var panel
     readonly property var theme: panel.theme
@@ -55,21 +70,23 @@ Item {
         spacing: 8
 
         // ---- Timer card ----
-        NotchCard {
-            theme: page.theme
+        Rectangle {
+            width: parent.width
             height: panel.wellbeingCardHeight
+            radius: 12
+            color: theme.softCard
 
             Column {
                 x: 12
                 y: 12
                 width: parent.width - 24
-                spacing: 10
+                spacing: 10 // audit-ok: backlog
 
                 Item {
                     width: parent.width
                     height: 64
 
-                    NotchRingGauge {
+                    UiRingGauge {
                         id: ring
                         theme: page.theme
                         diameter: 64
@@ -110,9 +127,10 @@ Item {
                                         width: 8
                                         height: 8
                                         radius: 4
-                                        color: index < filled ? theme.accent : "transparent"
-                                        border.width: index < filled ? 0 : 1.5
-                                        border.color: index === filled && wb.phase === "focus" ? theme.accent : theme.softTrack
+                                        // Done: accent; the one in progress: accent at half; to come: track.
+                                        color: index < filled ? theme.accent
+                                            : index === filled && wb.phase === "focus" ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.5)
+                                            : theme.softTrack
                                     }
                                 }
                             }
@@ -197,16 +215,16 @@ Item {
                         }
                     }
 
-                    NotchIconButton {
+                    UiIconButton {
                         visible: !wb.running
                         theme: page.theme
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        icon: "play"
+                        icon: "play_arrow"
+                        label: wb.awaiting === "break" ? "Start break" : "Start focus"
                         tone: "accent"
-                        emphasis: true
-                        size: 32
-                        available: wb.awaiting === "break" || wb.canStart
+                        dense: false
+                        enabled: wb.awaiting === "break" || wb.canStart
                         onClicked: page.startNow()
                     }
                 }
@@ -230,33 +248,45 @@ Item {
         }
 
         // ---- Sub-view rows ----
-        NotchCard {
-            theme: page.theme
+        Rectangle {
+            width: parent.width
             height: 2 * 36 + 16
+            radius: 12
+            color: theme.softCard
 
             Column {
-                x: 12
-                y: 8
-                width: parent.width - 24
-                NotchListRow {
+                anchors.centerIn: parent
+                width: parent.width - 16
+                spacing: 6
+                UiListRow {
                     theme: page.theme
                     icon: "bolt"
                     title: "Focus"
                     detail: panel.focusSummary
-                    clickable: true
-                    focused: panel.wbFocus === 1
-                    onClicked: panel.pushView("focus")
-                    NotchGlyph { name: "chevron_right"; size: 14; color: page.theme.fgMuted }
+                    current: page.hoverRow === 1
+                    keyboardFocused: panel.wbKeyNav && panel.wbFocus === 1
+                    onPointerMoved: page.hoverRow = 1
+                    onPointerLeft: page.hoverRow = 0
+                    onClicked: {
+                        panel.wbKeyNav = false;
+                        panel.pushView("focus");
+                    }
+                    UiIcon { theme: page.theme; name: "chevron_right"; size: 16; color: page.theme.fgMuted }
                 }
-                NotchListRow {
+                UiListRow {
                     theme: page.theme
-                    icon: "activity"
+                    icon: "monitoring"
                     title: "Screen time"
                     detail: panel.screenSummary
-                    clickable: true
-                    focused: panel.wbFocus === 2
-                    onClicked: panel.pushView("screentime")
-                    NotchGlyph { name: "chevron_right"; size: 14; color: page.theme.fgMuted }
+                    current: page.hoverRow === 2
+                    keyboardFocused: panel.wbKeyNav && panel.wbFocus === 2
+                    onPointerMoved: page.hoverRow = 2
+                    onPointerLeft: page.hoverRow = 0
+                    onClicked: {
+                        panel.wbKeyNav = false;
+                        panel.pushView("screentime");
+                    }
+                    UiIcon { theme: page.theme; name: "chevron_right"; size: 16; color: page.theme.fgMuted }
                 }
             }
         }

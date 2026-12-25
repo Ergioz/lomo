@@ -292,6 +292,8 @@ Item {
     property bool calendarKeyNav: false
     // Saved places show the row focus only after the first Up/Down; pointer moves, clicks and a new view hide it. Search results always show theirs.
     property bool placesKeyNav: false
+    // Wellbeing's Focus and Screen time rows show the keyboard focus only after the first Up/Down; pointer moves, clicks, a tab change and a new view hide it.
+    property bool wbKeyNav: false
 
     readonly property string anchorKey: NotchDates.addMonths(todayKey, monthShift)
     readonly property int viewYear: NotchDates.parseKey(anchorKey).y
@@ -414,6 +416,7 @@ Item {
         listFocus = 0;
         calendarKeyNav = false;
         placesKeyNav = false;
+        wbKeyNav = false;
         notice = "";
         if (name === "weather") weatherSeg = 0;
         if (name === "focus") {
@@ -446,6 +449,7 @@ Item {
         listFocus = 0;
         calendarKeyNav = false;
         placesKeyNav = false;
+        wbKeyNav = false;
         notice = "";
     }
 
@@ -453,6 +457,7 @@ Item {
         if (i < 0 || i >= tabIcons.length) return;
         calendarKeyNav = false;
         placesKeyNav = false;
+        wbKeyNav = false;
         if (i !== tabIndex) {
             tabSlideDir = i > tabIndex ? 1 : -1;
             tabIndex = i;
@@ -568,6 +573,12 @@ Item {
 
     // Move the keyboard focus on the main page (0 timer, 1 Focus, 2 Screen time).
     function wbMove(delta) {
+        // On a row whose focus is hidden the first arrow only shows it.
+        if (!wbKeyNav && wbFocus > 0) {
+            wbKeyNav = true;
+            return;
+        }
+        wbKeyNav = true;
         const next = Math.max(0, Math.min(2, wbFocus + delta));
         wbFocus = next;
         focusRestoreRequested();
@@ -925,8 +936,10 @@ Item {
                 return true;
             }
             if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) {
-                if (wbFocus === 1) pushView("focus");
-                else if (wbFocus === 2) pushView("screentime");
+                if (wbFocus > 0) {
+                    // A hidden focus acts on no row.
+                    if (wbKeyNav) pushView(wbFocus === 1 ? "focus" : "screentime");
+                }
                 else if (wb.awaiting !== "") wb.startAwaited();
                 else if (!wb.running) wb.startFocus();
                 return true;
