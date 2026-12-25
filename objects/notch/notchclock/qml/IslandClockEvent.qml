@@ -4,6 +4,7 @@
 // written by the daemon as a plain `.ics` file in the chosen calendar.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: form
@@ -18,6 +19,8 @@ Item {
     property string calendarId: panel.calendars.length > 0 ? panel.calendars[0].id : "personal"
     // -1 = title input, 0 = Date, 1 = From, 2 = To, 3 = All day, 4 = Calendar.
     property int focusRow: -1
+    // The row focus shows only after the first Up/Down; a pointer move over 2px or a click hides it.
+    property bool keyNav: false
     readonly property bool valid: titleInput.text.trim() !== ""
 
     Component.onCompleted: {
@@ -36,11 +39,18 @@ Item {
         endMin = start + 60;
         allDay = false;
         focusRow = -1;
+        keyNav = false;
         titleInput.text = "";
         titleInput.focusField();
     }
 
     function moveFocus(dir) {
+        // A hidden row focus comes back where it was, without moving.
+        if (!keyNav && focusRow >= 0) {
+            keyNav = true;
+            return;
+        }
+        keyNav = true;
         let next = focusRow + dir;
         if (allDay && (next === 1 || next === 2)) next = dir > 0 ? 3 : 0;
         if (next < -1) next = -1;
@@ -61,6 +71,7 @@ Item {
         if (k === Qt.Key_Down) { moveFocus(1); return true; }
         if (k === Qt.Key_Up) { moveFocus(-1); return true; }
         if (k === Qt.Key_Left || k === Qt.Key_Right) {
+            if (!keyNav) return true;
             const dir = k === Qt.Key_Right ? 1 : -1;
             if (focusRow === 0) dateKey = NotchDates.addDays(dateKey, dir);
             else if (focusRow === 1 && !allDay) stepStart(dir * 15);
@@ -69,10 +80,22 @@ Item {
             else if (focusRow === 4) stepCalendar(dir);
             return true;
         }
-        if (k === Qt.Key_Space && focusRow === 3) { allDay = !allDay; return true; }
+        if (k === Qt.Key_Space && keyNav && focusRow === 3) { allDay = !allDay; return true; }
         if (k === Qt.Key_Return || k === Qt.Key_Enter) { save(); return true; }
         return false;
     }
+
+    // A real pointer move (over 2px, not the jitter of a panel sliding under it) or a click hides the row focus.
+    HoverHandler {
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (last.x >= 0 && Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) form.keyNav = false;
+            last = p;
+        }
+        onHoveredChanged: if (!hovered) last = Qt.point(-1, -1)
+    }
+    TapHandler { onTapped: form.keyNav = false }
 
     Connections {
         target: panel
@@ -108,6 +131,8 @@ Item {
         id: fr
         property string label: ""
         property bool focused: false
+        // Disabled row (All day on): half opacity, the controls inside are unavailable.
+        property bool dimmed: false
         default property alias content: slot.data
         width: parent ? parent.width : 300
         height: 30
@@ -115,15 +140,23 @@ Item {
             anchors.fill: parent
             anchors.leftMargin: -4
             anchors.rightMargin: -4
-            radius: 8
-            color: theme.softClear
-            border.width: fr.focused ? 1.5 : 0
-            border.color: theme.accent
+            radius: 6
+            color: fr.focused ? theme.softHover : theme.softClear
+            Rectangle {
+                visible: fr.focused
+                x: 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: 2
+                height: Math.max(12, parent.height - 24)
+                radius: 1
+                color: theme.accent
+            }
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             width: 64
             text: fr.label
+            opacity: fr.dimmed ? 0.5 : 1.0
             color: fr.focused ? theme.fg : theme.fgMuted
             font.family: theme.uiFontFamily
             font.pixelSize: NotchMetrics.fontBody
@@ -144,10 +177,8 @@ Item {
         Rectangle {
             width: parent.width
             height: 12 + 40 + 8 + 5 * 30 + 4 * 4 + 12
-            radius: 14
-            gradient: theme.cardGradient
-            border.width: 1
-            border.color: theme.softBorder
+            radius: 12
+            color: theme.softCard
 
             Column {
                 x: 12
@@ -181,8 +212,8 @@ Item {
 
                 FormRow {
                     label: "Date"
-                    focused: form.focusRow === 0
-                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, -1) }
+                    focused: form.keyNav && form.focusRow === 0
+                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; label: "Previous day"; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, -1) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 96
@@ -193,15 +224,16 @@ Item {
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
-                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, 1) }
+                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; label: "Next day"; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, 1) }
                 }
                 FormRow {
                     label: "From"
-                    focused: form.focusRow === 1
-                    opacity: form.allDay ? 0.38 : 1.0
-                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; available: !form.allDay; onClicked: form.stepStart(-15) }
+                    focused: form.keyNav && form.focusRow === 1
+                    dimmed: form.allDay
+                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; label: "Earlier"; available: !form.allDay; onClicked: form.stepStart(-15) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
+                        opacity: form.allDay ? 0.5 : 1.0
                         width: 96
                         horizontalAlignment: Text.AlignHCenter
                         text: NotchDates.hhmm(form.startMin)
@@ -210,15 +242,16 @@ Item {
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
-                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; available: !form.allDay; onClicked: form.stepStart(15) }
+                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; label: "Later"; available: !form.allDay; onClicked: form.stepStart(15) }
                 }
                 FormRow {
                     label: "To"
-                    focused: form.focusRow === 2
-                    opacity: form.allDay ? 0.38 : 1.0
-                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; available: !form.allDay; onClicked: form.stepEnd(-15) }
+                    focused: form.keyNav && form.focusRow === 2
+                    dimmed: form.allDay
+                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; label: "Earlier"; available: !form.allDay; onClicked: form.stepEnd(-15) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
+                        opacity: form.allDay ? 0.5 : 1.0
                         width: 96
                         horizontalAlignment: Text.AlignHCenter
                         text: NotchDates.hhmm(form.endMin) + (form.endMin >= 1440 ? " +1" : "")
@@ -227,12 +260,12 @@ Item {
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
-                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; available: !form.allDay; onClicked: form.stepEnd(15) }
+                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; label: "Later"; available: !form.allDay; onClicked: form.stepEnd(15) }
                 }
                 FormRow {
                     label: "All day"
-                    focused: form.focusRow === 3
-                    NotchToggleSwitch {
+                    focused: form.keyNav && form.focusRow === 3
+                    UiSwitch {
                         theme: form.theme
                         checked: form.allDay
                         MouseArea {
@@ -244,17 +277,14 @@ Item {
                 }
                 FormRow {
                     label: "Calendar"
-                    focused: form.focusRow === 4
-                    Repeater {
-                        model: panel.calendars.length > 0 ? panel.calendars : [{ id: "personal", name: "Personal" }]
-                        NotchPill {
-                            required property var modelData
-                            theme: form.theme
-                            label: modelData.name
-                            active: form.calendarId === modelData.id
-                            inCard: true
-                            onClicked: form.calendarId = modelData.id
-                        }
+                    focused: form.keyNav && form.focusRow === 4
+                    UiSegmented {
+                        readonly property var cals: panel.calendars.length > 0 ? panel.calendars : [{ id: "personal", name: "Personal" }]
+                        theme: form.theme
+                        hPad: 8
+                        items: cals.map(c => c.name)
+                        currentIndex: cals.findIndex(c => c.id === form.calendarId)
+                        onItemSelected: index => form.calendarId = cals[index].id
                     }
                 }
             }
@@ -277,10 +307,11 @@ Item {
             Row {
                 anchors.right: parent.right
                 spacing: 6
-                NotchIconButton { theme: form.theme; icon: "close"; onClicked: panel.popView() }
+                NotchIconButton { theme: form.theme; icon: "close"; label: "Cancel"; onClicked: panel.popView() }
                 NotchIconButton {
                     theme: form.theme
                     icon: "check"
+                    label: "Save event"
                     tone: "accent"
                     emphasis: true
                     available: form.valid
