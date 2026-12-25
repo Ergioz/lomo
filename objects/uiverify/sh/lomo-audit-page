@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Reproducible uidb rule audit for one or more QML files (mechanical checks + internal sub-mode inventory).
 # Usage: lomo-audit-page <path/to/File.qml> [...]
+# `qml-lint` runs it on every migrated view. A line that breaks a pattern on purpose ends with
+# `// audit-ok: <reason>`.
 set -uo pipefail
 
 if [ "$#" -eq 0 ]; then
@@ -13,7 +15,8 @@ check_pattern() {
   local regex="$2"
   local file="$3"
   local hits
-  hits="$(grep -nE "$regex" "$file" || true)"
+  # Exempt lines are skipped, then comments are dropped (the line numbers stay).
+  hits="$(sed -e '/audit-ok:/s/.*//' -e 's|//.*||' "$file" | grep -nE "$regex" || true)"
   if [ -n "$hits" ]; then
     echo "  [$label]"
     echo "$hits" | sed 's/^/    /'
@@ -42,6 +45,16 @@ for file in "$@"; do
   # Flat cards / no borders or gradients (content-card, interaction-states)
   check_pattern "border (check for 1.5px ring / 1px softBorder hairline)" 'border\.(width|color)\s*:' "$file" || file_issues=1
   check_pattern "gradient (flat fills only)" 'gradient\s*:|cardGradient' "$file" || file_issues=1
+
+  # `cardFill` is the colour of `softHover`, so this pair shows no hover or focus (content-card).
+  check_pattern "invisible hover/focus (rest on softCard, not cardFill)" 'softHover\s*:\s*[A-Za-z.]*cardFill\b' "$file" || file_issues=1
+
+  # A `Ui*` atom without its import leaves the whole panel unloadable. `UiKit*` is the gallery's own.
+  if sed 's|//.*||' "$file" | grep -E '\bUi[A-Z][A-Za-z]*[[:space:]]*\{' | grep -qvE '\bUiKit' \
+     && ! grep -qE '^import ".*uikit/qml/ui"' "$file" && [[ "$file" != */uikit/qml/ui/* ]]; then
+    echo "  [Ui* atom used without import \"../../../uikit/qml/ui\"]"
+    file_issues=1
+  fi
 
   # Legacy icons and inputs (icon-style, text-field)
   check_pattern "legacy NotchGlyph (use UiIcon 16/20)" '\bNotchGlyph\b' "$file" || file_issues=1
@@ -78,7 +91,8 @@ for file in "$@"; do
   fi
 
   # Check tooltips on custom icon-only buttons
-  if grep -qE 'width\s*:\s*(18|20|22|24|26|30)' "$file" && grep -qE 'UiIcon|NotchGlyph' "$file"; then
+  if grep -qE 'width\s*:\s*(18|20|22|24|26|30)' "$file" && grep -qE 'UiIcon|NotchGlyph' "$file" \
+     && ! grep -q 'audit-ok: .*tooltip' "$file"; then
     if ! grep -qE 'UiTooltip|NotchIconButton' "$file"; then
       echo "  [possible icon-only control without UiTooltip]"
       file_issues=1

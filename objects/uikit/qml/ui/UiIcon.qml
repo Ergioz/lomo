@@ -10,7 +10,26 @@ Text {
     property string name: ""
     property int size: 16
 
-    text: name
+    // Names of the retired `NotchGlyph` set that callers still pass, until they are renamed.
+    readonly property var legacyNames: ({
+        "activity": "show_chart",
+        "clock": "schedule",
+        "globe": "public",
+        "moon": "dark_mode",
+        "play": "play_arrow",
+        "plus": "add",
+        "power": "power_settings_new",
+        "sliders": "tune",
+        "sun": "light_mode",
+        "suspend": "bedtime",
+        "themes": "grid_view",
+        "trash": "delete"
+    })
+
+    text: legacyNames[name] || name
+    // An unknown name has no ligature and prints as a word; the gallery fails on this line.
+    onContentWidthChanged: if (name !== "" && contentWidth > size * 1.6)
+        console.warn("UIKIT-ICON-UNKNOWN: " + name)
     font.family: "Material Symbols Rounded"
     font.pixelSize: size
     font.variableAxes: ({

@@ -1066,7 +1066,7 @@ Item {
 
                     Text {
                         text: view.wifiProfile && view.wifiProfile.found
-                            ? (view.wifiProfile.security || "open").toUpperCase()
+                            ? (view.wifiProfile.security || "open").toUpperCase() // audit-ok: WPA acronyms
                             : "LOADING..."
                         color: theme.accent
                         font.family: theme.uiFontFamily

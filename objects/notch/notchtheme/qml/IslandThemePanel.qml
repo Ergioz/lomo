@@ -1055,7 +1055,7 @@ Item {
                         height: 130
                         radius: 12
                         clip: true
-                        color: (panel.keyNav && panel.themesFocusZone === 0) ? theme.softHover : theme.cardFill
+                        color: (panel.keyNav && panel.themesFocusZone === 0) ? theme.softHover : theme.softCard
                         Rectangle { visible: panel.keyNav && panel.themesFocusZone === 0; z: 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent }
 
                         readonly property var pal: panel.heroPaletteObj
@@ -1216,8 +1216,8 @@ Item {
                                         height: 9
                                         radius: 4.5
                                         color: modelData
-                                        border.width: 1
-                                        border.color: Qt.rgba(1, 1, 1, 0.32)
+                                        border.width: 1 // audit-ok: swatch dot ring over cover art
+                                        border.color: Qt.rgba(1, 1, 1, 0.32) // audit-ok: swatch dot ring over cover art
                                     }
                                 }
                             }

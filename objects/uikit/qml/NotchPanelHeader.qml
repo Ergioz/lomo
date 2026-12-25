@@ -19,19 +19,6 @@ Item {
     signal closeClicked()
     signal tabSelected(int index)
 
-    function mapIcon(n) {
-        const m = {
-            "themes": "grid_view",
-            "moon": "dark_mode",
-            "sliders": "tune",
-            "activity": "show_chart",
-            "power": "power_settings_new",
-            "plus": "add",
-            "globe": "public"
-        };
-        return m[n] || n;
-    }
-
     implicitHeight: inner.implicitHeight
     height: inner.height
 
@@ -43,7 +30,7 @@ Item {
         subtitle: wrap.subtitle
         showBack: wrap.showBack
         showClose: wrap.showClose
-        tabIcons: (wrap.tabIcons || []).map(n => wrap.mapIcon(String(n)))
+        tabIcons: wrap.tabIcons || []
         tabLabels: wrap.tabLabels
         currentIndex: wrap.currentIndex
         onBackClicked: wrap.backClicked()

@@ -97,7 +97,7 @@ NotchViewPane {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 26
                     height: 26
-                    radius: 8
+                    radius: 8 // audit-ok: icon well picked in Open issues (option C); tooltip not needed, every card has a text label
                     color: tab.theme.softIconWell
 
                     UiIcon {

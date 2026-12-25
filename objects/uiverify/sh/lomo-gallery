@@ -2,7 +2,10 @@
 # Open, capture or close the lomo-shell UI kit gallery (objects/UiKitGallery.qml).
 # Only ever touches the gallery's own process, never the running lomo-shell.
 #   lomo-gallery [panels|components|issues] [state] [dark|light]   # (re)open, full-width tiled
-#   lomo-gallery shot <out.png> [view] [state] [dark|light]        # (re)open, wait, capture
+#   lomo-gallery shot <out.png> [view] [state] [dark|light] [key...]  # (re)open, wait, capture
+#       A `panels` capture is the open notch alone (LOMO_GALLERY_FULL=1: the whole screen).
+#       Keys (`Down Up Left Right Return Escape Delete BackSpace Tab space slash`, or one letter) go to the panel
+#       inside the gallery process: no synthetic key press, so they work in a factory run.
 #       `shot` always REOPENS with the given args: to capture a state pass it here
 #       (`shot out.png panels "Media › Now Playing" dark`), do not open it first.
 #   lomo-gallery keys <out.png> <key|mod+key|text:...>...              # send keys to the open gallery, capture
@@ -89,9 +92,30 @@ case "${1:-panels}" in
     fi
     ;;
   shot)
-    out="${2:?usage: lomo-gallery shot <out.png> [view] [state] [dark|light]}"
-    open_gallery "${3:-panels}" "${4:-}" "${5:-dark}"
-    grim "$out"
+    out="${2:?usage: lomo-gallery shot <out.png> [view] [state] [dark|light] [key...]}"
+    view="${3:-panels}" state="${4:-}" polarity="${5:-dark}"
+    shift "$(( $# < 5 ? $# : 5 ))"
+    if [ "$#" -gt 0 ] && [ "$view" != panels ]; then
+      echo "lomo-gallery: keys need the panels view" >&2; exit 2
+    fi
+    export LOMO_GALLERY_KEYS; LOMO_GALLERY_KEYS="$(IFS=,; printf '%s' "$*")"
+    if [ "$view" = panels ] && [ "${LOMO_GALLERY_FULL:-0}" != 1 ]; then
+      rm -f "$out"
+      LOMO_GALLERY_SHOT="$(realpath -m "$out")" open_gallery "$view" "$state" "$polarity"
+      for _ in $(seq 1 40); do
+        grep -q UIKIT-SHOT-DONE "$log" && break
+        sleep 0.25
+      done
+      errors="$("$repo/objects/uiverify/sh/lomo-log-errors" < "$log")"
+      if [ -n "$errors" ] || ! grep -q UIKIT-SHOT-DONE "$log"; then
+        printf '%s\n' "${errors:-lomo-gallery: no capture; log: $log}" >&2
+        exit 1
+      fi
+    else
+      open_gallery "$view" "$state" "$polarity"
+      [ -z "$LOMO_GALLERY_KEYS" ] || sleep 3
+      grim "$out"
+    fi
     printf '%s\n' "$out"
     ;;
   *)

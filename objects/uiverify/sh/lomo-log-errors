@@ -4,6 +4,6 @@
 # for `lomo-gallery` and `gallery-smoke`: scene warnings count too, because a
 # bad id or property there leaves a page blank while everything still "loads".
 sed 's/\x1b\[[0-9;]*m//g' \
-  | grep -E 'ERROR|WARN scene|illegally masks|not a type|ReferenceError|TypeError|Cannot (override|assign)|Unable to assign|Binding loop|UIKIT-FOOTER-CLIPPED' \
+  | grep -E 'ERROR|WARN scene|illegally masks|not a type|ReferenceError|TypeError|Cannot (override|assign)|Unable to assign|Binding loop|UIKIT-FOOTER-CLIPPED|UIKIT-ICON-UNKNOWN|UIKIT-KEY-UNKNOWN|UIKIT-SHOT-FAILED' \
   | grep -v -e 'valid color name' -e 'qt.qpa' \
   || true

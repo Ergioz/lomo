@@ -725,7 +725,7 @@ Item {
                         width: parent.width
                         height: panel.volumeHeight
                         radius: 12
-                        color: focused ? theme.softHover : theme.cardFill
+                        color: focused ? theme.softHover : theme.softCard
 
                         NotchSlimSlider {
                             anchors.left: parent.left

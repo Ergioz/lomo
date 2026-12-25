@@ -5,9 +5,11 @@
 # Each tile is captioned with its file name (without extension).
 set -euo pipefail
 
+usage="usage: lomo-contact <out.png> <in.png>...  (columns: LOMO_CONTACT_COLS, default 3)"
+case "${1:-}" in -h|--help) echo "$usage"; exit 0 ;; esac
 out="${1:?usage: lomo-contact <out.png> <in.png>...}"
 shift
-[ "$#" -gt 0 ] || { echo "lomo-contact: no input images" >&2; exit 2; }
+[ "$#" -gt 0 ] || { echo "lomo-contact: no input images; $usage" >&2; exit 2; }
 cols="${LOMO_CONTACT_COLS:-3}"
 
 # nix-ld's LD_LIBRARY_PATH breaks nixpkgs binaries: unset it for nix shell.

@@ -242,7 +242,7 @@ NotchViewPane {
         width: parent.width
         height: host.brightnessAvailable ? 116 : 82
         radius: 12
-        color: (host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5) ? theme.softHover : theme.cardFill
+        color: (host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5) ? theme.softHover : theme.softCard
         Rectangle { visible: host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent; opacity: 0.35 }
 
         Column {
@@ -309,7 +309,7 @@ NotchViewPane {
         width: parent.width
         height: 48
         radius: 12
-        color: host.controlFocusIndex === 6 ? theme.softHover : theme.cardFill
+        color: host.controlFocusIndex === 6 ? theme.softHover : theme.softCard
         Rectangle { visible: host.controlFocusIndex === 6; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent; opacity: 0.35 }
 
         readonly property var profileOptions: PowerProfiles.hasPerformanceProfile

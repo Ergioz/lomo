@@ -267,7 +267,7 @@ Item {
 
                     Text {
                         anchors.baseline: heroPrimaryTxt.baseline
-                        text: view.metric.toUpperCase()
+                        text: view.metric.toUpperCase() // audit-ok: CPU, GPU, RAM acronyms
                         color: theme.fgMuted
                         font.family: theme.uiFontFamily
                         font.pixelSize: 11

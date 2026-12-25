@@ -6,6 +6,7 @@
 // The side menu jumps straight to a state: add a row there whenever a
 // panel gains a tab, sub-view or state (it is also what `gallery-smoke` walks).
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import "../../notch/qml"
 
@@ -446,6 +447,86 @@ Item {
         }
     ]
 
+    // `lomo-gallery shot ... <key>...`: the keys go straight to the panel's handlers, as `Island`
+    // dispatches them, so no synthetic key press reaches the desktop (it works in a factory run).
+    readonly property var namedKeys: ({
+            Up: Qt.Key_Up,
+            Down: Qt.Key_Down,
+            Left: Qt.Key_Left,
+            Right: Qt.Key_Right,
+            Return: Qt.Key_Return,
+            Escape: Qt.Key_Escape,
+            Delete: Qt.Key_Delete,
+            BackSpace: Qt.Key_Backspace,
+            Tab: Qt.Key_Tab,
+            space: Qt.Key_Space,
+            slash: Qt.Key_Slash
+        })
+
+    function pressKey(name) {
+        const panel = island.activePanel;
+        const single = name.length === 1;
+        const key = single ? name.toUpperCase().charCodeAt(0) : namedKeys[name];
+        if (!panel || key === undefined) {
+            console.warn("UIKIT-KEY-UNKNOWN: " + name);
+            return;
+        }
+        if (key === Qt.Key_Escape) {
+            if (!(panel.handleEscape && panel.handleEscape()))
+                island.closePanel();
+            return;
+        }
+        panel.handleKeyPressed({
+            key: key,
+            text: single ? name : name === "space" ? " " : name === "slash" ? "/" : "",
+            modifiers: Qt.NoModifier,
+            isAutoRepeat: false,
+            accepted: false
+        });
+    }
+
+    // The keys, one per tick, once the view has loaded; then the capture of the panel alone.
+    Timer {
+        interval: 250
+        repeat: true
+        running: !UiKitState.smoke && (UiKitState.keys.length > 0 || UiKitState.shotPath !== "")
+        // Ticks to wait for the view to load and slide in, then again after the last key.
+        property int wait: 4
+        property int next: 0
+        onTriggered: {
+            if (wait > 0) {
+                wait -= 1;
+            } else if (next < UiKitState.keys.length) {
+                page.pressKey(UiKitState.keys[next]);
+                next += 1;
+                if (next === UiKitState.keys.length)
+                    wait = 3;
+            } else {
+                running = false;
+                if (UiKitState.shotPath !== "")
+                    page.capture(UiKitState.shotPath);
+            }
+        }
+    }
+
+    // Saves the top-centre rectangle of the preview that holds the open notch, at the output's pixel density
+    // whatever the preview's scale.
+    function capture(path) {
+        const margin = 24;
+        const w = Math.min(screen.width, island.targetBodyWidth + 2 * island.targetEarRadius + 2 * margin);
+        const h = Math.min(screen.height, island.targetHeight + margin);
+        crop.sourceRect = Qt.rect((screen.width - w) / 2, 0, w, h);
+        crop.width = w;
+        crop.height = h;
+        const ratio = Screen.devicePixelRatio;
+        Qt.callLater(() => crop.grabToImage(result => {
+                if (result.saveToFile(path))
+                    console.log("UIKIT-SHOT-DONE");
+                else
+                    console.warn("UIKIT-SHOT-FAILED: " + path);
+            }, Qt.size(Math.round(w * ratio), Math.round(h * ratio))));
+    }
+
     // Titles read "Group › Section › Item": the group is a panel, the section
     // heads a run of items, the item is what the row shows.
     function groupOf(t) {
@@ -705,6 +786,14 @@ Item {
             color: UiKitState.chrome.fgMuted
             font.pixelSize: 11
         }
+    }
+
+    // Behind the preview: only `capture` reads it.
+    ShaderEffectSource {
+        id: crop
+        z: -1
+        sourceItem: screen
+        live: UiKitState.shotPath !== ""
     }
 
     UiKitDaemon {

@@ -81,6 +81,9 @@ QtObject {
     property int category: ({ foundations: 0, controls: 1, data: 2 })[Quickshell.env("LOMO_GALLERY_CATEGORY")] || 0
     // Panels page: title of the state to open first (substring match).
     property string initialJump: Quickshell.env("LOMO_GALLERY_JUMP") || ""
+    // Keys for the jumped-to panel (comma separated) and the file its cropped capture goes to.
+    readonly property var keys: (Quickshell.env("LOMO_GALLERY_KEYS") || "").split(",").filter(k => k !== "")
+    readonly property string shotPath: Quickshell.env("LOMO_GALLERY_SHOT") || ""
 
     // Only the screen preview, at the window's size (`lomo-showcase`).
     readonly property bool bare: Quickshell.env("LOMO_GALLERY_BARE") === "1"

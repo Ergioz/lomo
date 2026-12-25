@@ -72,12 +72,15 @@ denied='Bash(git push:*),Bash(git checkout:*),Bash(git switch:*),Bash(git reset:
 # The second paragraph is what the first real run lost turns on (refused commands, a "before" capture taken too late).
 prompt="/implement $wt/$ticket
 
-Headless run: run one plain command per call (no cd, variables or && chains), keep temporary files inside this worktree, read an old version with git show, and take any \"before\" capture before the first edit. lomo-contact already tiles in 4 columns here."
+Headless run: run one plain command per call (no cd, variables or && chains), keep temporary files inside this worktree, read an old version with git show, and take any \"before\" capture before the first edit. lomo-contact already tiles in 4 columns here. Run lomo core gate in the foreground with a 600000 ms timeout instead of polling a background one. Check keys with lomo-gallery shot <out.png> panels <state> <dark|light> Down ..., which needs no live session."
 # Two commands every run was refused: a variable prefix on `lomo-contact` (before/after × dark/light is 4 columns) and
 # reading the gate log in /tmp. Set the columns here and keep the log inside the worktree, when `.scratch` is ignored there.
 gate_log=""
 if git -C "$wt" check-ignore -q .scratch/gate.log; then mkdir -p "$wt/.scratch"; gate_log="$wt/.scratch/gate.log"; fi
 echo "factory: running; follow with: tail -f $log"
+if git -C "$wt" check-ignore -q .scratch; then
+  prompt+=" .scratch is git-ignored here: edit the notes in place and never git add them."
+fi
 set +e
 (
   cd "$wt"

@@ -448,7 +448,7 @@ Item {
                         anchors.right: rowActions.left
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        spacing: 3
 
                         Text {
                             width: parent.width

@@ -253,7 +253,7 @@ Item {
             width: parent.width
             height: panel.monthCardHeight
             radius: 12
-            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.softHover : theme.cardFill
+            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.softHover : theme.softCard
             Rectangle {
                 visible: panel.todayKeyNav && panel.todayFocus === 1
                 x: 0

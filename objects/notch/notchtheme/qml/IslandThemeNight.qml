@@ -1,6 +1,7 @@
 // Night & Paper tab of the Theme panel: Night Mode, Auto Schedule and the Paper
 // reading filter, in nested cards. Split out of IslandThemePanel.qml; all state
 // lives in the panel (`host`).
+// audit-ok: tooltip not needed, the 26px boxes are icon wells inside labelled rows.
 import QtQuick
 import "../../../uikit/qml"
 import "../../../uikit/qml/ui"
@@ -202,8 +203,8 @@ Item {
                                 height: 12
                                 radius: 6
                                 color: theme.knob
-                                border.width: theme.isLight ? 1 : 0
-                                border.color: theme.withAlpha(theme.fg, 0.4)
+                                border.width: theme.isLight ? 1 : 0 // audit-ok: knob ring
+                                border.color: theme.withAlpha(theme.fg, 0.4) // audit-ok: knob ring
                                 anchors.verticalCenter: kTrack.verticalCenter
                                 x: Math.min(Math.max(0, kTrack.width - width), Math.max(0, kTrack.width * norm - width / 2))
                             }
@@ -339,8 +340,8 @@ Item {
                         height: 12
                         radius: 6
                         color: theme.knob
-                        border.width: 2
-                        border.color: theme.bg
+                        border.width: 2 // audit-ok: knob ring
+                        border.color: theme.bg // audit-ok: knob ring
                         anchors.verticalCenter: tlTrack.verticalCenter
                         x: Math.min(Math.max(0, tlTrack.width - width), tlTrack.width * host.timeToFraction(host.scheduleStart) - width / 2)
                     }
@@ -350,8 +351,8 @@ Item {
                         height: 12
                         radius: 6
                         color: theme.knob
-                        border.width: 2
-                        border.color: theme.accent
+                        border.width: 2 // audit-ok: knob ring
+                        border.color: theme.accent // audit-ok: knob ring
                         anchors.verticalCenter: tlTrack.verticalCenter
                         x: Math.min(Math.max(0, tlTrack.width - width), tlTrack.width * host.timeToFraction(host.scheduleEnd) - width / 2)
                     }
