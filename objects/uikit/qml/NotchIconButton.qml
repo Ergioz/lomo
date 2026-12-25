@@ -23,7 +23,8 @@ UiIconButton {
             "activity": "show_chart",
             "power": "power_settings_new",
             "plus": "add",
-            "globe": "public"
+            "globe": "public",
+            "trash": "delete"
         };
         return m[n] || n;
     }
