@@ -248,7 +248,10 @@ Item {
                                 label: "Remove place"
                                 tone: "danger"
                                 size: 26
-                                onClicked: panel.removePlace(row.modelData.id)
+                                onClicked: {
+                                    panel.placesKeyNav = false;
+                                    panel.removePlace(row.modelData.id);
+                                }
                             }
                         }
                     }
@@ -288,7 +291,11 @@ Item {
                     onDownPressed: panel.listFocus = Math.min(Math.max(0, panel.searchResults.length - 1), panel.listFocus + 1)
                     onUpPressed: panel.listFocus = Math.max(0, panel.listFocus - 1)
                     onEscaped: {
-                        if (text !== "") panel.searchPlaces("");
+                        if (text !== "") {
+                            panel.listFocus = 0;
+                            panel.placesKeyNav = false;
+                            panel.searchPlaces("");
+                        }
                         else panel.focusRestoreRequested();
                     }
                 }
