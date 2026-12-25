@@ -2,11 +2,11 @@
 // app right where it is shown.
 //
 // Two views of the same list, chosen with the icon switch next to the field
-// (remembered): Grid (two large cards, actions under the text) and List (rows
-// shaped like the Power pills, actions stacked on the right). The hovered or
-// keyboard-selected item shows its two actions as icons (Focus or Open, and New
-// window) and, below the list, a strip with one card per open window of that
-// app, to focus one precisely.
+// (remembered): Grid (two columns of `UiLauncherCard`) and List (one column of
+// the same card). The hovered or selected card is `softHover` and shows its
+// action (Focus or Open) as an icon button; below the list, a strip with one
+// card per open window of that app, to focus one precisely. Shift+click opens a
+// new window.
 //
 // An app counts as running when a compositor window's app id matches its
 // desktop entry. Enter focuses the app's most recent window, or launches it when
@@ -16,6 +16,7 @@
 import QtQuick
 import Quickshell
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: view
@@ -28,7 +29,7 @@ Item {
     // Sizes shared by the delegates, the scrolling and the panel's height.
     readonly property int listHeight: panel.launcherListHeight
     readonly property int stripHeight: panel.launcherStripHeight
-    readonly property int gridCardH: 126
+    readonly property int gridCardH: 60
     readonly property int gridGap: 6
     readonly property int listRowH: 60
     readonly property int listGap: 4
@@ -68,7 +69,9 @@ Item {
         return all.filter(x => x.wins.length > 0).concat(all.filter(x => x.wins.length === 0));
     }
 
-    // Selection is kept by app id so a refreshed list does not move it.
+    // Selection is kept by app id so a refreshed list does not move it. This view
+    // does not follow the keyNav rule (selectedIndex: -1 on open): the field keeps
+    // the keys and the selected app is what Enter acts on, so it is shown on open.
     property string selectedAppId: ""
     readonly property int selectedIndex: {
         const i = items.findIndex(x => x.app.id === selectedAppId);
@@ -106,11 +109,15 @@ Item {
     // keyboard selection.
     property real hoverX: -1
     property real hoverY: -1
-    function hoverSelect(area, mouse, id) {
-        const p = area.mapToItem(null, mouse.x, mouse.y);
+    function hoverSelect(item, pos, id) {
+        const p = item.mapToItem(null, pos.x, pos.y);
         if (p.x === hoverX && p.y === hoverY) return;
+        // The first event only records where the pointer is: a card that appears
+        // or enters under a resting pointer must not take the selection.
+        const first = hoverX < 0;
         hoverX = p.x;
         hoverY = p.y;
+        if (first) return;
         selectedAppId = id;
         windowPickIndex = -1;
         enterNav();
@@ -276,84 +283,39 @@ Item {
 
     // ---- Parts ----
 
-    // Shared card chrome for Grid cards and List rows: selection/hover fill,
-    // accent focus ring, pointer-move selection and Shift+Click new window.
-    component AppItemChrome: Rectangle {
-        id: chrome
+    // One app as the adopted launcher card (`UiLauncherCard`): `softHover` when
+    // selected or hovered, the Focus or Open icon on the selected one. The click
+    // focuses or opens, Shift+click opens a new window; the pointer moving over
+    // it selects it.
+    component AppCard: UiLauncherCard {
+        id: appCard
         required property var itemData
         required property int itemIndex
-        readonly property bool isSelected: view.selectedIndex === itemIndex
-        readonly property bool isRunning: itemData.wins.length > 0
 
-        radius: 14
-        color: isSelected ? theme.softAccent : itemMouse.containsMouse ? theme.softHover : theme.softDeep
-        border.width: isSelected && view.windowPickIndex < 0 ? 1.5 : 0
-        border.color: theme.accent
-        Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutQuad } }
+        theme: view.theme
+        name: itemData.app.name
+        status: view.statusText(itemData)
+        source: view.iconSource(itemData.app)
+        fallbackIcon: meta.resolveGlyph(itemData.app.id + " " + itemData.app.name)
+        selected: view.selectedIndex === itemIndex
+        running: itemData.wins.length > 0
+        onActivated: (Qt.application.keyboardModifiers & Qt.ShiftModifier) ? view.newInstance(itemData) : view.focusApp(itemData)
+        onActionClicked: view.focusApp(itemData)
 
-        MouseArea {
-            id: itemMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onPositionChanged: mouse => view.hoverSelect(itemMouse, mouse, chrome.itemData.app.id)
-            onClicked: mouse => (mouse.modifiers & Qt.ShiftModifier) ? view.newInstance(chrome.itemData) : view.focusApp(chrome.itemData)
+        HoverHandler {
+            onPointChanged: view.hoverSelect(appCard, point.position, appCard.itemData.app.id)
         }
     }
 
-    // App cover: the icon from the desktop entry, else a glyph, with a dot for
-    // a running app.
-    component Cover: Rectangle {
-        id: cover
-        property var app
-        property int running: 0
-        property bool selected: false
-        property real box: 44
-        readonly property string iconName: app && app.icon ? app.icon : ""
-        readonly property string iconSrc: iconName === "" ? ""
-            : iconName.charAt(0) === "/" ? "file://" + iconName
-            : Quickshell.iconPath(iconName, true)
-
-        width: box
-        height: box
-        // App art on the radius scale: 14 for the big grid cover, 10 otherwise.
-        radius: box >= 44 ? 14 : 10
-        color: selected && !img.visible ? theme.accent : theme.softIconWell
-
-        Image {
-            id: img
-            anchors.centerIn: parent
-            width: cover.box * 0.64
-            height: width
-            source: cover.iconSrc
-            sourceSize: Qt.size(96, 96)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            visible: status === Image.Ready
-        }
-        NotchGlyph {
-            visible: !img.visible
-            anchors.centerIn: parent
-            name: cover.app ? meta.notchGlyph(cover.app.id + " " + cover.app.name) : "grid"
-            size: cover.box * 0.5
-            color: cover.selected ? theme.accentFg : theme.fgMuted
-        }
-        Rectangle {
-            visible: cover.running > 0
-            x: parent.width - width + 2
-            y: -2
-            width: 9
-            height: 9
-            radius: 5
-            color: theme.success
-            border.width: 1.5
-            border.color: theme.surfaceCard
-        }
+    function iconSource(app) {
+        const name = app && app.icon ? app.icon : "";
+        if (name === "") return "";
+        return name.charAt(0) === "/" ? "file://" + name : Quickshell.iconPath(name, true);
     }
 
     function statusText(x) {
         const n = x.wins.length;
-        return n > 1 ? n + " windows" : n === 1 ? "1 window" : (x.app.genericName || "");
+        return n > 1 ? n + " windows" : n === 1 ? "1 window" : (x.app.genericName || "Not running");
     }
 
     // ---- Layout ----
@@ -392,16 +354,17 @@ Item {
         }
 
         // The app list.
-        NotchCard {
-            theme: view.theme
+        // The cards sit straight on the panel (`UiLauncherCard` is a card of its
+        // own); the 12px above and below are the room the panel still reserves.
+        Item {
+            width: parent.width
             height: 12 + view.listHeight + 12
 
             GridView {
                 id: gridView
                 visible: view.gridMode
-                x: 12
                 y: 12
-                width: parent.width - 24 + view.gridGap
+                width: parent.width + view.gridGap
                 height: view.listHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -417,69 +380,11 @@ Item {
                     width: gridView.cellWidth
                     height: gridView.cellHeight
 
-                    AppItemChrome {
-                        id: card
+                    AppCard {
                         itemData: cardCell.modelData
                         itemIndex: cardCell.index
                         width: cardCell.width - view.gridGap
                         height: view.gridCardH
-
-                        Cover {
-                            x: (parent.width - width) / 2
-                            y: 10
-                            box: 48
-                            app: card.itemData.app
-                            running: card.itemData.wins.length
-                            selected: card.isSelected
-                        }
-                        Text {
-                            x: 8
-                            y: 64
-                            width: parent.width - 16
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: card.itemData.app.name
-                            color: theme.fg
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                        }
-                        Text {
-                            x: 8
-                            y: 79
-                            width: parent.width - 16
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: view.statusText(card.itemData)
-                            color: theme.fgMuted
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontMicro
-                            font.weight: Font.Medium
-                        }
-                        Row {
-                            visible: card.isSelected
-                            x: (parent.width - width) / 2
-                            y: 96
-                            spacing: 6
-                            NotchIconButton {
-                                visible: card.isRunning
-                                theme: view.theme
-                                size: 24
-                                width: 56
-                                icon: "plus"
-                                tone: "fg"
-                                onClicked: view.newInstance(card.itemData)
-                            }
-                            NotchIconButton {
-                                theme: view.theme
-                                size: 24
-                                width: card.isRunning ? 56 : 118
-                                icon: card.isRunning ? "maximize" : "play_arrow"
-                                tone: "accent"
-                                emphasis: true
-                                onClicked: view.focusApp(card.itemData)
-                            }
-                        }
                     }
                 }
             }
@@ -487,9 +392,8 @@ Item {
             ListView {
                 id: listView
                 visible: !view.gridMode
-                x: 12
                 y: 12
-                width: parent.width - 24
+                width: parent.width
                 height: view.listHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -497,7 +401,7 @@ Item {
                 cacheBuffer: view.listRowH * 4
                 model: view.gridMode ? [] : view.items
 
-                delegate: AppItemChrome {
+                delegate: AppCard {
                     id: row
                     required property var modelData
                     required property int index
@@ -505,67 +409,6 @@ Item {
                     itemIndex: index
                     width: listView.width
                     height: view.listRowH
-
-                    Cover {
-                        id: rowCover
-                        x: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        box: 38
-                        app: row.itemData.app
-                        running: row.itemData.wins.length
-                        selected: row.isSelected
-                    }
-                    Column {
-                        anchors.left: rowCover.right
-                        anchors.leftMargin: 10
-                        anchors.right: parent.right
-                        anchors.rightMargin: 46
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
-                        Text {
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: row.itemData.app.name
-                            color: theme.fg
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.Bold
-                        }
-                        Text {
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: row.isRunning ? "Running · " + view.statusText(row.itemData) : view.statusText(row.itemData)
-                            color: theme.fgMuted
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontMicro
-                            font.weight: Font.Medium
-                        }
-                    }
-                    Column {
-                        visible: row.isSelected
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
-                        NotchIconButton {
-                            theme: view.theme
-                            size: 24
-                            width: 28
-                            icon: row.isRunning ? "maximize" : "play_arrow"
-                            tone: "accent"
-                            emphasis: true
-                            onClicked: view.focusApp(row.itemData)
-                        }
-                        NotchIconButton {
-                            visible: row.isRunning
-                            theme: view.theme
-                            size: 24
-                            width: 28
-                            icon: "plus"
-                            tone: "fg"
-                            onClicked: view.newInstance(row.itemData)
-                        }
-                    }
                 }
             }
 
@@ -573,10 +416,11 @@ Item {
                 visible: view.items.length === 0
                 anchors.centerIn: parent
                 spacing: 6
-                NotchGlyph {
+                UiIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    theme: view.theme
                     name: "search"
-                    size: 22
+                    size: 20
                     color: theme.fgMuted
                 }
                 Text {
@@ -591,20 +435,22 @@ Item {
 
         // The windows of the selected app: pick the one to focus. Only there
         // when the app has windows (the panel shrinks without it).
-        NotchCard {
+        Rectangle {
             id: winCard
-            theme: view.theme
+            width: parent.width
+            radius: 12
+            color: view.theme.softCard
             visible: view.stripVisible
             height: view.stripHeight
             readonly property var wins: view.selectedItem ? view.selectedItem.wins : []
 
-            NotchSectionLabel {
+            UiSectionLabel {
                 theme: view.theme
                 x: 12
                 y: 12
                 height: 14
                 text: view.selectedItem
-                    ? view.selectedItem.app.name.toUpperCase() + " · " + winCard.wins.length + (winCard.wins.length === 1 ? " WINDOW" : " WINDOWS")
+                    ? view.selectedItem.app.name + " · " + winCard.wins.length + (winCard.wins.length === 1 ? " window" : " windows")
                     : ""
                 verticalAlignment: Text.AlignVCenter
             }
@@ -645,11 +491,20 @@ Item {
 
                             width: view.winW
                             height: view.stripCardH
-                            radius: 10
-                            color: isPicked ? theme.softAccent : wMouse.containsMouse ? theme.softHover : theme.softDeep
-                            border.width: isPicked ? 1.5 : 0
-                            border.color: theme.accent
-                            Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutQuad } }
+                            radius: 6
+                            color: isPicked || wMouse.containsMouse ? theme.softHover : theme.softDeep
+                            Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                            // Keyboard focus (Tab to the strip): the 2px accent bar.
+                            Rectangle {
+                                visible: windowCard.isPicked
+                                x: 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 2
+                                height: Math.max(12, parent.height - 24)
+                                radius: 1
+                                color: theme.accent
+                            }
 
                             MouseArea {
                                 id: wMouse
@@ -662,14 +517,15 @@ Item {
                                 id: wWell
                                 x: 8
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 30
+                                width: 30 // audit-ok: tooltip, the well is decoration inside a card, not a control
                                 height: 30
-                                radius: 10
-                                color: modelData.focused === true ? theme.softAccentFill : theme.softIconWell
-                                NotchGlyph {
+                                radius: 6
+                                color: modelData.focused === true ? theme.softAccent : theme.softIconWell
+                                UiIcon {
                                     anchors.centerIn: parent
-                                    name: meta.notchGlyph((modelData.appId || "") + " " + (modelData.title || ""))
-                                    size: 15
+                                    theme: view.theme
+                                    name: meta.resolveGlyph((modelData.appId || "") + " " + (modelData.title || ""))
+                                    size: 16
                                     color: modelData.focused === true ? theme.accent : theme.fgMuted
                                 }
                             }
@@ -679,7 +535,7 @@ Item {
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1
+                                spacing: 3
                                 Text {
                                     width: parent.width
                                     elide: Text.ElideRight
