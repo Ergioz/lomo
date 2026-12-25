@@ -6,6 +6,7 @@
 // Focus time is the time the timer ran (idle pauses are not counted).
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: view
@@ -80,15 +81,17 @@ Item {
                 width: parent.width
                 spacing: 8
 
-                NotchCard {
-                    theme: view.theme
+                Rectangle {
+                    width: parent.width
+                    radius: 12
+                    color: view.theme.softCard
                     height: statsColumn.implicitHeight + 24
                     Column {
                         id: statsColumn
                         x: 12
                         y: 12
                         width: parent.width - 24
-                        spacing: 10
+                        spacing: 8
                         Row {
                             width: parent.width
                             Stat { width: parent.width / 4; value: NotchWellbeing.span(view.todaySecs); label: "today" }
@@ -112,15 +115,17 @@ Item {
                     }
                 }
 
-                NotchCard {
-                    theme: view.theme
+                Rectangle {
+                    width: parent.width
+                    radius: 12
+                    color: view.theme.softCard
                     height: listColumn.implicitHeight + 24
                     Column {
                         id: listColumn
                         x: 12
                         y: 12
                         width: parent.width - 24
-                        spacing: 2
+                        spacing: 3
 
                         Item {
                             visible: view.groups.length === 0
@@ -129,7 +134,7 @@ Item {
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 6
-                                NotchGlyph { anchors.horizontalCenter: parent.horizontalCenter; name: "bolt"; size: 22; color: view.theme.fgMuted }
+                                UiIcon { anchors.horizontalCenter: parent.horizontalCenter; theme: view.theme; name: "bolt"; size: 20; color: view.theme.fgMuted }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "No focus sessions yet"; color: view.theme.fg; font.family: view.theme.uiFontFamily; font.pixelSize: 12 }
                             }
                         }
@@ -140,17 +145,21 @@ Item {
                                 required property var modelData
                                 required property int index
                                 width: listColumn.width
-                                NotchSectionLabel { theme: view.theme; text: parent.modelData.label; topPadding: parent.index > 0 ? 6 : 0; bottomPadding: 2 }
+                                UiSectionLabel { theme: view.theme; text: parent.modelData.label; topPadding: parent.index > 0 ? 6 : 0; bottomPadding: 4 }
                                 Repeater {
                                     model: parent.modelData.sessions
-                                    NotchListRow {
+                                    UiListRow {
                                         required property var modelData
                                         theme: view.theme
-                                        height: 34
-                                        wellSize: 22
+                                        clickable: false
                                         icon: modelData.completed ? "check" : "close"
                                         title: modelData.name
-                                        detail: NotchWellbeing.sessionRange(modelData)
+                                        Text {
+                                            text: NotchWellbeing.sessionRange(modelData)
+                                            color: view.theme.fgMuted
+                                            font.family: view.theme.uiFontFamily
+                                            font.pixelSize: NotchMetrics.fontMicro
+                                        }
                                         Text {
                                             text: NotchWellbeing.span(NotchWellbeing.lengthOf(modelData))
                                             color: modelData.completed ? view.theme.fg : view.theme.fgMuted

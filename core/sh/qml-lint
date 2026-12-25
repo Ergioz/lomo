@@ -359,6 +359,7 @@ migrated="
   objects/notch/notchbattery/qml/NotchMonitorTray.qml
   objects/notch/notchclock/qml/IslandClockCalendar.qml
   objects/notch/notchclock/qml/IslandClockEvent.qml
+  objects/notch/notchclock/qml/IslandClockFocus.qml
   objects/notch/notchclock/qml/IslandClockPlaces.qml
   objects/notch/notchclock/qml/IslandClockScreenTime.qml
   objects/notch/notchclock/qml/IslandClockToday.qml
