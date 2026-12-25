@@ -9,6 +9,9 @@
 # notch runs verified nothing. Widening either list is the user's decision.
 set -euo pipefail
 
+# shellcheck source=lib/factory-record.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/factory-record.sh"
+
 usage() { echo "usage: lomo core factory <ticket.md> [--budget USD] [--dry-run]" >&2; exit 2; }
 
 ticket="" budget="5" dry=0
@@ -82,10 +85,13 @@ set +e
 rc=$?
 set -e
 # The run record: what the agent reported, what it cost. Anything that is not JSON goes to the log as it is.
-if ! yq -p json -oy '(.result // .subtype) + "\n\nfactory: cost $" + (.total_cost_usd | tostring) + ", " + (.num_turns | tostring) + " turns"' \
+if ! yq -p json -oy '(.result // .subtype) + "\n\nfactory: cost $" + (.total_cost_usd | tostring)' \
   "$log.json" >>"$log" 2>/dev/null; then
   cat "$log.json" >>"$log"
 fi
+# Turns and refusals come from the transcripts: the result's own `num_turns` counts only the last wake.
+sid="$(yq -p json -oy '.session_id // ""' "$log.json" 2>/dev/null || true)"
+{ [ -n "$sid" ] && factory_record "$sid"; } >>"$log" || echo "factory: no transcript, turns and refusals unknown" >>"$log"
 # Excluded notes are not on the branch: the run's captures come back to the main checkout, edited notes are only reported
 # (two runs may edit the same checklist).
 if git check-ignore -q ".scratch"; then
