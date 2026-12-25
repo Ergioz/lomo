@@ -26,7 +26,8 @@ Item {
         const prefix = key === panel.todayKey ? "Today"
             : key === NotchDates.addDays(panel.todayKey, 1) ? "Tomorrow"
             : NotchDates.dayShort[NotchDates.weekday(key)];
-        return prefix + " · " + NotchDates.parseKey(key).d + " " + NotchDates.monthShort[NotchDates.parseKey(key).m0];
+        const date = NotchDates.parseKey(key);
+        return prefix + " · " + date.d + " " + NotchDates.monthShort[date.m0];
     }
 
     function timeRange(item) {

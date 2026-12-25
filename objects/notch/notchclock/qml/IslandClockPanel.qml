@@ -447,6 +447,7 @@ Item {
 
     function selectTab(i) {
         if (i < 0 || i >= tabIcons.length) return;
+        calendarKeyNav = false;
         if (i !== tabIndex) {
             tabSlideDir = i > tabIndex ? 1 : -1;
             tabIndex = i;
