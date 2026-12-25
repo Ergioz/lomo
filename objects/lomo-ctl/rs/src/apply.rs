@@ -206,7 +206,8 @@ fn resolve_wallpaper(palette: &Palette, palette_path: &std::path::Path) -> Resul
             palette.name
         );
     }
-    std::fs::canonicalize(&candidate)
+    // Absolute but with links unresolved: Home Manager links the wallpapers into the store, and the link is what stays.
+    std::path::absolute(&candidate)
         .with_context(|| format!("failed to resolve {}", candidate.display()))
 }
 

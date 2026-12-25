@@ -426,6 +426,13 @@ fn daemon_broadcasts_held_modifiers_from_the_input_hook() {
 /// Wait until the Active Theme file exists and carries the expected palette
 /// and polarity; returns the parsed JSON. The daemon seeds a fallback file,
 /// so a bare existence check cannot detect that an apply happened.
+/// The curated palettes name their wallpapers under `~/Pictures/Walls`, where Home Manager links them.
+fn deploy_wallpapers(home: &std::path::Path) {
+    let walls = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../home/assets/wallpapers");
+    std::fs::create_dir_all(home.join("Pictures")).unwrap();
+    std::os::unix::fs::symlink(walls, home.join("Pictures/Walls")).unwrap();
+}
+
 fn wait_for_active_theme(
     path: &std::path::Path,
     name: &str,
@@ -478,6 +485,7 @@ fn daemon_serves_theme_list_and_spawns_detached_apply() {
     // dconf/kill attempts harmless.
     let sandbox = TempDir::new().expect("temp dir");
     let cache = sandbox.path().join("cache");
+    deploy_wallpapers(&sandbox.path().join("home"));
     let palettes = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../theme/data/palettes");
 
@@ -553,6 +561,7 @@ fn daemon_processes_commands_from_a_client_that_closes_fast() {
     // themeApply through such a client and require the Active Theme JSON.
     let sandbox = TempDir::new().expect("temp dir");
     let cache = sandbox.path().join("cache");
+    deploy_wallpapers(&sandbox.path().join("home"));
     let palettes = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../theme/data/palettes");
 

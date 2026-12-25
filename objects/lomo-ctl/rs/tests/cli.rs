@@ -830,7 +830,7 @@ fn theme_list_reports_switcher_summaries() {
 
     // Resolved absolute wallpaper path plus per-polarity swatches.
     let expected_wallpaper =
-        std::fs::canonicalize(fixture_wallpaper()).expect("canonicalize fixture wallpaper");
+        std::path::absolute(fixture_wallpaper()).expect("absolute fixture wallpaper");
     assert_eq!(palettes[0]["wallpaperPath"], expected_wallpaper.to_str().unwrap());
     assert_eq!(palettes[0]["dark"]["accent"], "#7aa2f7");
     assert_eq!(palettes[0]["dark"]["bg"], "#101417");
@@ -840,6 +840,23 @@ fn theme_list_reports_switcher_summaries() {
     assert_eq!(palettes[0]["light"]["accent"], "#2e64d8");
     assert_eq!(palettes[0]["light"]["colors"].as_array().unwrap().len(), 8);
     assert_eq!(palettes[1]["light"]["bg"], "#f5f7fa");
+}
+
+#[test]
+fn theme_list_keeps_a_linked_wallpaper_path() {
+    let sb = Sandbox::new();
+    std::fs::create_dir_all(&sb.palettes).unwrap();
+    write_hand_palette(&sb, "linked");
+    let link = sb.home_path.join("wall.jpg");
+    std::os::unix::fs::symlink(std::path::absolute(fixture_wallpaper()).unwrap(), &link).unwrap();
+    let file = sb.palettes.join("linked.json");
+    let mut palette: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    palette["wallpaper"] = link.to_str().unwrap().into();
+    std::fs::write(&file, palette.to_string()).unwrap();
+
+    let out = run(sb.command().args(["theme", "list"]).arg("--dir").arg(&sb.palettes));
+    let list: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(list[0]["wallpaperPath"], link.to_str().unwrap());
 }
 
 #[test]
