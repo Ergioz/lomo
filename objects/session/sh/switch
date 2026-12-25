@@ -14,7 +14,7 @@ verb_begin
 cd "$repo"
 sudo -v || verb_fail "sudo" "the password was not accepted"
 flake_of "$host"
-verb_stage 0 1 "switch $host" sudo nixos-rebuild switch "${flake_args[@]}"
+verb_stage 0 1 "switch $host" sudo nixos-rebuild switch --flake "$flake_ref#$host" "${flake_opts[@]}"
 found="$(problems)"
 if [ -n "$found" ]; then
   # The switch worked; what is listed still runs the old build or config.

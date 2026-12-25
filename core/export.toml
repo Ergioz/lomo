@@ -20,4 +20,5 @@ exclude = [
 [replace]
 "local.nix" = "core/data/local.public.nix"
 
-# The export also fails if the public copy mentions this checkout's own account, name or git identity (the values of `local.nix`).
+# The export also fails if the public copy mentions a personal value (account, name, git identity, LAN hosts) of the private
+# flake's `local.nix`, or of the checkout's when there is no private flake.

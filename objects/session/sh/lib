@@ -4,23 +4,13 @@
 # shellcheck disable=SC2034 # used by the scripts that source this file
 repo="${LOMO_ROOT:-$HOME/lomo}"
 
-# Where private hosts live when they are not in the checkout: a flake that imports lomo (`lib.mkHost`).
-private="${LOMO_PRIVATE:-$HOME/lomo-private}"
+# shellcheck source=core/sh/lib/flake.sh
+. "$repo/core/sh/lib/flake.sh"
 
 # The flake host of this machine: $LOMO_HOST, else the hostname when it is a host profile, else laptop.
 default_host() {
   local h="${LOMO_HOST:-$(hostname)}"
-  if [ -d "$repo/objects/system/nix/hosts/$h" ] || [ -d "$private/hosts/$h" ]; then printf '%s' "$h"; else printf 'laptop'; fi
-}
-
-# flake_of <host> : sets `flake_args`, the arguments of nixos-rebuild for that host. A host kept in the checkout is built from
-# the checkout; otherwise from the private flake, with the checkout in place of its pinned lomo input.
-flake_of() {
-  if [ ! -d "$repo/objects/system/nix/hosts/$1" ] && [ -d "$private/hosts/$1" ]; then
-    flake_args=(--flake "$private#$1" --override-input lomo "git+file://$repo")
-  else
-    flake_args=(--flake "$repo#$1")
-  fi
+  if host_names | grep -qxF "$h"; then printf '%s' "$h"; else printf 'laptop'; fi
 }
 
 # journal <unit>... : the journal of this boot without colour codes.

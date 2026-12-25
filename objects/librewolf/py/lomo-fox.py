@@ -16,6 +16,12 @@ NOT_CHROME = {"lomo-chrome.cfg", "chrome-checks.json"}
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lomo-fox"
 HOME = STATE / "home"  # the sandbox HOME: `lomo-ctl theme apply` renders the token file into its profile
 PROFILE = HOME / ".librewolf/default"
+# A host kept in the checkout is built from it; otherwise from the private flake (same rule as core/sh/lib/flake.sh).
+PRIVATE = Path(os.environ.get("LOMO_PRIVATE", Path.home() / "lomo-private"))
+if not (REPO / "objects/system/nix/hosts" / socket.gethostname()).is_dir() and (PRIVATE / "flake.nix").is_file():
+    HOST_FLAKE, HOST_OPTS = PRIVATE, ("--override-input", "lomo", f"git+file://{REPO}")
+else:
+    HOST_FLAKE, HOST_OPTS = REPO, ()
 HOST_ATTR = f"nixosConfigurations.{socket.gethostname()}.config.home-manager.users.{getpass.getuser()}.programs.librewolf"
 
 
@@ -80,13 +86,13 @@ def browser(full):
     if override:
         return override
     attr = f"{HOST_ATTR}.finalPackage" if full else f"{HOST_ATTR}.package"
-    out = sh("nix", "build", f"{REPO}#{attr}", "--no-link", "--print-out-paths")
+    out = sh("nix", "build", f"{HOST_FLAKE}#{attr}", *HOST_OPTS, "--no-link", "--print-out-paths")
     return out.splitlines()[-1] + "/bin/librewolf"
 
 
 def declared_prefs():
     """The prefs the module declares, so the sandbox has the layout the real profile will have."""
-    return json.loads(sh("nix", "eval", "--json", f"{REPO}#{HOST_ATTR}.profiles.default.settings"))
+    return json.loads(sh("nix", "eval", "--json", f"{HOST_FLAKE}#{HOST_ATTR}.profiles.default.settings", *HOST_OPTS))
 
 
 def lomo_ctl():
@@ -98,6 +104,11 @@ def render_tokens(home, palette, mode):
     """Run `theme apply` with HOME pointing at the sandbox so the LibreWolf target writes its `lomo-colors.css` there."""
     env = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "LOMO_PALETTE_DIR")}
     env["HOME"] = str(home)
+    # The palettes name their wallpaper under `~/Pictures/Walls`, which the module fills on a real machine.
+    walls = home / "Pictures/Walls"
+    if not walls.exists():
+        walls.parent.mkdir(parents=True, exist_ok=True)
+        walls.symlink_to(REPO / "home/assets/wallpapers")
     subprocess.run([lomo_ctl(), "theme", "apply", palette, mode, "--dir", str(REPO / "objects/theme/data/palettes"), "--skip-reloads"],
                    env=env, check=True, capture_output=True, text=True)
 

@@ -86,23 +86,34 @@ step_wallpapers() {
   ls "$dir" | wc -l | sed 's/$/ wallpapers generated/'
 }
 
+# The `local.nix` whose values must not go out: the private flake's, else the checkout's own.
+personal_strings() { # <local.nix>: one value per line
+  nix eval --raw --impure --expr \
+    "let l = import $1; in builtins.concatStringsSep \"\n\" (builtins.filter (s: s != \"\") ([ l.username l.fullName l.git.name l.git.email ] ++ builtins.filter (w: builtins.isString w && builtins.match \".*[.].*\" w != null) (builtins.split \"[[:space:]]+\" (l.extraHosts or \"\"))))"
+  echo
+}
+
 step_scan() {
-  # The forbidden strings are this checkout's own `local.nix` values (account, name, git identity, the dotted host names and
-  # addresses of `extraHosts`): nothing personal is stored
-  # in the export config itself, so the config can ship.
-  local pat bad=0 hits
+  # The forbidden strings are the personal values of `local.nix` (account, name, git identity, the dotted host names and
+  # addresses of `extraHosts`): nothing personal is stored in the export config itself, so the config can ship. The values of
+  # the neutral public `local.nix` are placeholders, not personal data, and are skipped.
+  local pat bad=0 hits src="${LOMO_PRIVATE:-$HOME/lomo-private}/local.nix"
   local -a forbid
-  mapfile -t forbid < <(nix eval --raw --impure --expr \
-    "let l = import $LOMO_ROOT/local.nix; in builtins.concatStringsSep \"\\n\" (builtins.filter (s: s != \"\") ([ l.username l.fullName l.git.name l.git.email ] ++ builtins.filter (w: builtins.isString w && builtins.match \".*[.].*\" w != null) (builtins.split \"[[:space:]]+\" (l.extraHosts or \"\"))))")
+  [ -f "$src" ] || src="$LOMO_ROOT/local.nix"
+  local values placeholders
+  values=$(personal_strings "$src")
+  placeholders=$(personal_strings "$LOMO_ROOT/core/data/local.public.nix")
+  mapfile -t forbid < <(grep -vxF -e "$placeholders" <<<"$values" || true)
+  [ "${#forbid[@]}" -gt 0 ] || echo "no personal values in $src: nothing to look for" >&2
   while IFS= read -r pat; do
     # -I skips binary files; the fonts and images carry no text of the author's.
-    hits=$(grep -rIl --exclude-dir=.git -e "$pat" "$out" || true)
+    hits=$(grep -rIlF --exclude-dir=.git -e "$pat" "$out" || true)
     if [ -n "$hits" ]; then
       echo "forbidden string '$pat' in:" >&2
       printf '  %s\n' "${hits//$out\//}" >&2
       bad=1
     fi
-  done < <(printf '%s\n' "${forbid[@]}")
+  done < <([ "${#forbid[@]}" -eq 0 ] || printf '%s\n' "${forbid[@]}")
   return $bad
 }
 

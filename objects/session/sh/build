@@ -11,5 +11,6 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 host="${1:-$(default_host)}"
 verb_begin
 cd "$repo"
-verb_stage 0 1 "build $host" nix build ".#nixosConfigurations.$host.config.system.build.toplevel" --no-link
+flake_of "$host"
+verb_stage 0 1 "build $host" nix build "$flake_ref#nixosConfigurations.$host.config.system.build.toplevel" "${flake_opts[@]}" --no-link
 verb_ok "$host builds"

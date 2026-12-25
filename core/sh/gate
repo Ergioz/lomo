@@ -15,7 +15,7 @@
 #   nix   -> nix flake check; also what a file matching no rule is taken for (*.nix, flake.lock,
 #            objects/system/nix/, objects/theme/data/, objects/lomo-ctl/rs/Cargo.*, ...)
 #   ignore-> nothing (notes and docs)
-# `nix flake check` already evaluates both hosts and builds qml-lint,
+# `nix flake check` evaluates the hosts kept in the checkout (private ones are evaluated in their own step) and builds qml-lint,
 # repo-lint and the lomo-ctl package, so the two `nixos-rebuild dry-build`s
 # only run with --full (they add the activation plan, not more evaluation).
 # Cargo runs in the background next to the nix steps; its output is printed
@@ -86,8 +86,16 @@ plan=" repo-map objects-lint export-check"
 [ "$want_nix" -eq 0 ] && [ "$want_rust" -eq 1 ] && plan="$plan nix-package"
 [ "$want_qml" -eq 1 ] && plan="$plan gallery-smoke"
 [ "$want_fox" -eq 1 ] && plan="$plan librewolf-smoke"
-# The hosts kept in this checkout; the public copy has none.
-hosts="$(ls objects/system/nix/hosts 2>/dev/null || true)"
+# shellcheck source=core/sh/lib/flake.sh
+. core/sh/lib/flake.sh
+hosts="$(host_names)"
+# Hosts of the private flake: `nix flake check` of the checkout does not see them.
+private_hosts=""
+for host in $hosts; do
+  flake_of "$host"
+  [ "$flake_ref" = "$flake_repo" ] || private_hosts="$private_hosts $host"
+done
+[ "$want_nix" -eq 0 ] || [ -z "$private_hosts" ] || plan="$plan eval-private-hosts"
 if [ "$full" -eq 1 ]; then for host in $hosts; do plan="$plan dry-build-$host"; done; fi
 [ "$want_rust" -eq 1 ] && plan="$plan cargo(background)"
 
@@ -177,8 +185,14 @@ if [ "$want_qml" -eq 1 ]; then
 fi
 
 if [ "$want_nix" -eq 1 ]; then
-  step "nix flake check (both hosts evaluated, qml-lint, repo-lint, lomo-ctl package)"
+  step "nix flake check (hosts of the checkout evaluated, qml-lint, repo-lint, lomo-ctl package)"
   nix flake check
+  for host in $private_hosts; do
+    step "evaluate private host $host"
+    flake_of "$host"
+    nix eval --raw "$flake_ref#nixosConfigurations.$host.config.system.build.toplevel.drvPath" "${flake_opts[@]}" >/dev/null
+  done
+  [ -n "$hosts" ] || printf 'gate: no host profile in the checkout or in %s: none evaluated\n' "$private"
 elif [ "$want_qml" -eq 1 ]; then
   step "nix build qml-lint + repo-lint"
   nix build .#checks.x86_64-linux.qml-lint .#checks.x86_64-linux.repo-lint --no-link
@@ -204,7 +218,8 @@ fi
 if [ "$full" -eq 1 ]; then
   for host in $hosts; do
     step "nixos-rebuild dry-build .#$host"
-    nixos-rebuild dry-build --flake ".#$host"
+    flake_of "$host"
+    nixos-rebuild dry-build --flake "$flake_ref#$host" "${flake_opts[@]}"
   done
 fi
 

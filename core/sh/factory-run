@@ -45,14 +45,15 @@ echo "factory: branch $branch, worktree $wt, log $log, budget \$$budget"
 if [ "$dry" = 1 ]; then echo "factory: dry run, nothing created"; exit 0; fi
 
 [ ! -e "$wt" ] || { echo "factory: $wt exists; remove it (git worktree remove) or pick another ticket" >&2; exit 1; }
+base="$(git rev-parse --abbrev-ref HEAD)"
 git worktree add -b "$branch" "$wt" HEAD >/dev/null
 
 # The ticket must exist on the branch. When it is already tracked in HEAD the worktree has it; otherwise copy only the
-# spec and the tickets (never the whole directory: it may hold untracked captures) and commit them. `--no-verify`:
+# top-level notes (spec, plan, checklists) and the tickets (never the whole directory: it may hold captures) and commit them. `--no-verify`:
 # bookkeeping on a factory branch, the pre-commit lint judges the work, not this copy. A failure here stops the run.
 if ! git ls-files --error-unmatch "$ticket" >/dev/null 2>&1; then
   mkdir -p "$wt/.scratch/$slug"
-  [ ! -f ".scratch/$slug/spec.md" ] || cp ".scratch/$slug/spec.md" "$wt/.scratch/$slug/"
+  find -H ".scratch/$slug" -maxdepth 1 -name '*.md' -exec cp {} "$wt/.scratch/$slug/" \;
   cp -r ".scratch/$slug/issues" "$wt/.scratch/$slug/"
   # Excluded notes (private tickets next to a public checkout) are copied for the agent and never committed.
   if ! git check-ignore -q ".scratch"; then
@@ -77,5 +78,15 @@ set +e
 )
 rc=$?
 set -e
-echo "factory: claude exited $rc; review with: git -C $wt log --oneline master..HEAD && git -C $wt diff master"
+# Excluded notes are not on the branch: the run's captures come back to the main checkout, edited notes are only reported
+# (two runs may edit the same checklist).
+if git check-ignore -q ".scratch"; then
+  if [ -d "$wt/.scratch/$slug/runs/$num" ]; then
+    mkdir -p ".scratch/$slug/runs"
+    cp -r "$wt/.scratch/$slug/runs/$num" ".scratch/$slug/runs/"
+    echo "factory: captures copied to .scratch/$slug/runs/$num"
+  fi
+  echo "factory: notes the run may have edited: diff -ru .scratch/$slug $wt/.scratch/$slug"
+fi
+echo "factory: claude exited $rc; review with: git -C $wt log --oneline $base..HEAD && git -C $wt diff $base"
 exit "$rc"

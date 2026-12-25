@@ -6,6 +6,9 @@
 
 STATE="${LOMO_STATE:-$HOME/.local/state/lomo}"
 
+# shellcheck source=core/sh/lib/flake.sh
+. "${BASH_SOURCE[0]%/*}/flake.sh"
+
 # A command whose first word is not installed runs through `nix shell nixpkgs#<word>`.
 with_tool() {
   local first="${1%% *}"
@@ -16,13 +19,17 @@ with_tool() {
 # Hash of what a green check covered: the object's files, its dependencies' files, and for an
 # object with Nix code the host profiles and the flake that enable it.
 check_hash() {
-  local n="$1" dep f hosts
+  local n="$1" dep f hosts h
   hosts="$(hosts_dir)"
   {
     owned_files "$n"
     for dep in $(list "$n" '.depends'); do owned_files "$dep"; done
     if [ -n "$(field "$n" '.nix.home // .nix.system // ""')" ]; then
       for f in "${FILES[@]}"; do case "$f" in "$hosts"/*/default.nix|flake.nix|flake.lock) printf '%s\n' "$f" ;; esac; done
+    fi
+    # Private hosts are outside the checkout, so their files are hashed by their own paths.
+    if [ -n "$(field "$n" '.nix.home // .nix.system // ""')" ]; then
+      for h in "$private"/hosts/*/default.nix "$private"/local.nix "$private"/flake.nix; do [ -f "$h" ] && printf '%s\n' "$h"; done
     fi
   } | sort -u | (cd "$ROOT" && xargs -r sha256sum) | sha256sum | cut -d' ' -f1
 }
@@ -42,19 +49,21 @@ eval_host() {
   local host="$1" opt enabled
   opt="$(field "$CHECK_OBJ" '.nix.option // ""')"
   cd "$ROOT" || return 1
+  flake_of "$host"
+  local conf="$flake_ref#nixosConfigurations.$host.config"
   # An object that declares no enable option (the `system` barrel) applies to every host: evaluate the system itself.
   # An empty option would make `config.` evaluate the whole configuration tree and never finish.
   if [ -z "$opt" ]; then
-    nix eval ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
+    nix eval "$conf.system.build.toplevel.drvPath" "${flake_opts[@]}"
     return
   fi
   if [ -n "$(field "$CHECK_OBJ" '.nix.home // ""')" ]; then
-    enabled="$(nix eval ".#nixosConfigurations.$host.config.home-manager.users" --apply "u: (builtins.head (builtins.attrValues u)).${opt}")"
+    enabled="$(nix eval "$conf.home-manager.users" "${flake_opts[@]}" --apply "u: (builtins.head (builtins.attrValues u)).${opt}")"
   else
-    enabled="$(nix eval ".#nixosConfigurations.$host.config.${opt}")"
+    enabled="$(nix eval "$conf.${opt}" "${flake_opts[@]}")"
   fi
   if [ "$enabled" != true ]; then echo "$CHECK_OBJ is not enabled on $host: nothing to evaluate"; return 0; fi
-  nix eval ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
+  nix eval "$conf.system.build.toplevel.drvPath" "${flake_opts[@]}"
 }
 
 run_dependent() { (LOMO_DEPENDENTS=0 LOMO_JSON=0 LOMO_PROGRESS_MODE=none "$SELF" "$1" check); }
@@ -98,10 +107,7 @@ cmd_check() {
   if [ -n "$(field "$n" '.nix.home // .nix.system // ""')" ]; then
     touched="$({ git -C "$ROOT" diff --name-only HEAD; git -C "$ROOT" ls-files --others --exclude-standard; } 2>/dev/null | grep -E "^$d/.*\.nix$" || true)"
     if [ -n "$touched" ] || [ "$force" = 1 ]; then
-      hosts="$(hosts_dir)"
-      for host in $(cd "$ROOT" && ls "$hosts"); do
-        [ -f "$ROOT/$hosts/$host/default.nix" ] && add "eval $host" host "$host"
-      done
+      for host in $(host_names); do add "eval $host" host "$host"; done
     fi
   fi
   if [ "${LOMO_DEPENDENTS:-1}" = 1 ]; then
