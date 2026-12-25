@@ -65,6 +65,12 @@ Item {
             scale: heroMouse.pressed ? 0.98 : 1.0
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             Rectangle {
+                anchors.fill: parent
+                radius: 12
+                visible: heroMouse.pressed
+                color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+            }
+            Rectangle {
                 visible: panel.todayFocus === 0
                 x: 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -72,12 +78,6 @@ Item {
                 height: Math.max(12, parent.height - 24)
                 radius: 1
                 color: theme.accent
-            }
-            Rectangle {
-                anchors.fill: parent
-                radius: 12
-                visible: heroMouse.pressed
-                color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
             }
 
             MouseArea {
