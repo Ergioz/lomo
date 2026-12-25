@@ -4,6 +4,7 @@
 // Today, Weather and the calendar's "today".
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: places
@@ -17,6 +18,32 @@ Item {
         function onPlacesSearchFocusRequested() {
             searchInput.focusField();
         }
+    }
+
+    // A real pointer move (over 2px, not the jitter of a panel sliding under it) hides the keyboard focus.
+    HoverHandler {
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (last.x >= 0 && Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) places.panel.placesKeyNav = false;
+            last = p;
+        }
+        onHoveredChanged: if (!hovered) last = Qt.point(-1, -1)
+    }
+
+    // Material Symbols name for a weather key from `panel.glyphFor`.
+    function weatherIcon(key) {
+        const m = {
+            "sun": "sunny",
+            "moon": "bedtime",
+            "partly": "partly_cloudy_day",
+            "cloud": "cloud",
+            "fog": "foggy",
+            "rain": "rainy",
+            "snow": "weather_snowy",
+            "thunder": "thunderstorm"
+        };
+        return m[key] || "cloud";
     }
 
     function tempOf(id) {
@@ -45,16 +72,14 @@ Item {
             visible: !places.searching
             width: parent.width
             height: panel.placesListHeight
-            radius: 14
-            gradient: theme.cardGradient
-            border.width: 1
-            border.color: theme.softBorder
+            radius: 12
+            color: theme.softCard
 
             Column {
                 anchors.centerIn: parent
                 visible: panel.places.length === 0
                 spacing: 6
-                NotchGlyph { anchors.horizontalCenter: parent.horizontalCenter; name: "globe"; size: 24; color: theme.fgMuted }
+                UiIcon { anchors.horizontalCenter: parent.horizontalCenter; theme: places.theme; name: "public"; size: 20; color: theme.fgMuted }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: panel.placesError !== "" ? panel.placesError : "No places yet"
@@ -93,16 +118,16 @@ Item {
                             required property var modelData
                             required property int index
                             readonly property bool selected: modelData.id === panel.selectedPlace
-                            readonly property bool focused: panel.listFocus === index
+                            readonly property bool focused: panel.placesKeyNav && panel.listFocus === index
                             readonly property bool rowHovered: rowMouse.containsMouse || trashBtn.hovered
                             readonly property var cur: places.tempOf(modelData.id)
                             readonly property var offset: places.offsetOf(modelData.id)
                             width: placeColumn.width
                             height: 46
-                            radius: 10
-                            color: selected ? theme.softAccent : rowHovered ? theme.softHover : theme.softDeep
-                            border.width: focused ? 1.5 : 0
-                            border.color: theme.accent
+                            radius: 6
+                            color: selected ? theme.softAccent : (focused || rowHovered) ? theme.softHover : theme.softClear
+                            scale: rowMouse.pressed ? 0.98 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                             MouseArea {
                                 id: rowMouse
@@ -110,29 +135,46 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    panel.placesKeyNav = false;
                                     panel.listFocus = row.index;
                                     panel.selectPlace(row.modelData.id);
                                 }
                             }
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                visible: rowMouse.pressed
+                                color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+                            }
+                            Rectangle {
+                                visible: row.focused
+                                x: 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 2
+                                height: Math.max(12, parent.height - 24)
+                                radius: 1
+                                color: theme.accent
+                            }
 
                             Rectangle {
                                 id: well
-                                x: 10
+                                x: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 26
                                 height: 26
-                                radius: 8
+                                radius: 6
                                 color: row.selected ? theme.accent : theme.softIconWell
-                                NotchGlyph {
+                                UiIcon {
                                     anchors.centerIn: parent
-                                    name: row.selected ? "check" : "globe"
-                                    size: 14
+                                    theme: places.theme
+                                    name: row.selected ? "check" : "public"
+                                    size: 16
                                     color: row.selected ? theme.accentFg : theme.fgMuted
                                 }
                             }
                             Column {
                                 anchors.left: well.right
-                                anchors.leftMargin: 10
+                                anchors.leftMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 120
                                 Text {
@@ -159,10 +201,11 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: row.cur !== null
                                 spacing: 4
-                                NotchGlyph {
+                                UiIcon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    name: row.cur ? panel.glyphFor(row.cur.icon, row.cur.isDay) : "cloud"
-                                    size: 14
+                                    theme: places.theme
+                                    name: places.weatherIcon(row.cur ? panel.glyphFor(row.cur.icon, row.cur.isDay) : "cloud")
+                                    size: 16
                                     color: theme.accent
                                 }
                                 Text {
@@ -201,7 +244,8 @@ Item {
                                 anchors.rightMargin: 4
                                 anchors.verticalCenter: parent.verticalCenter
                                 theme: places.theme
-                                icon: "trash"
+                                icon: "delete"
+                                label: "Remove place"
                                 tone: "danger"
                                 size: 26
                                 onClicked: panel.removePlace(row.modelData.id)
@@ -216,10 +260,8 @@ Item {
         Rectangle {
             width: parent.width
             height: places.searching ? 12 + 34 + 6 + Math.max(1, Math.min(4, panel.searchResults.length)) * 40 + 12 : 12 + 34 + 12
-            radius: 14
-            gradient: theme.cardGradient
-            border.width: 1
-            border.color: theme.softBorder
+            radius: 12
+            color: theme.softCard
 
             Column {
                 x: 12
@@ -237,6 +279,7 @@ Item {
                     text: panel.placeQuery
                     onEdited: {
                         panel.listFocus = 0;
+                        panel.placesKeyNav = false;
                         panel.searchPlaces(text);
                     }
                     onAccepted: {
@@ -259,8 +302,10 @@ Item {
                         readonly property bool focused: panel.listFocus === index
                         width: parent.width
                         height: 40
-                        radius: 10
-                        color: focused ? theme.softAccent : resultMouse.containsMouse ? theme.softHover : theme.softClear
+                        radius: 6
+                        color: (focused || resultMouse.containsMouse) ? theme.softHover : theme.softClear
+                        scale: resultMouse.pressed ? 0.98 : 1.0
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                         MouseArea {
                             id: resultMouse
@@ -269,10 +314,25 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: panel.addPlace(result.modelData)
                         }
-                        Column {
-                            x: 10
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            visible: resultMouse.pressed
+                            color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+                        }
+                        Rectangle {
+                            visible: result.focused
+                            x: 0
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 10 - 40
+                            width: 2
+                            height: Math.max(12, parent.height - 24)
+                            radius: 1
+                            color: theme.accent
+                        }
+                        Column {
+                            x: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 8 - 40
                             Text {
                                 width: parent.width
                                 text: result.modelData.name
@@ -297,6 +357,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             theme: places.theme
                             icon: "plus"
+                            label: "Add place"
                             tone: "accent"
                             size: 26
                             emphasis: result.focused

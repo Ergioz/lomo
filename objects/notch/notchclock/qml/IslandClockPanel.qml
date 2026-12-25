@@ -290,6 +290,8 @@ Item {
     property int listFocus: 0
     // Agenda and Tasks show the row focus only after the first arrow key; pointer moves, a tab change and a new view hide it.
     property bool calendarKeyNav: false
+    // Saved places show the row focus only after the first Up/Down; pointer moves, clicks and a new view hide it. Search results always show theirs.
+    property bool placesKeyNav: false
 
     readonly property string anchorKey: NotchDates.addMonths(todayKey, monthShift)
     readonly property int viewYear: NotchDates.parseKey(anchorKey).y
@@ -411,6 +413,7 @@ Item {
         viewStack = viewStack.concat([name]);
         listFocus = 0;
         calendarKeyNav = false;
+        placesKeyNav = false;
         notice = "";
         if (name === "weather") weatherSeg = 0;
         if (name === "focus") {
@@ -442,12 +445,14 @@ Item {
         viewStack = viewStack.slice(0, viewStack.length - 1);
         listFocus = 0;
         calendarKeyNav = false;
+        placesKeyNav = false;
         notice = "";
     }
 
     function selectTab(i) {
         if (i < 0 || i >= tabIcons.length) return;
         calendarKeyNav = false;
+        placesKeyNav = false;
         if (i !== tabIndex) {
             tabSlideDir = i > tabIndex ? 1 : -1;
             tabIndex = i;
@@ -885,15 +890,20 @@ Item {
         const k = event.key;
         const searching = placeQuery.trim().length >= 2;
         const count = searching ? searchResults.length : places.length;
+        // The first arrow only shows where the saved-place focus is (results keep theirs).
+        if ((k === Qt.Key_Down || k === Qt.Key_Up) && !searching && !placesKeyNav) {
+            placesKeyNav = true;
+            return true;
+        }
         if (k === Qt.Key_Down && count > 0) { listFocus = Math.min(count - 1, listFocus + 1); return true; }
         if (k === Qt.Key_Up && count > 0) { listFocus = Math.max(0, listFocus - 1); return true; }
         if (k === Qt.Key_Slash) { placesSearchFocusRequested(); return true; }
         if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) {
             if (searching) { if (searchResults[listFocus]) addPlace(searchResults[listFocus]); }
-            else if (places[listFocus]) selectPlace(places[listFocus].id);
+            else if (placesKeyNav && places[listFocus]) selectPlace(places[listFocus].id);
             return true;
         }
-        if ((k === Qt.Key_Delete || k === Qt.Key_Backspace) && !searching && places[listFocus]) {
+        if ((k === Qt.Key_Delete || k === Qt.Key_Backspace) && !searching && placesKeyNav && places[listFocus]) {
             removePlace(places[listFocus].id);
             listFocus = Math.max(0, listFocus - 1);
             return true;
