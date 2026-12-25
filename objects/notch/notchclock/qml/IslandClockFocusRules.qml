@@ -1,5 +1,6 @@
 // Rules segment of the Focus sub-view: what the app does for you, each row
-// saying what happens (title) and when (the detail, shown on hover). Changes
+// saying what happens (title) and when (the detail: on hover for a switch row,
+// a second line for an Auto/Manual row). Changes
 // are saved by the daemon and applied by `IslandWellbeing.qml`:
 //   - while a focus runs: mute notifications, pause when idle, look-away;
 //   - when a timer ends: Auto or Manual for the break and the next focus, and
@@ -95,7 +96,7 @@ Column {
         signal more()
         spacing: 6
         Text { anchors.verticalCenter: parent.verticalCenter; width: 74; text: stepper.label; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontCaption }
-        UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_left"; label: "Less"; onClicked: stepper.less() } // audit-ok: tooltip comes from label (the "width: parent.width - 24" of the cards is no icon control)
+        UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_left"; label: "Less"; onClicked: stepper.less() } // audit-ok: tooltip is the label of both arrows (the audit trips on the card widths)
         Text { anchors.verticalCenter: parent.verticalCenter; width: 56; horizontalAlignment: Text.AlignHCenter; text: stepper.value; color: rules.theme.fg; font.family: rules.theme.uiFontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
         UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_right"; label: "More"; onClicked: stepper.more() }
     }
