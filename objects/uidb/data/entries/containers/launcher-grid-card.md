@@ -23,7 +23,7 @@ Shows twice as many apps vertically as the old `126px` vertical card while reusi
 - Click / `Enter` focuses or opens the app; `Shift+Enter` opens a new window.
 
 ## Drift
-- `objects/notch/notchclock/qml/IslandClockLauncher.qml` still uses `126px` vertical cards, stretched `24x56`/`24x118` `NotchIconButton`s with `softAccent` fill, and a `1.5px` focus ring.
+- `objects/notch/notchclock/qml/IslandClockLauncher.qml` uses `UiLauncherCard` in Grid and List (migrated 2026-12-25); its remaining gaps are in `backlog.md`.
 - `UiLauncherCard` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
