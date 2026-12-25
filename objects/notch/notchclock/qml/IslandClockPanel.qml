@@ -288,6 +288,8 @@ Item {
     property string selectedDay: ""
     // Keyboard focus rows in the Calendar sub-view lists.
     property int listFocus: 0
+    // Agenda and Tasks show the row focus only after the first arrow key; pointer moves, a tab change and a new view hide it.
+    property bool calendarKeyNav: false
 
     readonly property string anchorKey: NotchDates.addMonths(todayKey, monthShift)
     readonly property int viewYear: NotchDates.parseKey(anchorKey).y
@@ -408,6 +410,7 @@ Item {
         viewSlideDir = 1;
         viewStack = viewStack.concat([name]);
         listFocus = 0;
+        calendarKeyNav = false;
         notice = "";
         if (name === "weather") weatherSeg = 0;
         if (name === "focus") {
@@ -438,6 +441,7 @@ Item {
         viewSlideDir = -1;
         viewStack = viewStack.slice(0, viewStack.length - 1);
         listFocus = 0;
+        calendarKeyNav = false;
         notice = "";
     }
 
@@ -473,6 +477,7 @@ Item {
         scrubIndex = 0;
         todayFocus = 1;
         todayKeyNav = false;
+        calendarKeyNav = false;
         notice = "";
     }
 
@@ -836,9 +841,10 @@ Item {
             const dir = (event.modifiers & Qt.ShiftModifier) || k === Qt.Key_Backtab ? -1 : 1;
             calendarSeg = (calendarSeg + dir + 3) % 3;
             listFocus = 0;
+            calendarKeyNav = false;
             return true;
         }
-        if (k >= Qt.Key_1 && k <= Qt.Key_3) { calendarSeg = k - Qt.Key_1; listFocus = 0; return true; }
+        if (k >= Qt.Key_1 && k <= Qt.Key_3) { calendarSeg = k - Qt.Key_1; listFocus = 0; calendarKeyNav = false; return true; }
         if (k === Qt.Key_N) {
             if (selectedDay === "") selectedDay = todayKey;
             if (calendarSeg === 2) return false;
@@ -853,8 +859,14 @@ Item {
             return false;
         }
         const count = calendarSeg === 0 ? agendaFlat.length : tasks.length;
+        // The first arrow only shows where the focus is; until then no key acts on a row.
+        if ((k === Qt.Key_Down || k === Qt.Key_Up) && !calendarKeyNav) {
+            calendarKeyNav = true;
+            return true;
+        }
         if (k === Qt.Key_Down && count > 0) { listFocus = Math.min(count - 1, listFocus + 1); return true; }
         if (k === Qt.Key_Up && count > 0) { listFocus = Math.max(0, listFocus - 1); return true; }
+        if (!calendarKeyNav) return false;
         if (calendarSeg === 0 && (k === Qt.Key_Delete || k === Qt.Key_Backspace)) {
             const e = agendaFlat[listFocus];
             if (e && e.removable) deleteEvent(e.uid);

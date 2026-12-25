@@ -4,6 +4,7 @@
 // daemon; nothing here talks to an account.
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: cal
@@ -22,10 +23,10 @@ Item {
     }
 
     function dayCaption(key) {
-        const prefix = key === panel.todayKey ? "TODAY"
-            : key === NotchDates.addDays(panel.todayKey, 1) ? "TOMORROW"
-            : NotchDates.dayShort[NotchDates.weekday(key)].toUpperCase();
-        return prefix + " · " + NotchDates.parseKey(key).d + " " + NotchDates.monthShort[NotchDates.parseKey(key).m0].toUpperCase();
+        const prefix = key === panel.todayKey ? "Today"
+            : key === NotchDates.addDays(panel.todayKey, 1) ? "Tomorrow"
+            : NotchDates.dayShort[NotchDates.weekday(key)];
+        return prefix + " · " + NotchDates.parseKey(key).d + " " + NotchDates.monthShort[NotchDates.parseKey(key).m0];
     }
 
     function timeRange(item) {
@@ -56,6 +57,17 @@ Item {
         return true;
     }
 
+    // A real pointer move (over 2px, not the jitter of a panel sliding under it) hides the keyboard focus.
+    HoverHandler {
+        property point last: Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.scenePosition;
+            if (last.x >= 0 && Math.abs(p.x - last.x) + Math.abs(p.y - last.y) > 2) cal.panel.calendarKeyNav = false;
+            last = p;
+        }
+        onHoveredChanged: if (!hovered) last = Qt.point(-1, -1)
+    }
+
     Connections {
         target: panel
         function onQuickAddFocusRequested() {
@@ -65,12 +77,12 @@ Item {
     }
 
     // Quick-add field (Agenda and Tasks).
-    component QuickAdd: NotchTextField {
+    component QuickAdd: UiTextField {
         id: quick
         property bool forTasks: false
         width: parent ? parent.width : 300
         theme: cal.theme
-        icon: "plus"
+        icon: "add"
         onAccepted: {
             if (text.trim() === "") return;
             const ok = quick.forTasks ? cal.runTaskAdd(text) : cal.runQuickAdd(text);
@@ -97,12 +109,14 @@ Item {
                 onTabSelected: i => {
                     panel.calendarSeg = i;
                     panel.listFocus = 0;
+                    panel.calendarKeyNav = false;
                 }
             }
             NotchIconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 theme: cal.theme
                 icon: "plus"
+                label: panel.calendarSeg === 2 ? "Add task" : "Add event"
                 tone: "accent"
                 emphasis: true
                 onClicked: {
@@ -161,14 +175,12 @@ Item {
                                 visible: panel.agendaDays.length === 0
                                 width: parent.width
                                 height: 96
-                                radius: 14
-                                gradient: theme.cardGradient
-                                border.width: 1
-                                border.color: theme.softBorder
+                                radius: 12
+                                color: theme.cardFill
                                 Column {
                                     anchors.centerIn: parent
                                     spacing: 6
-                                    NotchGlyph { anchors.horizontalCenter: parent.horizontalCenter; name: "calendar"; size: 24; color: theme.fgMuted }
+                                    UiIcon { anchors.horizontalCenter: parent.horizontalCenter; theme: cal.theme; name: "calendar_today"; size: 20; color: theme.fgMuted }
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: panel.calendarError !== "" ? panel.calendarError : "Nothing planned"
@@ -201,23 +213,17 @@ Item {
                                     }
                                     width: agendaColumn.width
                                     height: 12 + 14 + modelData.items.length * 40 + 6
-                                    radius: 14
-                                    gradient: theme.cardGradient
-                                    border.width: 1
-                                    border.color: theme.softBorder
+                                    radius: 12
+                                    color: theme.cardFill
 
                                     Column {
                                         x: 12
                                         y: 12
                                         width: parent.width - 24
-                                        Text {
+                                        UiSectionLabel {
                                             height: 14
+                                            theme: cal.theme
                                             text: cal.dayCaption(dayCard.modelData.key)
-                                            color: theme.accent
-                                            font.family: theme.uiFontFamily
-                                            font.pixelSize: NotchMetrics.fontMicro
-                                            font.weight: Font.Bold
-                                            font.letterSpacing: 1.0
                                         }
                                         Repeater {
                                             model: dayCard.modelData.items
@@ -225,19 +231,39 @@ Item {
                                                 id: row
                                                 required property var modelData
                                                 required property int index
-                                                readonly property bool focused: panel.listFocus === dayCard.firstFlat + index
+                                                readonly property bool focused: panel.calendarKeyNav && panel.listFocus === dayCard.firstFlat + index
                                                 readonly property bool rowHovered: rowMouse.containsMouse || eventTrashBtn.hovered
                                                 width: parent.width
                                                 height: 40
-                                                radius: 10
-                                                color: focused ? theme.softAccent : rowHovered ? theme.softHover : theme.softClear
+                                                radius: 6
+                                                color: (focused || rowHovered) ? theme.softHover : theme.softClear
+                                                scale: rowMouse.pressed ? 0.98 : 1.0
+                                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                                 MouseArea {
                                                     id: rowMouse
                                                     anchors.fill: parent
                                                     hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: panel.listFocus = dayCard.firstFlat + row.index
+                                                    onClicked: {
+                                                        panel.calendarKeyNav = false;
+                                                        panel.listFocus = dayCard.firstFlat + row.index;
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    radius: parent.radius
+                                                    visible: rowMouse.pressed
+                                                    color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+                                                }
+                                                Rectangle {
+                                                    visible: row.focused
+                                                    x: 0
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 2
+                                                    height: Math.max(12, parent.height - 24)
+                                                    radius: 1
+                                                    color: theme.accent
                                                 }
 
                                                 Column {
@@ -298,6 +324,7 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     theme: cal.theme
                                                     icon: "trash"
+                                                    label: "Delete event"
                                                     tone: "danger"
                                                     size: 26
                                                     onClicked: panel.deleteEvent(row.modelData.event.uid)
@@ -326,10 +353,8 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: 66
-                        radius: 14
-                        gradient: theme.cardGradient
-                        border.width: 1
-                        border.color: theme.softBorder
+                        radius: 12
+                        color: theme.cardFill
                         Row {
                             anchors.fill: parent
                             anchors.margins: 6
@@ -342,11 +367,19 @@ Item {
                                     readonly property bool isActive: key === panel.activeDay
                                     width: (parent.width) / 7
                                     height: parent.height
-                                    radius: 10
+                                    radius: 6
                                     color: isActive ? theme.softAccent : dayMouse.containsMouse ? theme.softHover : theme.softClear
+                                    scale: dayMouse.pressed ? 0.98 : 1.0
+                                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: parent.radius
+                                        visible: dayMouse.pressed
+                                        color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+                                    }
                                     Column {
                                         anchors.centerIn: parent
-                                        spacing: 2
+                                        spacing: 3
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: NotchDates.dayLetters[dayCell.index]
@@ -365,7 +398,7 @@ Item {
                                         Row {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             height: 5
-                                            spacing: 2
+                                            spacing: 3
                                             Repeater {
                                                 model: panel.dayMarks[dayCell.key] || []
                                                 Rectangle {
@@ -395,23 +428,17 @@ Item {
                         visible: panel.dayAllDay.length > 0
                         width: parent.width
                         height: 34
-                        radius: 14
-                        gradient: theme.cardGradient
-                        border.width: 1
-                        border.color: theme.softBorder
+                        radius: 12
+                        color: theme.cardFill
                         Row {
                             x: 12
                             width: parent.width - 24
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 10
-                            Text {
+                            spacing: 8
+                            UiSectionLabel {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "ALL DAY"
-                                color: theme.accent
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontMicro
-                                font.weight: Font.Bold
-                                font.letterSpacing: 1.0
+                                theme: cal.theme
+                                text: "All day"
                             }
                             Repeater {
                                 model: panel.dayAllDay.slice(0, 2)
@@ -442,10 +469,8 @@ Item {
                         id: timeline
                         width: parent.width
                         height: panel.timelineHeight
-                        radius: 14
-                        gradient: theme.cardGradient
-                        border.width: 1
-                        border.color: theme.softBorder
+                        radius: 12
+                        color: theme.cardFill
                         readonly property int hourHeight: 20
                         readonly property var timed: panel.dayEvents.filter(e => !e.allDay)
                         // Greedy lanes so overlapping events sit side by side.
@@ -481,7 +506,7 @@ Item {
                                     x: 34
                                     width: parent.width - 34
                                     height: 1
-                                    color: theme.softBorder
+                                    color: theme.softTrack
                                 }
                             }
                         }
@@ -499,7 +524,7 @@ Item {
                                 y: 12 + startH * timeline.hourHeight + 1
                                 width: laneWidth - 2
                                 height: Math.max(14, (endH - startH) * timeline.hourHeight - 2)
-                                radius: 8
+                                radius: 6
                                 color: cal.calendarTone(modelData.item.event.calendar) === 1 ? theme.softPaper : theme.softAccent
                                 clip: true
                                 Rectangle {
@@ -571,16 +596,14 @@ Item {
                             id: tasksCard
                             width: parent.width
                             height: Math.max(80, 12 + panel.tasks.length * 36 + 12)
-                            radius: 14
-                            gradient: theme.cardGradient
-                            border.width: 1
-                            border.color: theme.softBorder
+                            radius: 12
+                            color: theme.cardFill
 
                             Column {
                                 anchors.centerIn: parent
                                 visible: panel.tasks.length === 0
                                 spacing: 6
-                                NotchGlyph { anchors.horizontalCenter: parent.horizontalCenter; name: "check"; size: 22; color: theme.fgMuted }
+                                UiIcon { anchors.horizontalCenter: parent.horizontalCenter; theme: cal.theme; name: "check"; size: 20; color: theme.fgMuted }
                                 Text {
                                     text: "No tasks"
                                     color: theme.fgMuted
@@ -599,12 +622,14 @@ Item {
                                         id: taskRow
                                         required property var modelData
                                         required property int index
-                                        readonly property bool focused: panel.listFocus === index
+                                        readonly property bool focused: panel.calendarKeyNav && panel.listFocus === index
                                         readonly property bool rowHovered: taskMouse.containsMouse || taskTrashBtn.hovered
                                         width: parent.width
                                         height: 36
-                                        radius: 10
-                                        color: focused ? theme.softAccent : rowHovered ? theme.softHover : theme.softClear
+                                        radius: 6
+                                        color: (focused || rowHovered) ? theme.softHover : theme.softClear
+                                        scale: taskMouse.pressed ? 0.98 : 1.0
+                                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                         MouseArea {
                                             id: taskMouse
@@ -612,26 +637,42 @@ Item {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
+                                                panel.calendarKeyNav = false;
                                                 panel.listFocus = taskRow.index;
                                                 panel.toggleTask(taskRow.modelData.uid, !taskRow.modelData.done);
                                             }
                                         }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: parent.radius
+                                            visible: taskMouse.pressed
+                                            color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
+                                        }
+                                        Rectangle {
+                                            visible: taskRow.focused
+                                            x: 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 2
+                                            height: Math.max(12, parent.height - 24)
+                                            radius: 1
+                                            color: theme.accent
+                                        }
 
+                                        // Flat checkbox (entry `checkbox`): 16px, radius 4, no border.
                                         Rectangle {
                                             x: 8
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 18
-                                            height: 18
-                                            radius: 8
-                                            color: taskRow.modelData.done ? theme.accent : theme.softClear
-                                            border.width: taskRow.modelData.done ? 0 : 1.5
-                                            border.color: theme.fgMuted
-                                            NotchGlyph {
+                                            width: 16
+                                            height: 16
+                                            radius: 4
+                                            color: taskRow.modelData.done ? theme.softAccent : theme.softIconWell
+                                            UiIcon {
                                                 visible: taskRow.modelData.done
                                                 anchors.centerIn: parent
+                                                theme: cal.theme
                                                 name: "check"
-                                                size: 12
-                                                color: theme.accentFg
+                                                size: 10
+                                                color: theme.accent
                                             }
                                         }
                                         Column {
@@ -663,6 +704,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             theme: cal.theme
                                             icon: "trash"
+                                            label: "Delete task"
                                             tone: "danger"
                                             size: 26
                                             onClicked: {
