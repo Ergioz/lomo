@@ -1,0 +1,31 @@
+# CI on GitHub: what can be checked without a desktop session. The gallery and LibreWolf smoke tests stay in `lomo core gate`.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Flake checks (lints, manifests, lomo-ctl package)
+        run: nix flake check --print-build-logs
+      - name: Evaluate a host made from the template
+        run: ./core/sh/ci-host
+      - name: Repo map
+        run: nix shell nixpkgs#yq-go -c ./core/sh/lomo-map --check
+      - name: Rust lint and tests
+        working-directory: objects/lomo-ctl/rs
+        run: |
+          nix develop ../../..#lomo-ctl -c cargo clippy --all-targets -- -D warnings
+          nix develop ../../..#lomo-ctl -c cargo test

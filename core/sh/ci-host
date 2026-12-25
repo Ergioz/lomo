@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Evaluate (no build) a host made from the template, as a new user would get it. CI runs it: the public checkout keeps no host,
+# so `nix flake check` alone evaluates none. It works on a throwaway copy of the checkout.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+git clone -q "$root" "$tmp/lomo"
+host="$tmp/lomo/objects/system/nix/hosts/ci"
+mkdir -p "$host"
+cp "$root/objects/system/data/host-template/default.nix" "$host/default.nix"
+cp "$root/core/data/ci-hardware-configuration.nix" "$host/hardware-configuration.nix"
+# Flakes only see files git knows about.
+git -C "$tmp/lomo" add objects/system/nix/hosts/ci
+nix eval --raw "$tmp/lomo#nixosConfigurations.ci.config.system.build.toplevel.drvPath"
+echo
+echo "ci-host: the template host evaluates"

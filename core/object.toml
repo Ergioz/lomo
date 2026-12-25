@@ -7,7 +7,7 @@ summary = "The lomo dispatcher, manifest format, ownership lint, call log and ch
 
 # Files outside `core/` that core owns: shared by every object, so no object may claim them.
 owns = [
-  "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "docs/guide.md", "docs/screenshots/*", "flake.nix", "flake.lock", "local.nix", "install.sh", ".gitignore", ".githooks/*", ".obsidian/*",
+  "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "docs/guide.md", "docs/screenshots/*", ".github/*", "flake.nix", "flake.lock", "local.nix", "install.sh", ".gitignore", ".githooks/*", ".obsidian/*",
   "AGENTS.md", "CLAUDE.md", "CODING_STANDARDS.md", "GLOSSARY.md", "README.md",
   ".scratch/*",
   # General docs (the ones that belong to one object are claimed by it: verify-ui, niri, theme-pipeline, notch).
