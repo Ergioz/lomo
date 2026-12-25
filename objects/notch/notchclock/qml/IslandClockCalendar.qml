@@ -177,7 +177,7 @@ Item {
                                 width: parent.width
                                 height: 96
                                 radius: 12
-                                color: theme.cardFill
+                                color: theme.softCard
                                 Column {
                                     anchors.centerIn: parent
                                     spacing: 6
@@ -215,7 +215,7 @@ Item {
                                     width: agendaColumn.width
                                     height: 12 + 14 + modelData.items.length * 40 + 6
                                     radius: 12
-                                    color: theme.cardFill
+                                    color: theme.softCard
 
                                     Column {
                                         x: 12
@@ -324,7 +324,7 @@ Item {
                                                     anchors.rightMargin: 4
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     theme: cal.theme
-                                                    icon: "trash"
+                                                    icon: "delete"
                                                     label: "Delete event"
                                                     tone: "danger"
                                                     size: 26
@@ -355,7 +355,7 @@ Item {
                         width: parent.width
                         height: 66
                         radius: 12
-                        color: theme.cardFill
+                        color: theme.softCard
                         Row {
                             anchors.fill: parent
                             anchors.margins: 6
@@ -430,7 +430,7 @@ Item {
                         width: parent.width
                         height: 34
                         radius: 12
-                        color: theme.cardFill
+                        color: theme.softCard
                         Row {
                             x: 12
                             width: parent.width - 24
@@ -471,7 +471,7 @@ Item {
                         width: parent.width
                         height: panel.timelineHeight
                         radius: 12
-                        color: theme.cardFill
+                        color: theme.softCard
                         readonly property int hourHeight: 20
                         readonly property var timed: panel.dayEvents.filter(e => !e.allDay)
                         // Greedy lanes so overlapping events sit side by side.
@@ -598,7 +598,7 @@ Item {
                             width: parent.width
                             height: Math.max(80, 12 + panel.tasks.length * 36 + 12)
                             radius: 12
-                            color: theme.cardFill
+                            color: theme.softCard
 
                             Column {
                                 anchors.centerIn: parent
@@ -704,7 +704,7 @@ Item {
                                             anchors.rightMargin: 4
                                             anchors.verticalCenter: parent.verticalCenter
                                             theme: cal.theme
-                                            icon: "trash"
+                                            icon: "delete"
                                             label: "Delete task"
                                             tone: "danger"
                                             size: 26
