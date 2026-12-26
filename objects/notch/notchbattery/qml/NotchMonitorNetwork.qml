@@ -604,7 +604,7 @@ Item {
                             width: badgeTxt.implicitWidth + 8
                             height: 16
                             radius: 4
-                            color: theme.softDeep
+                            color: nRow.kbdFocused || nRowMouse.containsMouse ? theme.softDeep : theme.controlFill(parent)
 
                             Text {
                                 id: badgeTxt

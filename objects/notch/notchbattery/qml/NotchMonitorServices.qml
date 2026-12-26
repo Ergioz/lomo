@@ -460,7 +460,7 @@ Item {
                                 width: scopeTxt.implicitWidth + 8
                                 height: 16
                                 radius: 4
-                                color: theme.softDeep
+                                color: sRow.expanded || sRow.kbdFocused || sRowMouse.containsMouse ? theme.softDeep : theme.controlFill(parent)
 
                                 Text {
                                     id: scopeTxt

@@ -570,7 +570,7 @@ Item {
                         anchors.rightMargin: 8
                         anchors.bottom: parent.bottom
                         height: 1
-                        color: theme.softTrack
+                        color: theme.trackFill(parent)
                         opacity: 0.4
                     }
                 }

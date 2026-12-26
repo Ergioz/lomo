@@ -479,7 +479,7 @@ Item {
                         anchors.bottom: parent.bottom
                         width: parent.width * Math.min(1, Math.max(0, pRow.modelData.ratio || 0))
                         radius: 6
-                        color: theme.softAccent
+                        color: theme.whiteInSection(parent) ? theme.softAccentFill : theme.softAccent
                         opacity: 0.45
                         Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                     }
