@@ -67,17 +67,19 @@ Item {
         spacing: 8
 
         // --- Weather hero ---
+        // A clickable section: `sectionCurrent` while it is the current block (entry `surfaces`).
         Rectangle {
             id: hero
+            readonly property bool uiSection: true
             width: parent.width
             height: panel.heroHeight
-            radius: 12
-            color: ((panel.todayKeyNav && panel.todayFocus === 0) || heroMouse.containsMouse) ? theme.softHover : theme.softAccent
+            radius: 6
+            color: ((panel.todayKeyNav && panel.todayFocus === 0) || heroMouse.containsMouse) ? theme.sectionCurrent : theme.sectionFill
             scale: heroMouse.pressed ? 0.98 : 1.0
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             Rectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: 6
                 visible: heroMouse.pressed
                 color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
             }
@@ -144,12 +146,11 @@ Item {
                     anchors.rightMargin: 32
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
-                    NotchPill {
+                    UiButton {
                         anchors.right: parent.right
                         theme: today.theme
-                        icon: "globe"
-                        label: panel.placeName
-                        inCard: true
+                        icon: "public"
+                        text: panel.placeName
                         onClicked: panel.pushView("places")
                     }
                     Text {
@@ -250,10 +251,11 @@ Item {
         // --- Month card with attached footer ---
         Rectangle {
             id: monthCard
+            readonly property bool uiSection: true
             width: parent.width
             height: panel.monthCardHeight
-            radius: 12
-            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.softHover : theme.softCard
+            radius: 6
+            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.sectionCurrent : theme.sectionFill
             Rectangle {
                 visible: panel.todayKeyNav && panel.todayFocus === 1
                 x: 0

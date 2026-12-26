@@ -1,6 +1,6 @@
 // Clock panel for the AMOLED notch.
 //
-// Three tabs under the shared H3 header:
+// One page card (`UiPageCard`) with the three tabs as its rail; sub-views swap the rail for a back button:
 //   0. TODAY      — weather hero + full month. The hero opens the Weather
 //                   sub-view (24h scrub chart, metrics, 7 days; Places hangs
 //                   off it), the month footer opens the Calendar sub-view
@@ -639,27 +639,31 @@ Item {
         return folderHeight + dayListHeight;
     }
     // Calendar
-    readonly property int agendaMaxHeight: 270
+    // The section under the folder tabs of Calendar and Focus pads its content by 12.
+    readonly property int sectionPad: 12
+    readonly property int agendaMaxHeight: 250
+    // Days are told apart by 12 of space: a label of 14 and the rows of 40.
     readonly property int agendaContentHeight: {
         let total = 0;
-        for (let i = 0; i < agendaDays.length; i++) total += 12 + 14 + agendaDays[i].items.length * 40 + 6 + 8;
-        return agendaDays.length === 0 ? 96 : total - 8;
+        for (let i = 0; i < agendaDays.length; i++) total += 14 + agendaDays[i].items.length * 40 + 12;
+        return agendaDays.length === 0 ? 96 : total - 12;
     }
-    readonly property int tasksContentHeight: 46 + Math.max(80, 12 + tasks.length * 38 + 12)
-    readonly property int timelineHeight: 12 + 12 * 20 + 12
+    readonly property int tasksContentHeight: 46 + Math.max(80, tasks.length * 38)
+    readonly property int timelineHeight: 6 + 12 * 20 + 6
+    readonly property int weekStripHeight: 54
     readonly property var dayAllDay: dayEvents.filter(e => e.allDay)
-    readonly property int allDayRowHeight: dayAllDay.length > 0 ? 34 + 8 : 0
+    readonly property int allDayRowHeight: dayAllDay.length > 0 ? 24 + 8 : 0
     readonly property int calendarBodyHeight: {
-        if (calendarSeg === 0) return tabHeight + 8 + 46 + (notice !== "" ? 20 : 0) + Math.min(agendaMaxHeight, agendaContentHeight);
-        if (calendarSeg === 1) return tabHeight + 8 + 66 + 8 + allDayRowHeight + timelineHeight;
-        return tabHeight + 8 + Math.min(agendaMaxHeight, tasksContentHeight);
+        if (calendarSeg === 0) return folderHeight + 2 * sectionPad + 46 + (notice !== "" ? 20 : 0) + Math.min(agendaMaxHeight, agendaContentHeight);
+        if (calendarSeg === 1) return folderHeight + 2 * sectionPad + weekStripHeight + 8 + allDayRowHeight + timelineHeight;
+        return folderHeight + 2 * sectionPad + Math.min(agendaMaxHeight, tasksContentHeight);
     }
-    // Places
+    // Places: the saved list and the search field are two groups of one section, 12 apart.
     readonly property int placeRows: Math.min(4, Math.max(1, places.length))
-    readonly property int placesListHeight: places.length === 0 ? 96 : 12 + placeRows * 46 + (placeRows - 1) * 6 + 12
+    readonly property int placesListHeight: places.length === 0 ? 96 : placeRows * 46 + (placeRows - 1) * 6
     readonly property int placesBodyHeight: placeQuery.trim().length >= 2
         ? 12 + 34 + 6 + Math.max(1, Math.min(4, searchResults.length)) * 40 + 12
-        : placesListHeight + 6 + (12 + 34 + 12)
+        : 12 + placesListHeight + 12 + 34 + 12
     // New event
     readonly property int eventBodyHeight: 12 + 38 + 8 + 5 * 30 + 4 * 4 + 12
 
@@ -682,14 +686,13 @@ Item {
         return heroHeight + 8 + monthCardHeight;
     }
     readonly property int hintHeight: NotchFormat.hintFooterHeight(hintRows.length, hintsExpanded)
-    // Gap above the footer plus the footer itself (shown whenever the active page has shortcuts).
-    readonly property int footerHeight: hintRows.length > 0 ? 10 + hintHeight : 0
 
-    readonly property real preferredWidth: 392
-    // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66.
-    // Weather is one page card (UI database entry `surfaces`): 6 of card padding above the head and below the body.
-    readonly property bool pageCard: tabIndex === tabToday && view === "weather"
-    readonly property real preferredHeight: 66 + NotchMetrics.panelHeaderHeight + (pageCard ? 12 : 10) + bodyHeight + footerHeight
+    // 392 plus the 44 the rail takes with its spacing, for every page so the panel does not change width between them.
+    readonly property real preferredWidth: 436
+    // Every page is one page card (UI database entry `surfaces`): 6 of padding above the head and below the body.
+    readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + bodyHeight + 6
+    // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66; the footer sits 10 under the card.
+    readonly property real preferredHeight: 66 + pageCardHeight + 10 + hintHeight
 
     // Agenda: upcoming days with events, from the selected day, up to 7 days
     // that have something (the daemon window is ~3 weeks).
@@ -1015,43 +1018,47 @@ Item {
     }
 
     // ----------------------------------------------------------------
+    // The page card: main pages (Today, Wellbeing, Launcher) have the rail and no back, sub-pages the back and no rail.
     UiPageCard {
         id: pageChrome
-        visible: panel.pageCard
         width: parent.width
         theme: panel.theme
         title: panel.headerTitle
         subtitle: panel.headerSubtitle
-        showBack: true
-        bodyHeight: body.height
+        showBack: panel.inSubView
+        railItems: panel.inSubView ? [] : [
+            { icon: "cloud", name: panel.tabLabels[0] },
+            { icon: "show_chart", name: panel.tabLabels[1] },
+            { icon: "search", name: panel.tabLabels[2] }
+        ]
+        currentIndex: panel.tabIndex
+        bodyHeight: panel.bodyHeight
         onBackClicked: panel.popView()
+        onCloseClicked: panel.closeRequested()
+        onTabSelected: idx => panel.selectTab(idx)
+    }
+
+    // The one footer of the panel, under the card.
+    NotchHintFooter {
+        visible: panel.hintRows.length > 0
+        y: pageChrome.height + 10
+        width: parent.width
+        theme: panel.theme
+        expanded: panel.hintsExpanded
+        rows: panel.hintRows
+        onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
     }
 
     Column {
         anchors.fill: parent
-        topPadding: panel.pageCard ? pageChrome.contentY : 0
-        spacing: panel.pageCard ? 0 : 10
-
-        NotchPanelHeader {
-            visible: !panel.pageCard
-            width: parent.width
-            theme: panel.theme
-            title: panel.headerTitle
-            subtitle: panel.headerSubtitle
-            showBack: panel.inSubView
-            tabIcons: panel.inSubView ? [] : panel.tabIcons
-            tabLabels: panel.inSubView ? [] : panel.tabLabels
-            currentIndex: panel.tabIndex
-            onBackClicked: panel.popView()
-            onCloseClicked: panel.closeRequested()
-            onTabSelected: idx => panel.selectTab(idx)
-        }
+        topPadding: pageChrome.contentY
+        spacing: 0
 
         Item {
             id: body
             readonly property var ownerPanel: panel
-            x: panel.pageCard ? pageChrome.contentX : 0
-            width: panel.pageCard ? pageChrome.contentWidth : parent.width
+            x: pageChrome.contentX
+            width: pageChrome.contentWidth
             height: panel.bodyHeight
             clip: true
 
@@ -1202,20 +1209,5 @@ Item {
             }
         }
 
-        // Under the page card: its 6 of padding and the 10 before the footer.
-        Item {
-            visible: panel.pageCard
-            width: 1
-            height: 16
-        }
-
-        NotchHintFooter {
-            visible: panel.hintRows.length > 0
-            width: parent.width
-            theme: panel.theme
-            expanded: panel.hintsExpanded
-            rows: panel.hintRows
-            onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-        }
     }
 }

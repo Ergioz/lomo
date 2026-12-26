@@ -24,7 +24,7 @@ Item {
     Binding {
         target: panel
         property: "wbBodyHeight"
-        value: Math.min(view.maxBody, panel.segmentHeight + 8 + view.contentHeight)
+        value: Math.min(view.maxBody, panel.segmentHeight + 8 + 2 * panel.sectionPad + view.contentHeight)
         when: view.shown
     }
 
@@ -179,9 +179,17 @@ Item {
             onItemSelected: i => panel.screenSeg = i
         }
 
-        Flickable {
+        // The one section under the Day / Week switch (entry `surfaces`).
+        UiSection {
             width: parent.width
             height: parent.height - panel.segmentHeight - 8
+            theme: view.theme
+
+        Flickable {
+            x: panel.sectionPad
+            y: panel.sectionPad
+            width: parent.width - 2 * panel.sectionPad
+            height: parent.height - 2 * panel.sectionPad
             contentHeight: view.contentHeight
             clip: true
             interactive: contentHeight > height
@@ -194,16 +202,12 @@ Item {
                 width: parent.width
                 spacing: 6
 
-                Rectangle {
+                Item {
                     width: parent.width
-                    radius: 12
-                    color: view.theme.softCard
-                    height: dayInner.implicitHeight + 24
+                    height: dayInner.implicitHeight
                     Column {
                         id: dayInner
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
+                        width: parent.width
                         spacing: 8
 
                         Row {
@@ -287,16 +291,12 @@ Item {
                 width: parent.width
                 spacing: 6
 
-                Rectangle {
+                Item {
                     width: parent.width
-                    radius: 12
-                    color: view.theme.softCard
-                    height: weekInner.implicitHeight + 24
+                    height: weekInner.implicitHeight
                     Column {
                         id: weekInner
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
+                        width: parent.width
                         spacing: 8
 
                         Row {
@@ -395,6 +395,7 @@ Item {
                     }
                 }
             }
+        }
         }
     }
 }

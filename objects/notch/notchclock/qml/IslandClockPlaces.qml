@@ -63,17 +63,22 @@ Item {
         return parts.join(" · ");
     }
 
-    Column {
+    // One section for the page; the saved list and the search field are told apart by space.
+    UiSection {
         anchors.fill: parent
-        spacing: 6
+        theme: places.theme
+
+    Column {
+        x: 12
+        y: 12
+        width: parent.width - 24
+        spacing: 12
 
         // --- Saved places ---
-        Rectangle {
+        Item {
             visible: !places.searching
             width: parent.width
             height: panel.placesListHeight
-            radius: 12
-            color: theme.softCard
 
             Column {
                 anchors.centerIn: parent
@@ -98,10 +103,8 @@ Item {
 
             Flickable {
                 visible: panel.places.length > 0
-                x: 12
-                y: 12
-                width: parent.width - 24
-                height: parent.height - 24
+                width: parent.width
+                height: parent.height
                 contentHeight: placeColumn.implicitHeight
                 clip: true
                 interactive: contentHeight > height
@@ -125,7 +128,7 @@ Item {
                             width: placeColumn.width
                             height: 46
                             radius: 6
-                            color: selected ? theme.softAccent : (focused || rowHovered) ? theme.softHover : theme.softClear
+                            color: selected ? theme.softAccent : (focused || rowHovered) ? theme.sectionCurrent : theme.sectionFill
                             scale: rowMouse.pressed ? 0.98 : 1.0
                             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
@@ -260,16 +263,12 @@ Item {
         }
 
         // --- Search field (and its results) ---
-        Rectangle {
+        Item {
             width: parent.width
-            height: places.searching ? 12 + 34 + 6 + Math.max(1, Math.min(4, panel.searchResults.length)) * 40 + 12 : 12 + 34 + 12
-            radius: 12
-            color: theme.softCard
+            height: places.searching ? 34 + 6 + Math.max(1, Math.min(4, panel.searchResults.length)) * 40 : 34
 
             Column {
-                x: 12
-                y: 12
-                width: parent.width - 24
+                width: parent.width
                 spacing: 6
 
                 NotchTextField {
@@ -277,6 +276,8 @@ Item {
                     width: parent.width
                     height: 34
                     theme: places.theme
+                    // The well turns white in a light section (entry `surfaces`).
+                    color: places.theme.controlFill(searchInput)
                     icon: "search"
                     placeholder: "Add a city…"
                     text: panel.placeQuery
@@ -310,7 +311,7 @@ Item {
                         width: parent.width
                         height: 40
                         radius: 6
-                        color: (focused || resultMouse.containsMouse) ? theme.softHover : theme.softClear
+                        color: (focused || resultMouse.containsMouse) ? theme.sectionCurrent : theme.sectionFill
                         scale: resultMouse.pressed ? 0.98 : 1.0
                         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
@@ -386,5 +387,6 @@ Item {
                 }
             }
         }
+    }
     }
 }
