@@ -499,7 +499,7 @@ Item {
                                     x: 34
                                     width: parent.width - 34
                                     height: 1
-                                    color: theme.softTrack
+                                    color: theme.trackFill(parent)
                                 }
                             }
                         }
