@@ -19,6 +19,11 @@ Rectangle {
     property bool echoPassword: false
     property int trailingInset: 0
     property var nextFocusItem: null
+    // A warning about this field or its form: it takes the text's place, after a `warning` icon, until the owner clears it (on `edited`). The text is kept.
+    property string message: ""
+    readonly property bool warned: message !== ""
+    property real offset: 0
+    property bool moving: false
     readonly property bool hasFocus: input.activeFocus || previewFocused
     readonly property bool inputActiveFocus: input.activeFocus
 
@@ -29,6 +34,18 @@ Rectangle {
 
     function focusField() {
         input.forceActiveFocus();
+    }
+
+    // Focus after a pane slide-in settles (120 ms), only if `guard` still says so.
+    property var deferredFocusGuard: null
+    function focusDeferred(guard) {
+        deferredFocusGuard = guard || null;
+        focusDelay.restart();
+    }
+    Timer {
+        id: focusDelay
+        interval: 120
+        onTriggered: if (!field.deferredFocusGuard || field.deferredFocusGuard()) field.focusField()
     }
 
     function clearFocus() {
@@ -63,11 +80,11 @@ Rectangle {
         id: lead
         x: field.dense ? 8 : 12
         anchors.verticalCenter: parent.verticalCenter
-        visible: field.icon !== ""
+        visible: field.warned || field.icon !== ""
         theme: field.theme
-        name: field.icon
+        name: field.warned ? "warning" : field.icon
         size: 16
-        color: field.enabled && field.hasFocus ? field.theme.accent : field.theme.fgMuted
+        color: field.enabled && field.hasFocus && !field.warned ? field.theme.accent : field.theme.fgMuted
     }
 
     Rectangle {
@@ -107,6 +124,7 @@ Rectangle {
         echoMode: field.echoPassword ? TextInput.Password : TextInput.Normal
         maximumLength: field.maximumLength
         clip: true
+        opacity: field.warned ? 0 : 1
         onTextEdited: field.edited()
         Keys.onReturnPressed: field.accepted()
         Keys.onEnterPressed: field.accepted()
@@ -132,6 +150,56 @@ Rectangle {
             font.pixelSize: field.fontSize
             elide: Text.ElideRight
         }
+    }
+
+    // The warning: one too long scrolls once, then is cut, like the title of `cover-plate`.
+    Item {
+        id: warning
+        anchors.fill: input
+        visible: field.warned
+        clip: true
+
+        Text {
+            id: warningText
+            x: -field.offset
+            width: field.moving ? implicitWidth : warning.width
+            anchors.verticalCenter: parent.verticalCenter
+            text: field.message
+            color: field.theme.fgMuted
+            font.family: field.theme.uiFontFamily
+            font.pixelSize: field.fontSize
+            elide: field.moving ? Text.ElideNone : Text.ElideRight
+        }
+        Text {
+            visible: field.moving
+            x: warningText.x + warningText.implicitWidth + 24
+            anchors.verticalCenter: parent.verticalCenter
+            text: field.message
+            color: warningText.color
+            font: warningText.font
+        }
+    }
+
+    // One pass of the warning, if it does not fit: when it appears, and again on the pointer over the field.
+    function replay() {
+        run.stop();
+        offset = 0;
+        moving = false;
+        if (warned && warningText.implicitWidth > warning.width) run.start();
+    }
+    onMessageChanged: Qt.callLater(replay)
+    Component.onCompleted: Qt.callLater(replay)
+
+    HoverHandler {
+        onHoveredChanged: if (hovered && !run.running) field.replay()
+    }
+
+    SequentialAnimation {
+        id: run
+        PauseAnimation { duration: 1200 }
+        ScriptAction { script: field.moving = true }
+        NumberAnimation { target: field; property: "offset"; from: 0; to: warningText.implicitWidth + 24; duration: (warningText.implicitWidth + 24) / 30 * 1000 }
+        ScriptAction { script: { field.moving = false; field.offset = 0; } }
     }
 
     MouseArea {

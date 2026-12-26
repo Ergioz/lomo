@@ -116,22 +116,12 @@ Item {
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
                             }
-                            Row {
+                            UiSessionDots {
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 6
-                                Repeater {
-                                    model: wb.cycleLength
-                                    Rectangle {
-                                        required property int index
-                                        readonly property int filled: wb.phase === "break" && wb.longBreak ? wb.cycleLength : wb.dotsDone
-                                        width: 8
-                                        height: 8
-                                        radius: 4
-                                        color: index < filled ? theme.accent : "transparent"
-                                        border.width: index < filled ? 0 : 1.5 // audit-ok: backlog
-                                        border.color: index === filled && wb.phase === "focus" ? theme.accent : theme.softTrack // audit-ok: backlog
-                                    }
-                                }
+                                theme: page.theme
+                                total: wb.cycleLength
+                                done: wb.phase === "break" && wb.longBreak ? wb.cycleLength : wb.dotsDone
+                                running: wb.phase === "focus"
                             }
                         }
                         Text {

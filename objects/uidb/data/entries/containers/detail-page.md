@@ -28,8 +28,8 @@ A device, a network or a connection has more to show and do than a row can hold.
 - On the list, Enter and the chevron (entry `list-row`, `drillable`) open the page; Space keeps the main action of the row.
 
 ## Drift
-- `NotchControlBluetooth.qml` still opens a drawer under the row (90 high) with `NotchPill`s, a `softAccent` row fill when connected (the entry `list-row` says the icon only), a 22 chevron button in a 26 box, and 34 high rows. It becomes this page and the drillable row. Not migrated.
-- `NotchControlWifi.qml` already has the page (title line 26 + summary 50 + settings card + two 30 buttons); its settings card is a hand-built card with `NotchToggleSwitch`, not rows. Not migrated.
+- `NotchControlBluetooth.qml` uses this page and the drillable row (migrated 2026-12-26); its Power, Visible and Scan controls are still `NotchPill`s. An unpaired device has the main button alone (`dangerText: ""`).
+- `NotchControlWifi.qml` uses this page (migrated 2026-12-26): `C` connects, the Auto-connect row takes the keys; its Metered and MAC rows hold a segmented control the keys do not reach, and the DNS field with its button is a block of its own in the rows card.
 - The Bluetooth page's rows (Address, Wake) use the icons `tag` and `alarm`; a battery row uses a battery glyph chosen by the level. Not drawn on the real screen at scale 1.25.
 - The component is `objects/uikit/qml/ui/UiDetailPage.qml`.
 

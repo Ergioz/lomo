@@ -518,8 +518,13 @@ Item {
                             clip: true
 
                             readonly property bool onArt: panel.mediaPresent && heroArt.ready
-                            readonly property color textColor: onArt ? Qt.rgba(1, 1, 1, 0.96) : theme.fg
-                            readonly property color subColor: onArt ? Qt.rgba(1, 1, 1, 0.74) : theme.fgMuted
+                            readonly property string titleText: panel.mediaPresent
+                                ? (panel.mediaPlayer.trackTitle || panel.mediaPlayer.identity || "Now Playing")
+                                : "Nothing Playing"
+                            readonly property string detailText: panel.mediaPresent
+                                ? (panel.mediaPlayer.trackArtist || "")
+                                : "Start a player and it shows up here"
+                            readonly property bool waveRuns: panel.playing && panel.isOpen && panel.tabIndex === panel.tabNow
 
                             Rectangle {
                                 width: parent.width
@@ -563,20 +568,23 @@ Item {
                                 }
                             }
 
-                            // Flat readability scrim under the title block (no gradient).
-                            Rectangle {
+                            // Over artwork the text and the waveform share an opaque plate (entry `cover-plate`).
+                            UiCoverPlate {
                                 visible: hero.onArt
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: titleCol.top
-                                anchors.topMargin: -8
+                                x: 6
                                 anchors.bottom: parent.bottom
-                                color: Qt.rgba(0, 0, 0, 0.58)
+                                anchors.bottomMargin: 6
+                                maxWidth: parent.width - 12
+                                theme: panel.theme
+                                title: hero.titleText
+                                detail: hero.detailText
+                                playing: panel.playing
+                                animate: hero.waveRuns
                             }
 
-                            // Waveform pill (top-right)
+                            // Without artwork: the waveform at the top right, the text on the card.
                             Rectangle {
-                                visible: panel.mediaPresent
+                                visible: panel.mediaPresent && !hero.onArt
                                 anchors.top: parent.top
                                 anchors.topMargin: 12
                                 anchors.right: parent.right
@@ -584,21 +592,19 @@ Item {
                                 width: heroWave.width + 16
                                 height: 28
                                 radius: 6
-                                color: hero.onArt
-                                    ? (theme.isLight ? Qt.rgba(1, 1, 1, 0.82) : Qt.rgba(0, 0, 0, 0.55))
-                                    : theme.softIconWell
+                                color: theme.softIconWell
 
                                 UiWaveform {
                                     id: heroWave
                                     anchors.centerIn: parent
                                     theme: panel.theme
                                     playing: panel.playing
-                                    animate: panel.playing && panel.isOpen && panel.tabIndex === panel.tabNow
+                                    animate: hero.waveRuns && !hero.onArt
                                 }
                             }
 
                             Column {
-                                id: titleCol
+                                visible: !hero.onArt
                                 anchors.left: parent.left
                                 anchors.leftMargin: 12
                                 anchors.right: parent.right
@@ -609,10 +615,8 @@ Item {
 
                                 Text {
                                     width: parent.width
-                                    text: panel.mediaPresent
-                                        ? (panel.mediaPlayer.trackTitle || panel.mediaPlayer.identity || "Now Playing")
-                                        : "Nothing Playing"
-                                    color: hero.textColor
+                                    text: hero.titleText
+                                    color: theme.fg
                                     font.family: theme.uiFontFamily
                                     font.pixelSize: 16
                                     font.weight: Font.Bold
@@ -621,10 +625,8 @@ Item {
 
                                 Text {
                                     width: parent.width
-                                    text: panel.mediaPresent
-                                        ? (panel.mediaPlayer.trackArtist || "")
-                                        : "Start a player and it shows up here"
-                                    color: hero.subColor
+                                    text: hero.detailText
+                                    color: theme.fgMuted
                                     font.family: theme.uiFontFamily
                                     font.pixelSize: NotchMetrics.fontBody
                                     font.weight: Font.Medium

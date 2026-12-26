@@ -26,7 +26,7 @@ A bar that splits one whole into a few named parts (the Storage items, the RAM A
 - Measured (`lomo uidb contrast series`, Ocean, Ember, Forest, dark and light): the lowest contrast between two neighbouring series colours is 1.03 (Forest light, series 2 against 3) and the highest 2.03; WCAG 1.4.11 asks 3:1 between adjacent graphical objects. The user accepted this (2026-12-26) in favour of the gap, which makes the segments separate and shows the card between them; whether a gap counts for 1.4.11 was not verified in the WCAG text. Against the card (where the pills now sit) the series colours are 2.20 to 14.56; two are under 3:1 in light (Ocean series 4: 2.20; Ember series 2: 2.78); the free pill (`softTrack`) is 1.25 to 1.67 against the card, like every track of the kit.
 
 ## Drift
-- `NotchMonitorProcesses.qml` (`ramBarTrack`) draws the RAM bar as two overlapping rectangles (`secondary` under `accent`) with no gap and a three-dot legend in one row; `NotchMonitorDisk.qml` (`proportionalSegments`) draws the Storage bar with overlapping cumulative rectangles and `accent, secondary, success, warning`. Both become `UiStackedBar`. Not migrated.
+- None in the Monitor: the RAM and Storage bars are `UiStackedBar` (migrated 2026-12-26; with more than four items Storage groups the rest in "Other").
 - The series colours came from a first rule (HSL, the accent's saturation and lightness) that is not perceptual: some hues look lighter than others. OKLCH would fix that; not decided.
 - No colour-blind simulation was run.
 - The component is `objects/uikit/qml/ui/UiStackedBar.qml`; the tokens are in `objects/uikit/qml/NotchTheme.qml`.

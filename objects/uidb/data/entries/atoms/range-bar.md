@@ -25,7 +25,7 @@ The bar of one day in the 7 days weather view. The track runs from the lowest to
 - Contrast on the track (`lomo uidb contrast temperature`): 3.96 to 7.69 in dark, 3.55 to 4.53 in light.
 
 ## Drift
-- `IslandClockWeather.qml` still draws a flat `accent` fill, has no headers and no dot, and its rows are 28. Not migrated.
+- None: the 7 days view uses `UiRangeBar` (migrated 2026-12-26).
 - The component is `objects/uikit/qml/ui/UiRangeBar.qml`; the colours are in `objects/uikit/qml/NotchTheme.qml`.
 
 ## Snippet

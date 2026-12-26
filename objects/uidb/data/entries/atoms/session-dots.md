@@ -23,7 +23,7 @@ Says where one is in a cycle of a few equal steps (the focus sessions before a l
 - The `softTrack` dots are under 3:1 against the card (1.25 to 1.67, measured in `stacked-bar`): accepted here, the number of steps is not the thing that must be read.
 
 ## Drift
-- `IslandClockWellbeing.qml` still draws 8px dots with 1.5px rings. Not migrated.
+- None: the Wellbeing timer card uses `UiSessionDots` (migrated 2026-12-26).
 
 ## Snippet
 ```qml

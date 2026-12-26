@@ -78,7 +78,8 @@ Item {
     // Dynamic body height so empty/short lists and sub-forms hug their content.
     readonly property real preferredBodyHeight: {
         if (viewMode === "hidden") return 26 + 8 + 170;
-        if (viewMode === "detail") return 26 + 8 + 50 + 8 + 168 + 8 + 30;
+        // The page: title, summary, rows card (three rows and the DNS block), buttons.
+        if (viewMode === "detail") return 26 + 8 + 50 + 8 + (3 * 30 + 52 + 8) + 8 + 30;
         if (viewMode === "enterprise") return 300;
         const extra = (statusMessage !== "" ? 34 : 0) + (pendingPskNetwork !== null ? 44 : 0);
         const listH = sortedNetworks.length === 0
@@ -111,8 +112,8 @@ Item {
         }
         if (viewMode === "detail") {
             const net = detailNetwork;
-            return [[
-                { key: "␣/↵", label: (net && net.connected) ? "Disconnect" : "Connect" },
+            return [[{ key: "↑↓", label: "Move" }, { key: "␣/↵", label: "Toggle" }], [
+                { key: "C", label: (net && net.connected) ? "Disconnect" : "Connect" },
                 { key: "F", label: forgetArmed ? "Confirm forget" : "Forget" },
                 { key: "Esc", label: forgetArmed ? "Cancel" : "Back" }
             ]];
@@ -218,7 +219,13 @@ Item {
             return false;
         }
         if (viewMode === "detail") {
-            if ((k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) && detailNetwork) {
+            // Auto-connect is the page's one switch row the keys reach.
+            if (k === Qt.Key_Down || k === Qt.Key_Up) { detailFocused = true; return true; }
+            if ((k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) && detailFocused) {
+                toggleAutoconnect();
+                return true;
+            }
+            if (k === Qt.Key_C && detailNetwork) {
                 if (detailNetwork.connected) detailNetwork.disconnect();
                 else detailNetwork.connect();
                 return true;
@@ -292,7 +299,15 @@ Item {
         return "WPA";
     }
 
+    // The Auto-connect row has the keys.
+    property bool detailFocused: false
+    function toggleAutoconnect() {
+        if (!wifiProfile || !wifiProfile.found) return;
+        requestProfileSet(wifiProfile.uuid || detailSsid, "autoconnect", wifiProfile.autoconnect ? "no" : "yes");
+    }
+
     function openDetailFor(net) {
+        detailFocused = false;
         pendingPskNetwork = null;
         detailNetwork = net;
         detailSsid = net ? net.name : "";
@@ -541,137 +556,60 @@ Item {
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: Rectangle {
+                delegate: UiListRow {
                     id: wifiRow
                     required property var modelData
                     required property int index
+                    property bool hovered: false
                     readonly property bool isEap: view.isEnterpriseSecurity(modelData.security)
-                    readonly property bool kbdFocused: view.keyNav && view.selectedIndex === index
+                    // A new network has no details yet: the chevron asks for its password.
+                    readonly property bool detailed: modelData.known || modelData.connected
                     width: ListView.view.width
-                    height: 30
-                    radius: 4
-                    color: modelData.connected ? theme.softAccent
-                        : (kbdFocused || wifiRowMouse.containsMouse) ? theme.softHover
-                        : theme.softClear
-                    Rectangle { visible: kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    theme: view.theme
+                    icon: modelData.security !== WifiSecurityType.Open ? "lock" : "wifi"
+                    title: modelData.name
+                    active: modelData.connected
+                    drillable: true
+                    drillLabel: detailed ? "Details" : "Password"
+                    current: hovered
+                    keyboardFocused: view.keyNav && view.selectedIndex === index
+                    onPointerMoved: hovered = true
+                    onPointerLeft: hovered = false
 
-                    MouseArea {
-                        id: wifiRowMouse
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.right: wifiGearBtn.left
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            const net = wifiRow.modelData;
-                            view.selectIndex(wifiRow.index);
-                            if (net.connected) {
-                                // A click on the connected network opens its details;
-                                // disconnecting is an explicit action there (or Space).
-                                view.openDetailFor(net);
-                            } else if (net.known || net.security === WifiSecurityType.Open) {
-                                net.connect();
-                            } else if (wifiRow.isEap) {
-                                view.openEnterpriseFor(net.name, false);
-                            } else {
-                                view.pendingPskNetwork = net;
-                                pskInput.text = "";
-                                pskInput.focusField();
-                            }
+                    function askPassword() {
+                        if (isEap) view.openEnterpriseFor(modelData.name, false);
+                        else {
+                            view.pendingPskNetwork = modelData;
+                            pskInput.text = "";
+                            pskInput.focusField();
                         }
                     }
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 8
-                        anchors.right: wifiGearBtn.left
-                        anchors.rightMargin: 4
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-
-                        UiIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            theme: view.theme
-                            name: wifiRow.modelData.connected ? "check"
-                                : (wifiRow.modelData.security !== WifiSecurityType.Open ? "lock" : "wifi")
-                            color: wifiRow.modelData.connected ? theme.accent : theme.fgMuted
-                            size: 16
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(0, parent.width - 16 - 8 - wifiMeta.implicitWidth - 8)
-                            text: wifiRow.modelData.name
-                            color: theme.fg
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontBody
-                            font.weight: wifiRow.modelData.connected ? Font.DemiBold : Font.Medium
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            id: wifiMeta
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: {
-                                const sig = Math.round(wifiRow.modelData.signalStrength * 100) + "%";
-                                if (wifiRow.modelData.connected) return "Connected · " + sig;
-                                if (wifiRow.modelData.stateChanging) return "...";
-                                if (wifiRow.modelData.known) return "Saved · " + sig;
-                                return view.securityLabel(wifiRow.modelData.security) + " · " + sig;
-                            }
-                            color: wifiRow.modelData.connected ? theme.accent : theme.fgMuted
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontCaption
-                            font.weight: Font.Medium
-                        }
+                    onClicked: {
+                        view.selectIndex(index);
+                        // A click on the connected network opens its details;
+                        // disconnecting is an explicit action there (or Space).
+                        if (modelData.connected) view.openDetailFor(modelData);
+                        else if (modelData.known || modelData.security === WifiSecurityType.Open) modelData.connect();
+                        else askPassword();
+                    }
+                    onDrilldown: {
+                        view.selectIndex(index);
+                        if (detailed) view.openDetailFor(modelData);
+                        else askPassword();
                     }
 
-                    // Per-network settings / enterprise action button
-                    Item {
-                        id: wifiGearBtn
-                        anchors.right: parent.right
-                        anchors.rightMargin: 4
+                    Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 26
-                        height: 26
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 22
-                            height: 22
-                            radius: 6
-                            color: wifiGearMouse.containsMouse ? theme.softHover : theme.softClear
-
-                            UiIcon {
-                                anchors.centerIn: parent
-                                theme: view.theme
-                                name: "chevron_right"
-                                color: (wifiGearMouse.containsMouse || wifiRowMouse.containsMouse || wifiRow.kbdFocused) ? theme.fg : theme.fgMuted
-                                opacity: (wifiGearMouse.containsMouse || wifiRowMouse.containsMouse || wifiRow.kbdFocused) ? 1.0 : 0.55
-                                size: 16
-                                Behavior on opacity { NumberAnimation { duration: 130 } }
-                            }
+                        text: {
+                            const sig = Math.round(wifiRow.modelData.signalStrength * 100) + "%";
+                            if (wifiRow.modelData.connected) return "Connected · " + sig;
+                            if (wifiRow.modelData.stateChanging) return "...";
+                            if (wifiRow.modelData.known) return "Saved · " + sig;
+                            return view.securityLabel(wifiRow.modelData.security) + " · " + sig;
                         }
-
-                        MouseArea {
-                            id: wifiGearMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                const net = wifiRow.modelData;
-                                if (net.known || net.connected) {
-                                    view.openDetailFor(net);
-                                } else if (wifiRow.isEap) {
-                                    view.openEnterpriseFor(net.name, false);
-                                } else {
-                                    view.pendingPskNetwork = net;
-                                    pskInput.text = "";
-                                    pskInput.focusField();
-                                }
-                            }
-                        }
+                        color: view.theme.fgMuted
+                        font.family: view.theme.uiFontFamily
+                        font.pixelSize: 10
                     }
                 }
 
@@ -1022,314 +960,145 @@ Item {
     // =========================================================================
     // MODE 4: PER-NETWORK ADVANCED SETTINGS INSPECTOR
     // =========================================================================
-    Column {
-        anchors.fill: parent
+    UiDetailPage {
         visible: view.viewMode === "detail"
-        spacing: 8
+        width: parent.width
+        theme: view.theme
+        title: (view.detailSsid || "Network") + " · Details"
+        summaryTag: {
+            const prof = view.wifiProfile;
+            if (!prof || !prof.found) return "LOADING...";
+            const sec = (prof.security || "open").toUpperCase(); // audit-ok: WPA acronyms
+            return prof.eapIdentity ? sec + " · " + prof.eapIdentity : sec;
+        }
+        summaryLine: {
+            const prof = view.wifiProfile;
+            if (!prof || !prof.found) return "Reading NetworkManager profile...";
+            const parts = [];
+            if (prof.ipv4Address) parts.push("IP " + prof.ipv4Address);
+            if (prof.ipv4Gateway) parts.push("GW " + prof.ipv4Gateway);
+            if (parts.length === 0) parts.push("IPv4 " + (prof.ipv4Method || "auto"));
+            return parts.join(" · ");
+        }
+        primaryText: (view.detailNetwork && view.detailNetwork.connected) ? "Disconnect" : "Connect"
+        dangerText: view.forgetArmed ? "Forget? Confirm" : "Forget Network"
+        dangerArmed: view.forgetArmed
+        onPrimaryClicked: {
+            if (!view.detailNetwork) return;
+            if (view.detailNetwork.connected) view.detailNetwork.disconnect();
+            else view.detailNetwork.connect();
+        }
+        onDangerClicked: if (forgetArm.press(view.detailSsid, "forget", true)) view.forgetNetwork()
+        onDangerLeft: forgetArm.pointerLeft()
 
-        Item {
-            width: parent.width
-            height: 26
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: (view.detailSsid || "Network") + " · Settings"
-                color: theme.accent
-                font.family: theme.uiFontFamily
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
-                font.letterSpacing: 0
-                elide: Text.ElideRight
-                width: parent.width
+        UiListRow {
+            property bool hovered: false
+            theme: view.theme
+            icon: "autorenew"
+            title: "Auto-connect"
+            enabled: !!(view.wifiProfile && view.wifiProfile.found)
+            current: hovered
+            keyboardFocused: view.detailFocused
+            onPointerMoved: { hovered = true; view.detailFocused = false; }
+            onPointerLeft: hovered = false
+            onClicked: view.toggleAutoconnect()
+            UiSwitch {
+                theme: view.theme
+                checked: !!(view.wifiProfile && view.wifiProfile.autoconnect)
             }
         }
-
-        // Connection metadata summary
-        Rectangle {
-            width: parent.width
-            height: 50
-            radius: 12
-            color: theme.softCard
-
-            Column {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                anchors.topMargin: 8
-                anchors.bottomMargin: 8
-                spacing: 3
-
-                Row {
-                    width: parent.width
-                    spacing: 8
-
-                    Text {
-                        text: view.wifiProfile && view.wifiProfile.found
-                            ? (view.wifiProfile.security || "open").toUpperCase() // audit-ok: WPA acronyms
-                            : "LOADING..."
-                        color: theme.accent
-                        font.family: theme.uiFontFamily
-                        font.pixelSize: NotchMetrics.fontCaption
-                        font.weight: Font.Bold
-                    }
-
-                    Text {
-                        visible: view.wifiProfile && view.wifiProfile.eapIdentity
-                        text: view.wifiProfile ? ("· " + view.wifiProfile.eapIdentity) : ""
-                        color: theme.fgMuted
-                        font.family: theme.uiFontFamily
-                        font.pixelSize: NotchMetrics.fontCaption
-                        elide: Text.ElideRight
-                    }
+        UiListRow {
+            theme: view.theme
+            icon: "data_usage"
+            title: "Metered"
+            clickable: false
+            UiSegmented {
+                theme: view.theme
+                items: ["Auto", "Yes", "No"]
+                hPad: 10
+                enabled: view.wifiProfile !== null && view.wifiProfile.found
+                opacity: enabled ? 1.0 : 0.5
+                currentIndex: {
+                    const m = view.wifiProfile ? view.wifiProfile.metered : "unknown";
+                    return m === "yes" ? 1 : m === "no" ? 2 : 0;
                 }
+                onItemSelected: idx => view.requestProfileSet(view.wifiProfile.uuid || view.detailSsid, "metered", ["unknown", "yes", "no"][idx])
+            }
+        }
+        UiListRow {
+            theme: view.theme
+            icon: "fingerprint"
+            title: "MAC"
+            clickable: false
+            UiSegmented {
+                theme: view.theme
+                items: ["Default", "Random", "Stable"]
+                hPad: 8
+                enabled: view.wifiProfile !== null && view.wifiProfile.found
+                opacity: enabled ? 1.0 : 0.5
+                currentIndex: {
+                    const m = view.wifiProfile ? view.wifiProfile.macMode : "preserve";
+                    return m === "random" ? 1 : m === "stable" ? 2 : 0;
+                }
+                onItemSelected: idx => view.requestProfileSet(view.wifiProfile.uuid || view.detailSsid, "macMode", ["preserve", "random", "stable"][idx])
+            }
+        }
+        Item {
+            width: parent.width
+            height: 52
+            // Custom DNS
+            Column {
+                x: 8
+                width: parent.width - 16
+                topPadding: 4
+                spacing: 4
 
                 Text {
-                    width: parent.width
-                    text: {
-                        const p = view.wifiProfile;
-                        if (!p || !p.found) return "Reading NetworkManager profile...";
-                        const parts = [];
-                        if (p.ipv4Address) parts.push("IP " + p.ipv4Address);
-                        if (p.ipv4Gateway) parts.push("GW " + p.ipv4Gateway);
-                        if (parts.length === 0) parts.push("IPv4 " + (p.ipv4Method || "auto"));
-                        return parts.join(" · ");
-                    }
+                    text: "Custom DNS (empty = automatic)"
                     color: theme.fgMuted
                     font.family: theme.uiFontFamily
                     font.pixelSize: NotchMetrics.fontCaption
-                    elide: Text.ElideRight
+                    font.weight: Font.Medium
                 }
-            }
-        }
 
-        // Editable NetworkManager settings card
-        Rectangle {
-            width: parent.width
-            height: 168
-            radius: 12
-            color: theme.cardFill
-
-            Column {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                anchors.topMargin: 8
-                anchors.bottomMargin: 8
-                spacing: 6
-
-                // Auto-connect
-                Item {
-                    id: autoConnRow
+                Row {
                     width: parent.width
-                    height: 24
-                    readonly property bool isOn: view.wifiProfile && view.wifiProfile.autoconnect
-                    readonly property bool canEdit: view.wifiProfile !== null && view.wifiProfile.found
+                    spacing: 6
 
-                    Text {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Auto-connect"
-                        color: theme.fg
-                        font.family: theme.uiFontFamily
-                        font.pixelSize: NotchMetrics.fontBody
-                        font.weight: Font.Medium
-                    }
-
-                    UiSwitch {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
+                    UiTextField {
+                        id: dnsInput
+                        width: parent.width - dnsApplyBtn.width - 6
                         theme: view.theme
-                        checked: autoConnRow.isOn
-                        enabled: autoConnRow.canEdit
+                        dense: true
+                        fontSize: NotchMetrics.fontCaption
+                        placeholder: "e.g. 1.1.1.1, 9.9.9.9"
+                        onEscaped: {
+                            clearFocus();
+                            view.focusRestoreRequested();
+                        }
+                        onAccepted: {
+                            if (view.wifiProfile && view.wifiProfile.found) {
+                                view.requestProfileSet(
+                                    view.wifiProfile.uuid || view.detailSsid,
+                                    "dns",
+                                    text.trim()
+                                );
+                            }
+                        }
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: autoConnRow.canEdit
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    UiButton {
+                        id: dnsApplyBtn
+                        theme: view.theme
+                        dense: true
+                        main: true
+                        text: "Save DNS"
+                        enabled: view.wifiProfile !== null && view.wifiProfile.found
                         onClicked: view.requestProfileSet(
                             view.wifiProfile.uuid || view.detailSsid,
-                            "autoconnect",
-                            autoConnRow.isOn ? "no" : "yes"
+                            "dns",
+                            dnsInput.text.trim()
                         )
-                    }
-                }
-
-                // Metered
-                Item {
-                    width: parent.width
-                    height: 30
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Metered"
-                        color: theme.fg
-                        font.family: theme.uiFontFamily
-                        font.pixelSize: NotchMetrics.fontBody
-                        font.weight: Font.Medium
-                    }
-
-                    UiSegmented {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        theme: view.theme
-                        items: ["Auto", "Yes", "No"]
-                        hPad: 10
-                        enabled: view.wifiProfile !== null && view.wifiProfile.found
-                        opacity: enabled ? 1.0 : 0.5
-                        currentIndex: {
-                            const m = view.wifiProfile ? view.wifiProfile.metered : "unknown";
-                            if (m === "yes") return 1;
-                            if (m === "no") return 2;
-                            return 0;
-                        }
-                        onItemSelected: idx => {
-                            const ids = ["unknown", "yes", "no"];
-                            view.requestProfileSet(
-                                view.wifiProfile.uuid || view.detailSsid,
-                                "metered",
-                                ids[idx]
-                            );
-                        }
-                    }
-                }
-
-                // MAC privacy
-                Item {
-                    width: parent.width
-                    height: 30
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "MAC Address"
-                        color: theme.fg
-                        font.family: theme.uiFontFamily
-                        font.pixelSize: NotchMetrics.fontBody
-                        font.weight: Font.Medium
-                    }
-
-                    UiSegmented {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        theme: view.theme
-                        items: ["Default", "Random", "Stable"]
-                        hPad: 8
-                        enabled: view.wifiProfile !== null && view.wifiProfile.found
-                        opacity: enabled ? 1.0 : 0.5
-                        currentIndex: {
-                            const m = view.wifiProfile ? view.wifiProfile.macMode : "preserve";
-                            if (m === "random") return 1;
-                            if (m === "stable") return 2;
-                            return 0;
-                        }
-                        onItemSelected: idx => {
-                            const ids = ["preserve", "random", "stable"];
-                            view.requestProfileSet(
-                                view.wifiProfile.uuid || view.detailSsid,
-                                "macMode",
-                                ids[idx]
-                            );
-                        }
-                    }
-                }
-
-                // Custom DNS
-                Column {
-                    width: parent.width
-                    spacing: 4
-
-                    Text {
-                        text: "Custom DNS (empty = automatic)"
-                        color: theme.fgMuted
-                        font.family: theme.uiFontFamily
-                        font.pixelSize: NotchMetrics.fontCaption
-                        font.weight: Font.Medium
-                    }
-
-                    Row {
-                        width: parent.width
-                        spacing: 6
-
-                        UiTextField {
-                            id: dnsInput
-                            width: parent.width - dnsApplyBtn.width - 6
-                            theme: view.theme
-                            dense: true
-                            fontSize: NotchMetrics.fontCaption
-                            placeholder: "e.g. 1.1.1.1, 9.9.9.9"
-                            onEscaped: {
-                                clearFocus();
-                                view.focusRestoreRequested();
-                            }
-                            onAccepted: {
-                                if (view.wifiProfile && view.wifiProfile.found) {
-                                    view.requestProfileSet(
-                                        view.wifiProfile.uuid || view.detailSsid,
-                                        "dns",
-                                        text.trim()
-                                    );
-                                }
-                            }
-                        }
-
-                        UiButton {
-                            id: dnsApplyBtn
-                            theme: view.theme
-                            dense: true
-                            main: true
-                            text: "Save DNS"
-                            enabled: view.wifiProfile !== null && view.wifiProfile.found
-                            onClicked: view.requestProfileSet(
-                                view.wifiProfile.uuid || view.detailSsid,
-                                "dns",
-                                dnsInput.text.trim()
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Bottom actions: Connect/Disconnect + Forget
-        Row {
-            width: parent.width
-            spacing: 8
-
-            UiButton {
-                width: (parent.width - 8) / 2
-                theme: view.theme
-                dense: false
-                main: true
-                text: (view.detailNetwork && view.detailNetwork.connected) ? "Disconnect" : "Connect"
-                onClicked: {
-                    if (view.detailNetwork) {
-                        if (view.detailNetwork.connected) view.detailNetwork.disconnect();
-                        else view.detailNetwork.connect();
-                    }
-                }
-            }
-
-            Item {
-                width: (parent.width - 8) / 2
-                height: 30
-
-                HoverHandler {
-                    onHoveredChanged: if (!hovered) forgetArm.pointerLeft()
-                }
-
-                UiButton {
-                    anchors.fill: parent
-                    theme: view.theme
-                    dense: false
-                    danger: true
-                    armed: view.forgetArmed
-                    icon: "delete"
-                    text: view.forgetArmed ? "Forget? Confirm" : "Forget Network"
-                    onClicked: {
-                        if (forgetArm.press(view.detailSsid, "forget", true)) view.forgetNetwork();
                     }
                 }
             }

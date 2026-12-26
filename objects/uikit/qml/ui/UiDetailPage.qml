@@ -20,6 +20,8 @@ Column {
 
     signal primaryClicked()
     signal dangerClicked()
+    // The pointer left the danger button: the owner cancels a pointer-armed action.
+    signal dangerLeft()
 
     width: parent ? parent.width : 264
     spacing: 8
@@ -88,7 +90,7 @@ Column {
         width: parent.width
         spacing: 8
         UiButton {
-            width: (parent.width - 8) / 2
+            width: page.dangerText === "" ? parent.width : (parent.width - 8) / 2
             theme: page.theme
             dense: false
             main: true
@@ -101,6 +103,8 @@ Column {
             dense: false
             danger: true
             armed: page.dangerArmed
+            visible: page.dangerText !== ""
+            HoverHandler { onHoveredChanged: if (!hovered) page.dangerLeft() }
             icon: "delete"
             text: page.dangerText
             onClicked: page.dangerClicked()

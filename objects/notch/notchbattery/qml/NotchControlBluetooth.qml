@@ -1,7 +1,7 @@
 // Rich Bluetooth Control Center sub-view for the notch:
 //   - Adapter controls: Power toggle, Discoverable toggle, and Scan toggle.
-//   - Device list with expandable per-device action drawers: Connect/Disconnect,
-//     Pair/Cancel Pair, Trust/Untrust, Block/Unblock, Wake Allowed, and Forget.
+//   - Device list: a click connects, the chevron (or Enter) opens the device's
+//     detail page: Connect/Disconnect, Forget, Trusted and Blocked.
 import QtQuick
 import Quickshell.Bluetooth
 import "../../../uikit/qml"
@@ -14,7 +14,10 @@ Item {
     property var btAdapter: null
     property var sortedDevices: []
 
-    property string expandedAddress: ""
+    // The device whose detail page is open ("" = the list).
+    property string detailAddress: ""
+    // The switch row of the page the keys are on: 0 Trusted, 1 Blocked, -1 none.
+    property int detailRow: -1
     // :focus-visible rule (entry `interaction-states`): no keyboard focus bar on open.
     property int selectedIndex: -1
     property bool keyNav: false
@@ -52,13 +55,59 @@ Item {
         return (selectedIndex >= 0 && selectedIndex < list.length) ? list[selectedIndex] : null;
     }
 
+    readonly property var detailDevice: {
+        if (detailAddress === "") return null;
+        const i = NotchFormat.indexByKey(sortedDevices, "address", detailAddress);
+        return i >= 0 ? sortedDevices[i] : null;
+    }
+    // Info rows of the page (Address, Wake, Battery when known) plus the two switches.
+    readonly property int detailRows: detailDevice && detailDevice.batteryAvailable ? 5 : 4
+
     // Dynamic body height so empty/short device lists hug their content.
     readonly property real preferredBodyHeight: {
+        if (detailDevice) return 26 + 8 + 50 + 8 + detailRows * 30 + 8 + 8 + 30;
         if (sortedDevices.length === 0) return 26 + 8 + 64;
-        const hasExpanded = expandedAddress !== "";
-        const rowsH = sortedDevices.length * 34 + (hasExpanded ? 60 : 0) + 12;
-        return Math.min(300, 26 + 8 + rowsH);
+        return Math.min(300, 26 + 8 + sortedDevices.length * 34 - 4 + 12);
     }
+
+    function deviceName(d) { return d.name || d.deviceName || d.address; }
+    function stateText(d) {
+        const batt = d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "";
+        if (d.blocked) return "Blocked";
+        if (d.pairing) return "Pairing...";
+        if (d.state === BluetoothDeviceState.Connecting) return "Connecting...";
+        if (d.connected) return "Connected" + batt;
+        if (d.paired) return "Paired" + batt;
+        return "Pair";
+    }
+    function actionText(d) {
+        return d.connected ? "Disconnect" : d.pairing ? "Cancel" : d.paired ? "Connect" : "Pair";
+    }
+    function toggleConnection(d) {
+        if (d.connected) d.disconnect();
+        else if (d.pairing) d.cancelPair();
+        else if (d.paired) d.connect();
+        else d.pair();
+    }
+    function openDetail(address) {
+        forgetArm.disarm();
+        detailRow = -1;
+        detailAddress = address;
+    }
+    function closeDetail() {
+        forgetArm.disarm();
+        detailAddress = "";
+        detailRow = -1;
+    }
+    // Forget is irreversible (the pairing is lost): arm, then confirm.
+    function forget(d, byPointer) {
+        if (!forgetArm.press(d.address, "forget", byPointer)) return;
+        closeDetail();
+        d.forget();
+    }
+
+    // A device that vanishes takes its page with it.
+    onDetailDeviceChanged: if (detailAddress !== "" && !detailDevice) closeDetail()
 
     onSortedDevicesChanged: {
         if (selectedAddress === "") return;
@@ -84,41 +133,30 @@ Item {
         }
     }
 
-    // Shortcut rows for the adapter state, the focused device and its drawer.
+    // Shortcut rows for the adapter state, the focused device and its page.
     readonly property var hintRows: {
         const on = btAdapter !== null && btAdapter.enabled;
+        const page = detailDevice;
+        if (page) {
+            const first = [{ key: "C", label: actionText(page) }];
+            if (page.paired || page.bonded) first.push({ key: "F", label: forgetArm.isArmed(page.address, "forget") ? "Confirm forget" : "Forget" });
+            return [[{ key: "↑↓", label: "Move" }, { key: "␣/↵", label: "Toggle" }],
+                    first.concat([{ key: "Esc", label: forgetArm.armed ? "Cancel" : "Back" }])];
+        }
         if (!on) return [[{ key: "P", label: "Power" }, { key: "Esc", label: "Back" }]];
         const dev = selectedDevice;
-        if (dev && expandedAddress === dev.address) {
-            const second = [{ key: "T", label: dev.trusted ? "Untrust" : "Trust" },
-                            { key: "B", label: dev.blocked ? "Unblock" : "Block" }];
-            if (dev.paired || dev.bonded) {
-                second.push({ key: "F", label: forgetArm.isArmed(dev.address, "forget") ? "Confirm forget" : "Forget" });
-            }
-            second.push({ key: "Esc", label: forgetArm.armed ? "Cancel" : "Back" });
-            return [
-                [{ key: "↑↓", label: "Move" }, { key: "␣", label: dev.connected ? "Disconnect" : (dev.paired ? "Connect" : "Pair") },
-                 { key: "↵", label: "Close" }],
-                second
-            ];
-        }
         const rows = [];
-        if (dev) {
-            rows.push([{ key: "↑↓", label: "Move" },
-                       { key: "␣", label: dev.connected ? "Disconnect" : (dev.pairing ? "Cancel" : (dev.paired ? "Connect" : "Pair")) },
-                       { key: "↵", label: "Actions" }]);
-        }
+        if (dev) rows.push([{ key: "↑↓", label: "Move" }, { key: "␣", label: actionText(dev) }, { key: "↵", label: "Details" }]);
         rows.push([{ key: "P", label: "Power" }, { key: "V", label: "Visible" },
                    { key: "R", label: "Scan" }, { key: "Esc", label: "Back" }]);
         return rows;
     }
 
     function resetState() {
-        expandedAddress = "";
+        closeDetail();
         selectedIndex = -1;
         keyNav = false;
         selectedAddress = "";
-        forgetArm.disarm();
     }
 
     function handleKeyPressed(event) {
@@ -126,6 +164,21 @@ Item {
         // One-shot keys act once; only focus movement repeats.
         if (event.isAutoRepeat && !NotchFormat.isNavKey(k)) return true;
         if (k !== Qt.Key_F) forgetArm.disarm();
+        const page = detailDevice;
+        if (page) {
+            if (k === Qt.Key_Down || k === Qt.Key_Up) {
+                detailRow = detailRow < 0 ? (k === Qt.Key_Down ? 0 : 1) : 1 - detailRow;
+                return true;
+            }
+            if ((k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter) && detailRow >= 0) {
+                if (detailRow === 0) page.trusted = !page.trusted;
+                else page.blocked = !page.blocked;
+                return true;
+            }
+            if (k === Qt.Key_C) { toggleConnection(page); return true; }
+            if (k === Qt.Key_F && (page.paired || page.bonded)) { forget(page, false); return true; }
+            return false;
+        }
         if (k === Qt.Key_P && btAdapter) {
             btAdapter.enabled = !btAdapter.enabled;
             return true;
@@ -150,28 +203,8 @@ Item {
         }
         if (count > 0 && selectedIndex >= 0 && selectedIndex < count) {
             const dev = sortedDevices[selectedIndex];
-            if (k === Qt.Key_Space) {
-                if (dev.connected) dev.disconnect();
-                else if (dev.pairing) dev.cancelPair();
-                else if (dev.paired) dev.connect();
-                else dev.pair();
-                return true;
-            }
-            if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_S) {
-                expandedAddress = (expandedAddress === dev.address) ? "" : dev.address;
-                return true;
-            }
-            if (expandedAddress === dev.address) {
-                if (k === Qt.Key_T) { dev.trusted = !dev.trusted; return true; }
-                if (k === Qt.Key_B) { dev.blocked = !dev.blocked; return true; }
-                if (k === Qt.Key_F && (dev.paired || dev.bonded)) {
-                    // Forget is irreversible (the pairing is lost): arm, then confirm.
-                    if (!forgetArm.press(dev.address, "forget", false)) return true;
-                    dev.forget();
-                    expandedAddress = "";
-                    return true;
-                }
-            }
+            if (k === Qt.Key_Space) { toggleConnection(dev); return true; }
+            if (k === Qt.Key_Return || k === Qt.Key_Enter) { openDetail(dev.address); return true; }
         }
         return false;
     }
@@ -181,14 +214,96 @@ Item {
             forgetArm.disarm();
             return true;
         }
-        if (expandedAddress !== "") {
-            expandedAddress = "";
+        if (detailAddress !== "") {
+            closeDetail();
             return true;
         }
         return false;
     }
 
+    UiDetailPage {
+        visible: view.detailDevice !== null
+        width: parent.width
+        theme: view.theme
+        readonly property var d: view.detailDevice
+        title: d ? view.deviceName(d) + " · Details" : ""
+        summaryTag: d ? view.stateText(d).split(" · ")[0].toUpperCase() : "" // audit-ok: the detail page tag is uppercase (entry detail-page)
+        summaryLine: d ? d.address + (d.batteryAvailable ? " · Battery " + Math.round(d.battery * 100) + "%" : "") : ""
+        primaryText: d ? view.actionText(d) : ""
+        dangerText: d && (d.paired || d.bonded) ? (dangerArmed ? "Forget? Confirm" : "Forget") : ""
+        dangerArmed: d ? forgetArm.isArmed(d.address, "forget") : false
+        onPrimaryClicked: view.toggleConnection(d)
+        onDangerClicked: view.forget(d, true)
+        onDangerLeft: if (d) forgetArm.pointerLeft(d.address)
+
+        UiListRow {
+            theme: view.theme
+            icon: "tag"
+            title: "Address"
+            clickable: false
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: view.detailDevice ? view.detailDevice.address : ""
+                color: view.theme.fgMuted
+                font.family: view.theme.uiFontFamily
+                font.pixelSize: 10
+            }
+        }
+        UiListRow {
+            theme: view.theme
+            icon: "alarm"
+            title: "Wake allowed"
+            clickable: false
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: view.detailDevice && view.detailDevice.wakeAllowed ? "Yes" : "No"
+                color: view.theme.fgMuted
+                font.family: view.theme.uiFontFamily
+                font.pixelSize: 10
+            }
+        }
+        UiListRow {
+            visible: !!(view.detailDevice && view.detailDevice.batteryAvailable)
+            theme: view.theme
+            icon: "battery_full"
+            title: "Battery"
+            clickable: false
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: view.detailDevice ? Math.round(view.detailDevice.battery * 100) + "%" : ""
+                color: view.theme.fgMuted
+                font.family: view.theme.uiFontFamily
+                font.pixelSize: 10
+            }
+        }
+        UiListRow {
+            property bool hovered: false
+            theme: view.theme
+            icon: "verified_user"
+            title: "Trusted"
+            current: hovered
+            keyboardFocused: view.detailRow === 0
+            onPointerMoved: { hovered = true; view.detailRow = -1; }
+            onPointerLeft: hovered = false
+            onClicked: if (view.detailDevice) view.detailDevice.trusted = !view.detailDevice.trusted
+            UiSwitch { theme: view.theme; checked: !!(view.detailDevice && view.detailDevice.trusted) }
+        }
+        UiListRow {
+            property bool hovered: false
+            theme: view.theme
+            icon: "block"
+            title: "Blocked"
+            current: hovered
+            keyboardFocused: view.detailRow === 1
+            onPointerMoved: { hovered = true; view.detailRow = -1; }
+            onPointerLeft: hovered = false
+            onClicked: if (view.detailDevice) view.detailDevice.blocked = !view.detailDevice.blocked
+            UiSwitch { theme: view.theme; checked: !!(view.detailDevice && view.detailDevice.blocked) }
+        }
+    }
+
     Column {
+        visible: view.detailDevice === null
         anchors.fill: parent
         spacing: 8
 
@@ -248,7 +363,7 @@ Item {
             }
         }
 
-        // Scrollable device list with expandable action drawers
+        // Scrollable device list
         Rectangle {
             width: parent.width
             height: parent.height - 34
@@ -264,266 +379,30 @@ Item {
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: Rectangle {
+                delegate: UiListRow {
                     id: btRow
                     required property var modelData
                     required property int index
-                    readonly property bool expanded: view.expandedAddress === modelData.address
-                    readonly property bool kbdFocused: view.keyNav && view.selectedIndex === index
+                    property bool hovered: false
                     width: ListView.view.width
-                    height: expanded ? 90 : 30
-                    radius: 6
-                    color: modelData.connected ? theme.softAccent
-                        : (expanded || kbdFocused || btRowMouse.containsMouse) ? theme.softHover
-                        : theme.softClear
-                    Rectangle {
-                        visible: btRow.kbdFocused
-                        x: 0
+                    theme: view.theme
+                    icon: "bluetooth"
+                    title: view.deviceName(modelData)
+                    active: modelData.connected
+                    drillable: true
+                    current: hovered
+                    keyboardFocused: view.keyNav && view.selectedIndex === index
+                    onPointerMoved: hovered = true
+                    onPointerLeft: hovered = false
+                    onClicked: view.toggleConnection(modelData)
+                    onDrilldown: { view.selectIndex(index); view.openDetail(modelData.address); }
+
+                    Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 2
-                        height: btRow.expanded ? Math.max(12, parent.height - 24) : 14
-                        radius: 1
-                        color: theme.accent
-                    }
-
-                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on color { ColorAnimation { duration: 130 } }
-
-                    // The pointer leaving the row cancels an armed Forget.
-                    HoverHandler {
-                        onHoveredChanged: {
-                            if (!hovered) forgetArm.pointerLeft(btRow.modelData.address);
-                        }
-                    }
-
-                    // Primary row
-                    Item {
-                        width: parent.width
-                        height: 30
-
-                        MouseArea {
-                            id: btRowMouse
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.right: btExpandBtn.left
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                const dev = btRow.modelData;
-                                if (dev.connected) dev.disconnect();
-                                else if (dev.pairing) dev.cancelPair();
-                                else if (dev.paired) dev.connect();
-                                else dev.pair();
-                            }
-                        }
-
-                        Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 8
-                            anchors.right: btExpandBtn.left
-                            anchors.rightMargin: 4
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 8
-
-                            UiIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                theme: view.theme
-                                name: btRow.modelData.connected ? "check" : "bluetooth"
-                                color: btRow.modelData.blocked ? theme.danger
-                                    : btRow.modelData.connected ? theme.accent
-                                    : theme.fgMuted
-                                size: 16
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(0, parent.width - 16 - 8 - btMeta.implicitWidth - 8)
-                                text: btRow.modelData.name || btRow.modelData.deviceName || btRow.modelData.address
-                                color: theme.fg
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontBody
-                                font.weight: btRow.modelData.connected ? Font.DemiBold : Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                id: btMeta
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: {
-                                    const d = btRow.modelData;
-                                    const batt = d.batteryAvailable
-                                        ? " · " + Math.round(d.battery * 100) + "%" : "";
-                                    if (d.blocked) return "Blocked";
-                                    if (d.pairing) return "Pairing...";
-                                    if (d.state === BluetoothDeviceState.Connecting) return "Connecting...";
-                                    if (d.connected) return "Connected" + batt;
-                                    if (d.paired) return "Paired" + batt;
-                                    return "Pair";
-                                }
-                                color: btRow.modelData.blocked ? theme.danger
-                                    : btRow.modelData.connected ? theme.accent
-                                    : theme.fgMuted
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontCaption
-                                font.weight: Font.Medium
-                            }
-                        }
-
-                        // Expand settings button
-                        Item {
-                            id: btExpandBtn
-                            anchors.right: parent.right
-                            anchors.rightMargin: 4
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 26
-                            height: 26
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 22
-                                height: 22
-                                radius: 6
-                                color: btExpandMouse.containsMouse ? theme.softHover : theme.softClear
-
-                                UiIcon {
-                                    anchors.centerIn: parent
-                                    theme: view.theme
-                                    name: "chevron_right"
-                                    color: btRow.expanded ? theme.accent
-                                        : (btRow.kbdFocused || btRowMouse.containsMouse || btExpandMouse.containsMouse) ? theme.fg
-                                        : theme.fgMuted
-                                    opacity: (btRow.expanded || btRow.kbdFocused || btRowMouse.containsMouse || btExpandMouse.containsMouse) ? 1.0 : 0.55
-                                    size: 16
-                                    rotation: btRow.expanded ? 90 : 0
-
-                                    Behavior on opacity { NumberAnimation { duration: 130 } }
-                                    Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                }
-                            }
-
-                            MouseArea {
-                                id: btExpandMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    view.selectIndex(btRow.index);
-                                    forgetArm.disarm();
-                                    view.expandedAddress = btRow.expanded ? "" : btRow.modelData.address;
-                                }
-                            }
-
-                            // Tooltip (entry `tooltip`): 500 ms delay on pointer hover.
-                            property bool tipShown: false
-                            readonly property bool wantTip: btExpandMouse.containsMouse
-                            onWantTipChanged: {
-                                expandTipWait.stop();
-                                if (!wantTip) tipShown = false;
-                                else expandTipWait.start();
-                            }
-                            Timer {
-                                id: expandTipWait
-                                interval: 500
-                                onTriggered: btExpandBtn.tipShown = btExpandBtn.wantTip
-                            }
-                            UiTooltip {
-                                theme: view.theme
-                                shown: btExpandBtn.tipShown && btExpandBtn.wantTip
-                                label: btRow.expanded ? "Hide actions" : "Actions"
-                                keys: "↵"
-                                anchorX: 0
-                                anchorY: 0
-                                anchorW: btExpandBtn.width
-                                anchorH: btExpandBtn.height
-                            }
-                        }
-                    }
-
-                    // Expanded device controls
-                    Column {
-                        visible: btRow.expanded
-                        clip: true
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.topMargin: 30
-                        anchors.bottom: parent.bottom
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 6
-
-                        Text {
-                            width: parent.width
-                            text: {
-                                const d = btRow.modelData;
-                                const parts = [d.address];
-                                if (d.trusted) parts.push("Trusted");
-                                if (d.wakeAllowed) parts.push("Wake");
-                                if (d.batteryAvailable) parts.push("Battery " + Math.round(d.battery * 100) + "%");
-                                return parts.join(" · ");
-                            }
-                            color: theme.fgMuted
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontMicro
-                            elide: Text.ElideRight
-                        }
-
-                        Row {
-                            spacing: 6
-
-                            NotchPill {
-
-                                theme: view.theme
-                                label: {
-                                    const d = btRow.modelData;
-                                    if (d.connected) return "Disconnect";
-                                    if (d.pairing) return "Cancel";
-                                    if (d.paired) return "Connect";
-                                    return "Pair";
-                                }
-                                active: !btRow.modelData.connected
-                                onClicked: {
-                                    const d = btRow.modelData;
-                                    if (d.connected) d.disconnect();
-                                    else if (d.pairing) d.cancelPair();
-                                    else if (d.paired) d.connect();
-                                    else d.pair();
-                                }
-                            }
-
-                            NotchPill {
-
-                                theme: view.theme
-                                label: btRow.modelData.trusted ? "Trusted" : "Trust"
-                                active: btRow.modelData.trusted
-                                onClicked: btRow.modelData.trusted = !btRow.modelData.trusted
-                            }
-
-                            NotchPill {
-
-                                theme: view.theme
-                                label: btRow.modelData.blocked ? "Unblock" : "Block"
-                                danger: btRow.modelData.blocked
-                                onClicked: btRow.modelData.blocked = !btRow.modelData.blocked
-                            }
-
-                            NotchPill {
-
-                                theme: view.theme
-                                visible: btRow.modelData.paired || btRow.modelData.bonded
-                                icon: "trash"
-                                label: forgetArm.isArmed(btRow.modelData.address, "forget") ? "Forget?" : "Forget"
-                                danger: true
-                                focused: forgetArm.isArmed(btRow.modelData.address, "forget")
-                                // Irreversible: first click arms, second confirms.
-                                onClicked: {
-                                    if (!forgetArm.press(btRow.modelData.address, "forget", true)) return;
-                                    btRow.modelData.forget();
-                                    view.expandedAddress = "";
-                                }
-                            }
-                        }
+                        text: view.stateText(btRow.modelData)
+                        color: btRow.modelData.blocked ? view.theme.danger : view.theme.fgMuted
+                        font.family: view.theme.uiFontFamily
+                        font.pixelSize: 10
                     }
                 }
 

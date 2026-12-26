@@ -128,7 +128,7 @@ Item {
             return Math.min(300, top + rows * 33 + 12);
         }
         // settings
-        return Math.min(316, top + vpnSettingsCol.implicitHeight + 16);
+        return Math.min(356, top + vpnSettingsCol.implicitHeight + 16);
     }
 
     readonly property var fallbackCountries: [
@@ -170,11 +170,12 @@ Item {
     }
 
     function ensureSettingsRowVisible() {
-        const rowY = settingsFocusRow * 38;
+        // The protocol row is 30 high, the switch rows 38, 6 apart.
+        const rowY = settingsFocusRow === 0 ? 0 : 36 + (settingsFocusRow - 1) * 44;
         if (rowY < vpnSettingsFlick.contentY) {
             vpnSettingsFlick.contentY = rowY;
-        } else if (rowY + 34 > vpnSettingsFlick.contentY + vpnSettingsFlick.height) {
-            vpnSettingsFlick.contentY = Math.max(0, rowY + 34 - vpnSettingsFlick.height);
+        } else if (rowY + 38 > vpnSettingsFlick.contentY + vpnSettingsFlick.height) {
+            vpnSettingsFlick.contentY = Math.max(0, rowY + 38 - vpnSettingsFlick.height);
         }
     }
 
@@ -1373,75 +1374,26 @@ Item {
                     width: parent.width
                     spacing: 6
 
-                    component SettingToggleRow: Rectangle {
+                    // The two-line list row (entry `list-row`) with a switch: the description is read at rest.
+                    component SettingToggleRow: UiListRow {
                         id: stRow
-                        property string title: ""
-                        property string subtitle: ""
                         property bool checked: false
                         property bool kbdFocused: false
-                        readonly property bool hovered: stRowMouse.containsMouse
+                        property bool hovered: false
                         signal toggled()
 
                         width: parent.width
-                        height: 34
-                        radius: 6
-                        scale: stRowMouse.pressed ? 0.98 : 1.0
-                        color: (kbdFocused || stRowMouse.containsMouse) ? theme.softHover : theme.softClear
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 6
-                            visible: stRowMouse.pressed
-                            color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
-                        }
-                        Rectangle { visible: stRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 16; radius: 1; color: theme.accent }
-
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: 130 } }
-
-                        MouseArea {
-                            id: stRowMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: view.settings && view.settings.available
-                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: stRow.toggled()
-                        }
-
-                        Column {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 8
-                            anchors.right: stSwitch.left
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 0
-
-                            Text {
-                                text: stRow.title
-                                color: theme.fg
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontBody
-                                font.weight: Font.DemiBold
-                            }
-
-                            Text {
-                                visible: stRow.subtitle !== ""
-                                text: stRow.subtitle
-                                color: theme.fgMuted
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontMicro
-                                elide: Text.ElideRight
-                                width: parent.width
-                            }
-                        }
+                        theme: view.theme
+                        enabled: !!(view.settings && view.settings.available)
+                        current: hovered
+                        keyboardFocused: kbdFocused
+                        onPointerMoved: hovered = true
+                        onPointerLeft: hovered = false
+                        onClicked: stRow.toggled()
 
                         UiSwitch {
-                            id: stSwitch
                             theme: view.theme
-                            anchors.right: parent.right
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
                             checked: stRow.checked
-                            enabled: view.settings && view.settings.available
                         }
                     }
 
@@ -1524,6 +1476,7 @@ Item {
                     }
 
                     SettingToggleRow {
+                        icon: "block"
                         title: "Kill Switch"
                         subtitle: view.killSwitchArmed ? "Cuts traffic when VPN is off · press again"
                                                         : "Block traffic if VPN drops"
@@ -1535,6 +1488,7 @@ Item {
                     }
 
                     SettingToggleRow {
+                        icon: "bolt"
                         title: "Auto-connect"
                         subtitle: "Connect automatically on startup"
                         checked: !!view.settings.autoConnect
@@ -1543,6 +1497,7 @@ Item {
                     }
 
                     SettingToggleRow {
+                        icon: "lan"
                         title: "LAN Discovery"
                         subtitle: "Allow local network devices"
                         checked: !!view.settings.lanDiscovery
@@ -1551,6 +1506,7 @@ Item {
                     }
 
                     SettingToggleRow {
+                        icon: "shield"
                         title: "Real-time protection"
                         subtitle: "Block scams, phishing, and ads"
                         checked: !!view.settings.threatProtectionLite

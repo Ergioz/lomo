@@ -143,35 +143,15 @@ Item {
         ? monitorDetail.totalLabel
         : (sysStats.disk ? Math.round(sysStats.disk.usedGb || 0) + " GB" : "—")
 
-    // Real-proportion cumulative segments against the full directory/file total (not stretched to 100%).
-    readonly property var proportionalSegments: {
+    // The Storage bar's parts in proportion to the whole directory: at most four (entry `stacked-bar`),
+    // so with more items the fourth is "Other" for everything past the third.
+    readonly property var storageSegments: {
         const all = activeDiskItems;
-        if (all.length === 0) return [];
-        let fullTotal = 0;
-        for (let i = 0; i < all.length; i++) {
-            fullTotal += Math.max(0, Number(all[i].bytes || 0));
-        }
-        const list = all.slice(0, 4);
-        let topTotal = 0;
-        for (let i = 0; i < list.length; i++) {
-            topTotal += Math.max(1, Number(list[i].bytes || 0));
-        }
-        const denom = Math.max(fullTotal, topTotal, 1);
-        const colors = [theme.accent, theme.secondary, theme.success, theme.warning];
-        const out = [];
-        let cum = 0;
-        for (let i = 0; i < list.length; i++) {
-            const bytes = Math.max(1, Number(list[i].bytes || 0));
-            const w = bytes / denom;
-            cum += w;
-            out.push({
-                name: list[i].name || "",
-                value: list[i].value || "",
-                weight: w,
-                cumWeight: Math.min(1, cum),
-                color: colors[i % colors.length]
-            });
-        }
+        const bytesOf = it => Math.max(1, Number(it.bytes || 0));
+        const total = all.reduce((sum, it) => sum + bytesOf(it), 0);
+        const named = all.length > 4 ? all.slice(0, 3) : all; // audit-ok: the fourth segment is Other
+        const out = named.map(it => ({ name: it.name || "", size: it.value || "", frac: bytesOf(it) / total }));
+        if (all.length > 4) out.push({ name: "Other", size: "", frac: all.slice(3).reduce((sum, it) => sum + bytesOf(it), 0) / total });
         return out;
     }
 
@@ -234,7 +214,7 @@ Item {
         // Proportional Segmented Storage Card
         Rectangle {
             width: parent.width
-            height: 82
+            height: 84
             radius: 12
             color: theme.softCard
 
@@ -276,80 +256,10 @@ Item {
                     }
                 }
 
-                // Continuous stacked proportional bar (matching the RAM bar in NotchMonitorProcesses)
-                Rectangle {
-                    id: propBar
+                UiStackedBar {
                     width: parent.width
-                    height: 6
-                    radius: 3
-                    color: theme.softTrack
-                    clip: true
-
-                    Repeater {
-                        model: view.proportionalSegments
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-                            x: 0
-                            z: view.proportionalSegments.length - index
-                            width: propBar.width * modelData.cumWeight
-                            height: 6
-                            radius: 3
-                            color: modelData.color
-                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                        }
-                    }
-                }
-
-                // 2x2 dot legend showing every bar color with its actual size
-                Grid {
-                    width: parent.width
-                    columns: 2
-                    columnSpacing: 12
-                    rowSpacing: 4
-
-                    Repeater {
-                        model: view.proportionalSegments
-                        delegate: Item {
-                            required property var modelData
-                            width: Math.floor((parent.width - 12) / 2)
-                            height: 14
-
-                            Rectangle {
-                                id: legDot
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 6
-                                height: 6
-                                radius: 3
-                                color: modelData.color
-                            }
-
-                            Text {
-                                anchors.left: legDot.right
-                                anchors.leftMargin: 4
-                                anchors.right: legVal.left
-                                anchors.rightMargin: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.name
-                                color: theme.fgMuted
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontMicro
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                id: legVal
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.value
-                                color: theme.fg
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontMicro
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                    }
+                    theme: view.theme
+                    segments: view.storageSegments
                 }
             }
         }

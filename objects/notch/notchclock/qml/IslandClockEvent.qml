@@ -1,6 +1,6 @@
 // New event form (third level under Calendar): title, date, start and end
-// time (15-minute steps), all-day switch and the target calendar. Enter in the
-// title saves; the check button saves; the close button cancels. The event is
+// time (15-minute steps), all-day switch and the target calendar. Cancel, save
+// and the save error sit in the title field; Enter in the title saves. The event is
 // written by the daemon as a plain `.ics` file in the chosen calendar.
 import QtQuick
 import "../../../uikit/qml"
@@ -176,7 +176,7 @@ Item {
 
         Rectangle {
             width: parent.width
-            height: 12 + 40 + 8 + 5 * 30 + 4 * 4 + 12
+            height: 12 + 38 + 8 + 5 * 30 + 4 * 4 + 12
             radius: 12
             color: theme.softCard
 
@@ -186,26 +186,31 @@ Item {
                 width: parent.width - 24
                 spacing: 4
 
-                NotchTextField {
+                UiTextField {
                     id: titleInput
                     width: parent.width
-                    height: 40
                     theme: form.theme
-                    fontSize: 13
+                    message: panel.notice
+                    trailingInset: 58
+                    onEdited: panel.notice = ""
                     maximumLength: 200
                     placeholder: "Event title"
                     placeholderWhenFocused: true
                     onHasFocusChanged: if (hasFocus) form.focusRow = -1
-                    onKeyPressed: event => {
-                        if (event.key === Qt.Key_Down) {
-                            form.moveFocus(1);
-                            event.accepted = true;
-                        }
-                    }
+                    onDownPressed: form.moveFocus(1)
                     onAccepted: form.save()
                     onEscaped: {
                         if (text !== "") text = "";
                         else panel.popView();
+                    }
+
+                    Row {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        UiIconButton { theme: form.theme; icon: "close"; label: "Cancel"; onClicked: panel.popView() }
+                        UiIconButton { theme: form.theme; icon: "check"; label: "Save event"; tone: "accent"; enabled: form.valid; onClicked: form.save() }
                     }
                 }
                 Item { width: 1; height: 4 }
@@ -286,36 +291,6 @@ Item {
                         currentIndex: cals.findIndex(c => c.id === form.calendarId)
                         onItemSelected: index => form.calendarId = cals[index].id
                     }
-                }
-            }
-        }
-
-        Item {
-            width: parent.width
-            height: 32
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 80
-                visible: panel.notice !== ""
-                text: panel.notice
-                color: theme.warning
-                font.family: theme.uiFontFamily
-                font.pixelSize: NotchMetrics.fontCaption
-                elide: Text.ElideRight
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 6
-                NotchIconButton { theme: form.theme; icon: "close"; label: "Cancel"; onClicked: panel.popView() }
-                NotchIconButton {
-                    theme: form.theme
-                    icon: "check"
-                    label: "Save event"
-                    tone: "accent"
-                    emphasis: true
-                    available: form.valid
-                    onClicked: form.save()
                 }
             }
         }

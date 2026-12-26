@@ -389,10 +389,33 @@ Item {
                         x: 12
                         y: 12
                         width: parent.width - 24
-                        UiSectionLabel {
+                        // `Min` and `Max` stand over their columns (entry `range-bar`).
+                        Item {
+                            width: parent.width
                             height: 14
-                            theme: weather.theme
-                            text: "Next 7 days"
+                            UiSectionLabel {
+                                height: 14
+                                theme: weather.theme
+                                text: "Next 7 days"
+                            }
+                            Text {
+                                x: 72
+                                width: 28
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignRight
+                                text: "Min"
+                                color: theme.fgMuted
+                                font.family: theme.uiFontFamily
+                                font.pixelSize: NotchMetrics.fontMicro
+                            }
+                            Text {
+                                x: 226
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Max"
+                                color: theme.fgMuted
+                                font.family: theme.uiFontFamily
+                                font.pixelSize: NotchMetrics.fontMicro
+                            }
                         }
                         Repeater {
                             model: weather.fc ? weather.fc.daily : []
@@ -400,13 +423,12 @@ Item {
                                 id: dayRow
                                 required property var modelData
                                 required property int index
-                                height: 28
+                                height: 26
                                 spacing: 8
                                 readonly property var allMin: weather.fc.daily.map(d => d.min)
                                 readonly property var allMax: weather.fc.daily.map(d => d.max)
                                 readonly property real lo: Math.min.apply(null, allMin)
                                 readonly property real hi: Math.max.apply(null, allMax)
-                                readonly property real span: Math.max(1, hi - lo)
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 40
@@ -433,19 +455,14 @@ Item {
                                     font.family: theme.uiFontFamily
                                     font.pixelSize: NotchMetrics.fontBody
                                 }
-                                Rectangle {
+                                UiRangeBar {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 110
-                                    height: 6
-                                    radius: 3
-                                    color: theme.softTrack
-                                    Rectangle {
-                                        x: (dayRow.modelData.min - dayRow.lo) / dayRow.span * parent.width
-                                        width: Math.max(6, (dayRow.modelData.max - dayRow.modelData.min) / dayRow.span * parent.width)
-                                        height: 6
-                                        radius: 3
-                                        color: theme.accent
-                                    }
+                                    theme: weather.theme
+                                    min: dayRow.modelData.min
+                                    max: dayRow.modelData.max
+                                    weekMin: dayRow.lo
+                                    weekMax: dayRow.hi
+                                    now: dayRow.index === 0 && weather.fc.current ? weather.fc.current.temp : NaN
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter

@@ -625,7 +625,7 @@ Item {
     readonly property int scrubCompactHeight: 10 + 42 + 4 + (6 + 40 + 8 + 12) + 6
     readonly property int scrubLargeHeight: 10 + 42 + 6 + 24 + 4 + (6 + 92 + 8 + 12) + 6
     readonly property int tilesHeight: 12 + 3 * 40 + 2 * 6 + 12
-    readonly property int dayListHeight: 12 + 14 + 7 * 28 + 10
+    readonly property int dayListHeight: 12 + 14 + 7 * 26 + 10
     readonly property int weatherBodyHeight: {
         if (!forecast) return 150;
         if (weatherSeg === 0) return segmentHeight + 8 + scrubCompactHeight + 8 + tilesHeight;
@@ -639,7 +639,7 @@ Item {
         for (let i = 0; i < agendaDays.length; i++) total += 12 + 14 + agendaDays[i].items.length * 40 + 6 + 8;
         return agendaDays.length === 0 ? 96 : total - 8;
     }
-    readonly property int tasksContentHeight: 46 + Math.max(80, 12 + tasks.length * 36 + 12)
+    readonly property int tasksContentHeight: 46 + Math.max(80, 12 + tasks.length * 38 + 12)
     readonly property int timelineHeight: 12 + 12 * 20 + 12
     readonly property var dayAllDay: dayEvents.filter(e => e.allDay)
     readonly property int allDayRowHeight: dayAllDay.length > 0 ? 34 + 8 : 0
@@ -655,7 +655,7 @@ Item {
         ? 12 + 34 + 6 + Math.max(1, Math.min(4, searchResults.length)) * 40 + 12
         : placesListHeight + 8 + (12 + 34 + 12)
     // New event
-    readonly property int eventBodyHeight: 12 + 40 + 8 + 5 * 30 + 4 * 4 + 12 + 8 + 32
+    readonly property int eventBodyHeight: 12 + 38 + 8 + 5 * 30 + 4 * 4 + 12
 
     // Launcher: field, app list card (two grid rows or four list rows), windows strip.
     // The windows strip is only there when the selected app has windows.

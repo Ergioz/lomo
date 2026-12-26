@@ -214,7 +214,22 @@ QtObject {
         c.onVpnGroups(mockGroups);
         c.onVpnSettings(mockVpnSettings);
         c.openSubView("vpn");
+        c.vpnView.selectService("nordvpn");
         if (section) c.vpnView.switchSection(section);
+    }
+
+    // A fake adapter and two fake devices: their methods only change the fake.
+    function openBluetooth(c, detail) {
+        c.openSubView("bluetooth");
+        const device = (name, address, connected, paired) => ({
+            name: name, deviceName: name, address: address, connected: connected, paired: paired, bonded: paired,
+            pairing: false, blocked: false, trusted: paired, wakeAllowed: false, state: 0,
+            batteryAvailable: connected, battery: 0.64,
+            connect: () => {}, disconnect: () => {}, pair: () => {}, cancelPair: () => {}, forget: () => {}
+        });
+        c.btSubView.btAdapter = Qt.createQmlObject("import QtQuick; QtObject { property bool enabled: true; property bool discoverable: false; property bool discovering: false; property bool pairable: false }", c);
+        c.btSubView.sortedDevices = [device("MX Keys", "F4:6D:04:19:AC:27", true, true), device("WH-1000XM4", "38:18:4C:07:12:9B", false, true)];
+        if (detail) c.btSubView.openDetail("F4:6D:04:19:AC:27");
     }
 
     function openMonitor(c, metric, reply) {

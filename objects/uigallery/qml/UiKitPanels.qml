@@ -60,7 +60,13 @@ Item {
             t: "Control Center › Devices › Bluetooth",
             o: "battery",
             tab: 0,
-            setup: c => c.openSubView("bluetooth")
+            setup: c => UiKitMocks.openBluetooth(c, false)
+        },
+        {
+            t: "Control Center › Devices › Bluetooth › Device details",
+            o: "battery",
+            tab: 0,
+            setup: c => UiKitMocks.openBluetooth(c, true)
         },
         {
             t: "Control Center › NordVPN › Locations",

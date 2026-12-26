@@ -28,7 +28,7 @@ Text read over a picture the theme does not control, such as the title and artis
 - Never a full-width band or a scrim over the photo.
 
 ## Drift
-- `IslandMediaPanel.qml` still draws a flat `rgba(0,0,0,0.58)` band with white text (artist 3.78:1 on a white cover) and the waveform in its own translucent 28 high pill at the top right. Not migrated.
+- `IslandMediaPanel.qml` uses `UiCoverPlate` over artwork (migrated 2026-12-26); without artwork the waveform keeps a `softIconWell` box at the top right.
 - The keyboard cannot replay the scroll (backlog).
 - The component is `objects/uikit/qml/ui/UiCoverPlate.qml`.
 

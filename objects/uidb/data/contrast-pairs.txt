@@ -104,3 +104,4 @@ night kelvin warm mid on the track | warmMid | softTrack
 night kelvin warm soft on the track | warmSoft | softTrack
 night kelvin cool day on the track | coolDay | softTrack
 night window on the track | accent | softTrack
+warning on the panel | warning | bg

@@ -596,7 +596,7 @@ Item {
                         Rectangle {
                             id: tasksCard
                             width: parent.width
-                            height: Math.max(80, 12 + panel.tasks.length * 36 + 12)
+                            height: Math.max(80, 12 + panel.tasks.length * 38 + 12)
                             radius: 12
                             color: theme.softCard
 
@@ -619,99 +619,25 @@ Item {
                                 width: parent.width - 24
                                 Repeater {
                                     model: panel.tasks
-                                    Rectangle {
+                                    UiTaskRow {
                                         id: taskRow
                                         required property var modelData
                                         required property int index
-                                        readonly property bool focused: panel.calendarKeyNav && panel.listFocus === index
-                                        readonly property bool rowHovered: taskMouse.containsMouse || taskTrashBtn.hovered
                                         width: parent.width
-                                        height: 36
-                                        radius: 6
-                                        color: (focused || rowHovered) ? theme.softHover : theme.softClear
-                                        scale: taskMouse.pressed ? 0.98 : 1.0
-                                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                                        MouseArea {
-                                            id: taskMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                panel.calendarKeyNav = false;
-                                                panel.listFocus = taskRow.index;
-                                                panel.toggleTask(taskRow.modelData.uid, !taskRow.modelData.done);
-                                            }
+                                        theme: cal.theme
+                                        title: modelData.title
+                                        due: modelData.due !== "" ? NotchDates.shortDate(modelData.due) : ""
+                                        overdue: modelData.due !== "" && modelData.due < panel.todayKey
+                                        done: modelData.done
+                                        keyboardFocused: panel.calendarKeyNav && panel.listFocus === index
+                                        onToggled: {
+                                            panel.calendarKeyNav = false;
+                                            panel.listFocus = taskRow.index;
+                                            panel.toggleTask(taskRow.modelData.uid, !taskRow.modelData.done);
                                         }
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: parent.radius
-                                            visible: taskMouse.pressed
-                                            color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
-                                        }
-                                        Rectangle {
-                                            visible: taskRow.focused
-                                            x: 0
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 2
-                                            height: Math.max(12, parent.height - 24)
-                                            radius: 1
-                                            color: theme.accent
-                                        }
-
-                                        // Flat checkbox (entry `checkbox`): 16px, radius 4, no border.
-                                        Rectangle {
-                                            x: 8
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 16
-                                            height: 16
-                                            radius: 4
-                                            color: taskRow.modelData.done ? theme.softAccent : theme.softIconWell
-                                            UiIcon {
-                                                visible: taskRow.modelData.done
-                                                anchors.centerIn: parent
-                                                theme: cal.theme
-                                                name: "check"
-                                                size: 10
-                                                color: theme.accent
-                                            }
-                                        }
-                                        Column {
-                                            x: 36
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 36 - 34
-                                            Text {
-                                                width: parent.width
-                                                text: taskRow.modelData.title
-                                                color: taskRow.modelData.done ? theme.fgMuted : theme.fg
-                                                font.family: theme.uiFontFamily
-                                                font.pixelSize: 12
-                                                font.strikeout: taskRow.modelData.done
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                visible: taskRow.modelData.due !== ""
-                                                text: "Due " + NotchDates.shortDate(taskRow.modelData.due)
-                                                color: taskRow.modelData.due < panel.todayKey && !taskRow.modelData.done ? theme.danger : theme.fgMuted
-                                                font.family: theme.uiFontFamily
-                                                font.pixelSize: NotchMetrics.fontCaption
-                                            }
-                                        }
-                                        NotchIconButton {
-                                            id: taskTrashBtn
-                                            visible: taskRow.focused || taskRow.rowHovered
-                                            anchors.right: parent.right
-                                            anchors.rightMargin: 4
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            theme: cal.theme
-                                            icon: "delete"
-                                            label: "Delete task"
-                                            tone: "danger"
-                                            size: 26
-                                            onClicked: {
-                                                panel.deleteEvent(taskRow.modelData.uid);
-                                                panel.requestTasks();
-                                            }
+                                        onRemoved: {
+                                            panel.deleteEvent(taskRow.modelData.uid);
+                                            panel.requestTasks();
                                         }
                                     }
                                 }

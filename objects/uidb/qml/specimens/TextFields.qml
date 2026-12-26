@@ -45,6 +45,24 @@ Item {
                 placeholder: "Disabled field"
                 enabled: false
             }
+
+            UiTextField {
+                id: warned
+                width: parent.width
+                theme: root.theme
+                message: "Write a title, e.g. dinner tomorrow 20:00"
+                trailingInset: 58
+                onEdited: message = ""
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    UiIconButton { theme: root.theme; icon: "close"; label: "Cancel" }
+                    UiIconButton { theme: root.theme; icon: "check"; label: "Save event"; tone: "accent" }
+                }
+            }
         }
     }
 }

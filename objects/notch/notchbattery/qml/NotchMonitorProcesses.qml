@@ -292,7 +292,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: view.metric === "ram" ? 124 : 74
+                width: view.metric === "ram" ? 150 : 74
                 height: 40
 
                 // Live Flat-Fill Sparkline (CPU/GPU), matching UiCharts (no gradient)
@@ -343,60 +343,22 @@ Item {
                     }
                 }
 
-                Column {
+                UiStackedBar {
+                    id: ramBar
                     visible: view.metric === "ram"
-                    anchors.fill: parent
-                    anchors.topMargin: 8
-                    spacing: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    theme: view.theme
+                    columns: 3
 
-                    Rectangle {
-                        id: ramBarTrack
-                        width: parent.width
-                        height: 6
-                        radius: 3
-                        color: theme.softTrack
-                        clip: true
-
-                        readonly property real totalGb: Math.max(0.1, Number(view.sysStats.ram ? view.sysStats.ram.totalGb : 1))
-                        readonly property real appFrac: Math.min(1, Math.max(0, Number(view.sysStats.ram ? view.sysStats.ram.usedGb : 0) / totalGb))
-                        readonly property real cacheFrac: Math.min(1 - appFrac, Math.max(0, Number(view.sysStats.ram ? view.sysStats.ram.cacheGb : 0) / totalGb))
-
-                        Rectangle {
-                            x: 0
-                            width: ramBarTrack.width * (ramBarTrack.appFrac + ramBarTrack.cacheFrac)
-                            height: 6
-                            radius: 3
-                            color: theme.secondary
-                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                        }
-                        Rectangle {
-                            x: 0
-                            width: ramBarTrack.width * ramBarTrack.appFrac
-                            height: 6
-                            radius: 3
-                            color: theme.accent
-                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                        }
-                    }
-
-                    Row {
-                        spacing: 6
-                        Row {
-                            spacing: 4
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: theme.accent }
-                            Text { text: "App"; color: theme.fgMuted; font.family: theme.uiFontFamily; font.pixelSize: NotchMetrics.fontMicro }
-                        }
-                        Row {
-                            spacing: 4
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: theme.secondary }
-                            Text { text: "Cache"; color: theme.fgMuted; font.family: theme.uiFontFamily; font.pixelSize: NotchMetrics.fontMicro }
-                        }
-                        Row {
-                            spacing: 4
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: theme.softTrack }
-                            Text { text: "Free"; color: theme.fgMuted; font.family: theme.uiFontFamily; font.pixelSize: NotchMetrics.fontMicro }
-                        }
-                    }
+                    readonly property real totalGb: Math.max(0.1, Number(view.sysStats.ram ? view.sysStats.ram.totalGb : 1))
+                    readonly property real appFrac: Math.min(1, Math.max(0, Number((view.sysStats.ram && view.sysStats.ram.usedGb) || 0) / totalGb))
+                    readonly property real cacheFrac: Math.min(1 - appFrac, Math.max(0, Number((view.sysStats.ram && view.sysStats.ram.cacheGb) || 0) / totalGb))
+                    segments: [
+                        { name: "App", frac: appFrac },
+                        { name: "Cache", frac: cacheFrac },
+                        { name: "Free", frac: 1 - appFrac - cacheFrac, free: true }
+                    ]
                 }
             }
         }
