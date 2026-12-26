@@ -230,11 +230,10 @@ Item {
 
         // Row 1: Name bar. Name field plus icon actions: add image (I),
         // pick folder, save theme (S). Cols 0..3 = field, image, folder, save.
-        Rectangle {
+        UiSection {
             width: parent.width
             height: 38
-            radius: 12
-            color: theme.softCard
+            theme: host.theme
 
             // Soft outer focus-within rail (entry `interaction-states`).
             Rectangle {
@@ -327,11 +326,10 @@ Item {
 
         // Style card: variant, Matugen scheme grid, seed and contrast
         // live in ONE block (Rows 2-4 of the keyboard map).
-        Rectangle {
+        UiSection {
             width: parent.width
             height: 200
-            radius: 12
-            color: theme.cardFill
+            theme: host.theme
 
             // Soft outer focus-within rail (entry `interaction-states`).
             Rectangle {
@@ -352,8 +350,10 @@ Item {
 
                 // Row 2: Variant selector (configure Dark and Light independently!)
                 NotchSegmentedControl {
+                    id: variantSeg
                     width: parent.width
                     theme: host.theme
+                    color: theme.controlFill(variantSeg)
                     tabs: ["Edit Dark", "Edit Light"]
                     icons: ["moon", "sun"]
                     currentIndex: host.draftEditPolarity === "light" ? 1 : 0
@@ -391,7 +391,7 @@ Item {
                             radius: 6
                             color: selected ? theme.softAccent
                                 : (schemeMouse.containsMouse || kbdFocused) ? theme.softHover
-                                : theme.softDeep
+                                : theme.controlFill(schemeTile)
                             scale: schemeMouse.pressed ? 0.98 : 1.0
 
                             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
@@ -545,11 +545,13 @@ Item {
                     }
 
                     NotchSegmentedControl {
+                        id: contrastSeg
                         readonly property var contrastValues: [-0.35, 0.0, 0.5]
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 160
                         theme: host.theme
+                        color: theme.controlFill(contrastSeg)
                         tabs: ["Soft", "Std", "High"]
                         currentIndex: {
                             for (let i = 0; i < contrastValues.length; i++) {
@@ -567,14 +569,6 @@ Item {
                     }
                 }
             }
-        }
-
-        NotchHintFooter {
-            width: parent.width
-            theme: host.theme
-            expanded: host.hintsExpanded
-            onToggleRequested: host.hintsExpanded = !host.hintsExpanded
-            rows: host.studioHintRows
         }
     }
 }

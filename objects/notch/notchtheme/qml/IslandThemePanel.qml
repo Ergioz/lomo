@@ -1,6 +1,6 @@
 // Bento Soft-Fill Theme Studio, Saved Presets & Night/Paper Display Panel.
 //
-// Three purpose-built views with H3 (Ghost + Gradient Dot) header navigation
+// Three purpose-built views on one page card with a rail for the main tabs
 // (`Tab` / `Shift+Tab`), unified Option-1 Bento Outline keyboard focus, and
 // full 2D grid navigation matching `IslandBatteryPanel.qml`:
 //   0. Themes — Active/previewed theme hero card with Edit [E], external
@@ -121,9 +121,10 @@ Item {
             { key: "Esc", label: "Close" }
         ]];
     }
-    readonly property int hintRows: tabIndex === tabThemes ? themesHintRows.length
-        : tabIndex === tabStudio ? studioHintRows.length
-        : nightHintRows.length
+    readonly property var hintRowsData: tabIndex === tabThemes ? themesHintRows
+        : tabIndex === tabStudio ? studioHintRows
+        : nightHintRows
+    readonly property int hintRows: hintRowsData.length
 
     // Studio edits the polarity that is live: follow Dark/Light switches.
     Connections {
@@ -346,21 +347,18 @@ Item {
     }
 
     // --- Data-driven dynamic sizing (matches IslandBatteryPanel.qml) ---
-    readonly property real preferredWidth: 392
-    readonly property real preferredHeight: {
-        const chrome = 66;
-        const headerBlock = NotchMetrics.panelHeaderHeight + 8;
-        const hint2 = NotchFormat.hintFooterHeight(hintRows, hintsExpanded);
-        if (tabIndex === tabThemes) {
-            // 130 (hero) + 8 + 32 (Dark/Light + New bar) + 8 + 86 (rail) + 8 + hint2
-            return chrome + headerBlock + 272 + hint2;
-        }
-        if (tabIndex === tabStudio) {
-            return chrome + headerBlock + 362 + 6 + hint2;
-        }
-        // 252 (unified Night Mode + Auto Schedule) + 8 + 128 (Paper Filter + dedicated strength slider) + 8 + hint2
-        return chrome + headerBlock + 388 + 8 + hint2;
+    // 392 plus the 44 the rail takes with its spacing, for all three pages.
+    readonly property real preferredWidth: 436
+    readonly property real pageBodyHeight: {
+        // 130 (hero) + 8 + 32 (Dark/Light + New bar) + 8 + 86 (rail)
+        if (tabIndex === tabThemes) return 264;
+        // 112 (carousel) + 6 + 38 (name bar) + 6 + 200 (style)
+        if (tabIndex === tabStudio) return 362;
+        // 252 (Night Mode + Auto Schedule) + 8 + 128 (Paper Filter)
+        return 388;
     }
+    readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + pageBodyHeight + 6
+    readonly property real preferredHeight: 66 + pageCardHeight + 10 + NotchFormat.hintFooterHeight(hintRows, hintsExpanded)
 
     readonly property real contentHeight: preferredHeight - 66
 
@@ -1013,27 +1011,43 @@ Item {
         onPointChanged: panel.notePointerMove(point.position)
     }
 
+    // One page card with the rail (UI database entry `surfaces`), and the one footer under it.
+    UiPageCard {
+        id: pageChrome
+        width: parent.width
+        theme: panel.theme
+        title: panel.headerTitle
+        subtitle: panel.headerSubtitle
+        bodyHeight: panel.pageBodyHeight
+        railItems: [
+            { icon: "grid_view", name: panel.tabLabels[0] },
+            { icon: "palette", name: panel.tabLabels[1] },
+            { icon: "dark_mode", name: panel.tabLabels[2] }
+        ]
+        currentIndex: panel.tabIndex
+        onTabSelected: idx => panel.openTab(idx)
+        onCloseClicked: panel.closeRequested()
+    }
+
+    NotchHintFooter {
+        y: pageChrome.height + 10
+        width: parent.width
+        theme: panel.theme
+        expanded: panel.hintsExpanded
+        rows: panel.hintRowsData
+        onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
+    }
+
     Column {
         anchors.fill: parent
-        spacing: 8
-
-        // --- Shared H3 Header (Ghost + Gradient Dot, Tab/Shift+Tab switches tabs) ---
-        NotchPanelHeader {
-            width: parent.width
-            theme: panel.theme
-            title: panel.headerTitle
-            subtitle: panel.headerSubtitle
-            tabIcons: panel.tabIcons
-            tabLabels: panel.tabLabels
-            currentIndex: panel.tabIndex
-            onTabSelected: idx => panel.openTab(idx)
-            onCloseClicked: panel.closeRequested()
-        }
+        topPadding: pageChrome.contentY
+        spacing: 0
 
         // --- Active Tab Content ---
         Item {
-            width: parent.width
-            height: Math.max(0, parent.height - NotchMetrics.panelHeaderHeight - 8)
+            x: pageChrome.contentX
+            width: pageChrome.contentWidth
+            height: panel.pageBodyHeight
             clip: true
 
             // =================================================================
@@ -1289,11 +1303,12 @@ Item {
 
                                     width: 92
                                     height: 84
-                                    radius: 12
+                                    radius: 6
                                     clip: true
+                                    readonly property bool uiSection: true
                                     color: isApplied ? theme.softAccent
-                                        : (railMouse.containsMouse || kbdFocused) ? theme.softHover
-                                        : theme.softCard
+                                        : (railMouse.containsMouse || kbdFocused) ? theme.sectionCurrent
+                                        : theme.sectionFill
                                     Rectangle { visible: kbdFocused; z: 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent }
                                     scale: railMouse.pressed ? 0.98 : 1.0
 
@@ -1331,7 +1346,7 @@ Item {
                                         anchors.right: parent.right
                                         anchors.top: parent.top
                                         height: 46
-                                        radius: 12
+                                        radius: 6
                                         // Kept decoded while closed on purpose: unloading made the
                                         // thumbnails pop in 0.5 s after opening. `sourceSize` keeps them small.
                                         source: railCard.modelData.wallpaperPath ? panel.fileUrl(railCard.modelData.wallpaperPath) : ""
@@ -1413,15 +1428,6 @@ Item {
                                 }
                             }
                         }
-                    }
-
-                    // Collapsible justified keyboard hint footer
-                    NotchHintFooter {
-                        width: parent.width
-                        theme: panel.theme
-                        expanded: panel.hintsExpanded
-                        onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                        rows: panel.themesHintRows
                     }
                 }
             }
