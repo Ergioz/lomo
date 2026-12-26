@@ -1,6 +1,6 @@
 // Bento Soft-Fill Media Panel for the AMOLED notch.
 //
-// Two tabs under the shared panel header:
+// Two tabs on the rail of one page card (UI database entry `surfaces`):
 //   0. Now Playing — Cover hero (real art, title/artist, waveform) fused with
 //      an attached controls card (seek scrubber + shuffle / previous /
 //      play-pause / next / repeat), then a slim volume slider whose device
@@ -135,6 +135,8 @@ Item {
     readonly property real playerListHeight: playerList.contentHeight
     readonly property real outputBodyHeight: sinkListHeight + 8 + playerListHeight
     readonly property real bodyHeight: tabIndex === tabNow ? nowBodyHeight : outputBodyHeight
+    // Card: 6 + header + body + 6 (what `UiPageCard` computes from `bodyHeight`).
+    readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + bodyHeight + 6
 
     // Shortcut rows: only the keys that do something in the current state
     // (tab, focused row, player capabilities).
@@ -194,9 +196,10 @@ Item {
     }
     readonly property real hintHeight: NotchFormat.hintFooterHeight(hintRows.length, hintsExpanded)
 
-    readonly property real preferredWidth: 392
+    // 392 plus the 44 the rail takes with its spacing, for both pages.
+    readonly property real preferredWidth: 436
     // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66.
-    readonly property real preferredHeight: 66 + NotchMetrics.panelHeaderHeight + 8 + bodyHeight + 8 + hintHeight
+    readonly property real preferredHeight: 66 + pageCardHeight + 10 + hintHeight
 
     // --- Playback position ---
     // Mpris position only notifies on seeks and track boundaries; a 1s tick
@@ -465,25 +468,41 @@ Item {
         onPointChanged: panel.notePointerMove(point.position)
     }
 
+    // The page card with the rail, and the shortcut footer under it.
+    UiPageCard {
+        id: pageChrome
+        width: parent.width
+        theme: panel.theme
+        title: "Media"
+        subtitle: panel.headerSubtitle
+        bodyHeight: panel.bodyHeight
+        railItems: [
+            { icon: panel.tabIcons[0], name: panel.tabLabels[0] },
+            { icon: panel.tabIcons[1], name: panel.tabLabels[1] }
+        ]
+        currentIndex: panel.tabIndex
+        onTabSelected: idx => panel.openTab(idx)
+        onCloseClicked: panel.closeRequested()
+    }
+
+    NotchHintFooter {
+        y: pageChrome.height + 10
+        width: parent.width
+        theme: panel.theme
+        expanded: panel.hintsExpanded
+        onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
+        rows: panel.hintRows
+    }
+
     Column {
         anchors.fill: parent
-        spacing: 8
-
-        NotchPanelHeader {
-            width: parent.width
-            theme: panel.theme
-            title: "Media"
-            subtitle: panel.headerSubtitle
-            tabIcons: panel.tabIcons
-            tabLabels: panel.tabLabels
-            currentIndex: panel.tabIndex
-            onCloseClicked: panel.closeRequested()
-            onTabSelected: idx => panel.openTab(idx)
-        }
+        topPadding: pageChrome.contentY
+        spacing: 0
 
         Item {
-            width: parent.width
-            height: Math.max(parent.height - NotchMetrics.panelHeaderHeight - 8, 290)
+            x: pageChrome.contentX
+            width: pageChrome.contentWidth
+            height: panel.bodyHeight
             clip: true
 
             // =================================================================
@@ -530,7 +549,7 @@ Item {
                                 width: parent.width
                                 height: panel.heroHeight + (panel.mediaPresent ? 12 : 0)
                                 radius: 12
-                                color: panel.mediaPresent ? theme.softAccent : theme.cardFill
+                                color: panel.mediaPresent ? theme.softAccent : theme.sectionFill
                             }
 
                             Rectangle {
@@ -639,6 +658,8 @@ Item {
                         // hidden by the clip, side borders continue the hero).
                         Item {
                             id: ctrlCard
+                            // Its controls take the section fill (white in a light section).
+                            readonly property bool uiSection: true
                             visible: panel.mediaPresent
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -650,8 +671,8 @@ Item {
                                 y: -12
                                 width: parent.width
                                 height: panel.controlsHeight + 12
-                                radius: 12
-                                color: theme.cardFill
+                                radius: 6
+                                color: theme.sectionFill
                             }
 
                             // Soft outer focus-within rail (entry `interaction-states`).
@@ -720,14 +741,14 @@ Item {
                     }
 
                     // --- Volume (shared slider; device link opens Output) ---
-                    // Soft-Fill slider card, same as the Control Center sliders.
-                    Rectangle {
+                    // A section, like the Control Center sliders.
+                    UiSection {
                         readonly property bool focused: panel.keyNav && panel.tabIndex === panel.tabNow
                             && panel.focusRow === panel.rowVolume
+                        theme: panel.theme
                         width: parent.width
                         height: panel.volumeHeight
-                        radius: 12
-                        color: focused ? theme.softHover : theme.softCard
+                        color: focused ? theme.sectionCurrent : theme.sectionFill
 
                         UiSlider {
                             anchors.left: parent.left
@@ -764,6 +785,7 @@ Item {
                 theme: panel.theme
                 title: "Output device"
                 showFooter: false
+                asSection: true
                 maxRows: 4
                 active: panel.tabIndex === panel.tabOutput
                 slideDirection: panel.viewSlideDir
@@ -789,6 +811,7 @@ Item {
                 theme: panel.theme
                 title: "Players"
                 showFooter: false
+                asSection: true
                 maxRows: 3
                 active: panel.tabIndex === panel.tabOutput
                 slideDirection: panel.viewSlideDir
@@ -811,16 +834,6 @@ Item {
                     panel.clearKeyNav();
                     panel.pickPlayer(index);
                 }
-            }
-
-            // --- Shared shortcut footer (rows follow the active tab) ---
-            NotchHintFooter {
-                y: panel.bodyHeight + 8
-                width: parent.width
-                theme: panel.theme
-                expanded: panel.hintsExpanded
-                onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                rows: panel.hintRows
             }
         }
     }
