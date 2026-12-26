@@ -59,7 +59,7 @@ cache = false
 
 [verbs.gallery]
 run = "sh/lomo-gallery"
-summary = "Open, capture or close the UI kit gallery (its own process, never the running shell)."
+summary = "Capture a panel state headless (nothing on screen), or open/close the gallery window."
 args = ["args..."]
 cache = false
 

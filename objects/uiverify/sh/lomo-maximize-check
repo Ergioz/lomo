@@ -35,7 +35,7 @@ check() {
   fi
 }
 
-"$here/lomo-gallery" components > /dev/null 2>&1 &
+"$here/lomo-gallery" open > /dev/null 2>&1
 gallery_started=1
 sleep 6
 gid="$(niri msg --json windows | tr '{' '\n' | grep '"app_id":"org.quickshell"' | grep -o '"id":[0-9]*' | head -n 1 | cut -d: -f2)"

@@ -11,8 +11,6 @@ summary = "The restyled LibreWolf: engine, chrome CSS/JS, rail, JS menus, and th
 touches = [
   "objects/lomo-ctl/rs/src/targets/librewolf.rs",
   "objects/lomo-ctl/rs/src/targets/notch_tokens.rs",
-  "objects/uigallery/qml/UiKitBrowserMock.qml",
-  "objects/uigallery/qml/UiKitProposals.qml",
   ".scratch/librewolf/map.md",
 ]
 

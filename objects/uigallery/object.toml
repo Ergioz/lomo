@@ -1,7 +1,7 @@
 # The `uigallery` object: the gallery (`objects/UiKitGallery.qml` is the entry, the pages are in qml/). Layer dev: it reaches every shell object, nothing reaches it.
 name = "uigallery"
 layer = "dev"
-summary = "The UI kit gallery: a standalone window that shows every widget and every panel state against a mock daemon, and the open design issues."
+summary = "The panel test bench: every panel state of the real Island against a mock daemon."
 depends = ["uikit", "notch", "notchclock", "notchmedia", "windowbox"]
 owns = ["objects/UiKitGallery.qml"]
 

@@ -306,18 +306,14 @@ if [ "$ringShell" != "$ringBand" ] || [ "$ringBand" != "$ringRule" ]; then
   status=1
 fi
 
-# Every shared notch widget has a specimen in the UI kit gallery and a
-# row in the kit doc (sub-views, logic helpers and tokens are exempt).
+# Every shared notch widget has a row in the kit doc (sub-views, logic helpers and tokens
+# are exempt).
 for f in $root/objects/**/qml/Notch*.qml; do
   name=$(basename "$f" .qml)
   case "$name" in
     NotchControl*|NotchMonitor*|NotchAppMeta|NotchDisplayState|NotchFormat|NotchArm|NotchDates|NotchWellbeing|NotchViewPane|NotchTheme|NotchMediaArt) continue ;;
   esac
   # No `cat | grep -q`: under pipefail, grep closing the pipe early fails the check at random.
-  if ! grep -q "$name" $root/objects/uigallery/qml/UiKitComponents*.qml; then
-    echo "qml-lint: $name has no specimen in objects/uigallery/qml/UiKitComponents*.qml" >&2
-    status=1
-  fi
   if ! grep -q "$name" $root/docs/notch-ui-kit.md; then
     echo "qml-lint: $name is not documented in docs/notch-ui-kit.md" >&2
     status=1

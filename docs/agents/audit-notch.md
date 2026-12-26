@@ -18,7 +18,7 @@ Tests change the real theme and the files in `objects/theme/data/palettes/` (Sav
 - **Save/Delete**: give the test theme its own name (`R`, type, `Enter`, then `S`). Before confirming a Delete, capture the panel and read the focused card: two palettes can share a `name`, and the rail sorts by file name (`x-2.json` before `x.json`).
 - **Night and Paper**: state lives in `~/.cache/theme/display.json`, the active theme in `~/.cache/theme/current.json`. Night is applied by `wl-gammarelay-rs`: `busctl --user get-property rs.wl-gammarelay / rs.wl.gammarelay Temperature` must read the kelvin shown in the panel (6500 while Auto Schedule is outside its window), `pgrep -a wlsunset` must be empty. Paper is the `lomo-paper-filter` layer (`niri msg layers`).
 - **Key routing**: `Island.qml` (`Keys.on*Pressed`) hands every key to the panel's `handleKeyPressed`, `Esc` to `handleEscape`, the close to `onClosed`. Auto-repeat: `lomo-sendkeys hold:<key>:<ms>`.
-- **Studio regression**: `LOMO_GALLERY_PALETTE=mono lomo-gallery shot <out.png> panels "Theme › Studio" dark`: a palette saved with the Monochrome scheme must still show coloured scheme tiles and seeds.
+- **Studio regression**: `LOMO_GALLERY_PALETTE=mono lomo-gallery shot <out.png> "Theme › Studio" dark`: a palette saved with the Monochrome scheme must still show coloured scheme tiles and seeds.
 
 ## Flow
 

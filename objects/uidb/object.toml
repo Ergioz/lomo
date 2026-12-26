@@ -1,7 +1,7 @@
 # The `uidb` object: the UI database, a light standalone window with the style of every UI element (entries to read, prototypes to decide, a queue of elements still to be styled).
 #
 # Two tabs: Components (one block per adopted or draft element: the element itself, its description and the rules it follows and imposes, read from `data/entries/<tier>/<id>.md`) and Prototypes (the open questions as real QML candidates, plus the queue of elements found while auditing apps).
-# It starts empty on purpose and grows one element at a time: prototype, decide, write the entry, then retire the old gallery's version (`uigallery`).
+# It starts empty on purpose and grows one element at a time: prototype, decide, write the entry.
 name = "uidb"
 layer = "dev"
 summary = "The UI database: a window with one block per UI element (name, element, description, rules followed and imposed), the open prototypes and the queue of elements still to style."

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# `lomo-headless <command...>`: runs a command in a throwaway headless Sway (1920x1200 at 1.25, windows fullscreen), so a
+# UI capture or smoke run never puts a window on the screen. The command gets a private XDG_RUNTIME_DIR, so runs in
+# parallel do not share logs; the audio socket is linked in.
+set -euo pipefail
+
+[ "$#" -gt 0 ] || { echo "usage: lomo-headless <command...>" >&2; exit 2; }
+
+real="${XDG_RUNTIME_DIR:-/tmp}"
+work="$(mktemp -d)"
+chmod 700 "$work"
+sway_pid=""
+stop() {
+  if [ -n "$sway_pid" ]; then
+    kill "$sway_pid" 2> /dev/null || true
+    wait "$sway_pid" 2> /dev/null || true
+  fi
+  rm -rf "$work" 2> /dev/null || true
+}
+trap stop EXIT
+[ ! -S "$real/pipewire-0" ] || ln -s "$real/pipewire-0" "$work/pipewire-0"
+
+cat > "$work/sway.conf" << 'CONF'
+output HEADLESS-1 resolution 1920x1200 scale 1.25
+default_border none
+default_floating_border none
+for_window [title=".*"] fullscreen enable
+CONF
+unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET SWAYSOCK
+XDG_RUNTIME_DIR="$work" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
+  env -u LD_LIBRARY_PATH nix shell nixpkgs#sway -c sway -c "$work/sway.conf" > "$work/sway.log" 2>&1 &
+sway_pid=$!
+for _ in $(seq 1 120); do
+  [ -S "$work/wayland-1" ] && break
+  sleep 0.25
+done
+[ -S "$work/wayland-1" ] || { echo "lomo-headless: sway did not start" >&2; tail -20 "$work/sway.log" >&2; exit 1; }
+
+XDG_RUNTIME_DIR="$work" WAYLAND_DISPLAY=wayland-1 "$@"

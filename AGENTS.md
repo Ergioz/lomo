@@ -70,7 +70,7 @@ Per-host differences are Feature Module toggles in the Host Profile (e.g., `serv
 - The work stays uncommitted, so a review's fixed point is `HEAD` (`git diff HEAD`; new files via `git add -N`).
 - Keep project decisions and open points in repo files (docs, `.scratch/`), never in an agent-specific memory.
 - Work inline; spawn a subagent only when the user asks in that moment or a skill's own instructions dispatch one (e.g. `mattpocock-skills:code-review`). The one standing exception: reading a cited web page with the `web-fetch` agent on a cheaper model than yours (`model: "haiku"`).
-- UI mock-ups and alternatives are real QML in the gallery's *Open issues* view ([docs/agents/verify-ui.md](docs/agents/verify-ui.md)), never HTML.
+- UI mock-ups and alternatives are real QML prototypes in the UI database ([docs/agents/ui-database.md](docs/agents/ui-database.md)), never HTML. Never put a window on the user's screen to verify: `lomo-gallery shot` and `lomo uidb window snap` render headless.
 
 
 ## Agent skills

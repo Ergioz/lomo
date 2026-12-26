@@ -75,10 +75,8 @@ QtObject {
         withAlpha: ui.withAlpha
     }
 
-    // Side menu of the Panels and Components pages.
+    // Side menu of the panel states.
     property bool sidebarOpen: true
-    // Components page: selected category (index into `UiKitComponents.categories`).
-    property int category: ({ foundations: 0, controls: 1, data: 2 })[Quickshell.env("LOMO_GALLERY_CATEGORY")] || 0
     // Panels page: title of the state to open first (substring match).
     property string initialJump: Quickshell.env("LOMO_GALLERY_JUMP") || ""
     // Keys for the jumped-to panel (comma separated) and the file its cropped capture goes to.

@@ -1,20 +1,13 @@
-// UI kit gallery: a standalone Quickshell window with three separate pages,
-// each loaded only while it is shown:
-//   Panels      a preview of the screen: sample wallpaper, frame and the REAL
-//               Island on a mock daemon (UiKitPanels.qml). Pick the theme and
-//               polarity in the Theme panel inside the preview, like on the desktop.
-//   Components  every shared Notch* widget by category (UiKitComponents.qml).
-//   Open issues proposals still waiting for a decision (UiKitProposals.qml).
-// The window itself follows the system theme; the previews follow the sample
-// theme and polarity chosen in the top bar (Components and Open issues).
-// Everything shown is sample data: nothing is read from the system.
+// The panel test bench (still named "gallery"): a preview of the screen with a sample wallpaper, the frame and the REAL
+// Island on a mock daemon (UiKitPanels.qml), and a side menu that jumps to every panel state. Used by the gate's smoke
+// walk, by `lomo-gallery shot` (headless) and by `lomo-showcase`. Pick the theme and polarity in the Theme panel inside
+// the preview. Everything shown is sample data: nothing is read from the system.
 //
-// Run:   quickshell -p ~/lomo/objects/UiKitGallery.qml
-// Options: LOMO_GALLERY_PALETTE=ocean|ember|forest, LOMO_GALLERY_VIEW=panels|components|issues,
-//          LOMO_GALLERY_POLARITY=light, LOMO_GALLERY_CATEGORY=foundations|controls|data,
+// Run:   lomo-gallery open
+// Options: LOMO_GALLERY_PALETTE=ocean|ember|forest, LOMO_GALLERY_POLARITY=light,
 //          LOMO_GALLERY_JUMP="Clock › Focus › Rules" (a Panels state),
 //          LOMO_GALLERY_BARE=1 (only the screen preview, full window: README screenshots),
-//          LOMO_GALLERY_SMOKE=1 (walk every page and state, print UIKIT-SMOKE-DONE, quit)
+//          LOMO_GALLERY_SMOKE=1 (walk every state, print UIKIT-SMOKE-DONE, quit)
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -73,7 +66,6 @@ ShellRoot {
     }
 
     FloatingWindow {
-        id: win
         visible: true
         title: "lomo UI kit"
         implicitWidth: 1280
@@ -82,102 +74,35 @@ ShellRoot {
         // band in that colour, which would vanish against it (black on black in dark).
         color: UiKitState.chrome.mixColors(UiKitState.chrome.bg, UiKitState.chrome.fg, 0.16)
 
-        property int view: ({ panels: 0, components: 1, issues: 2 })[Quickshell.env("LOMO_GALLERY_VIEW")] || 0
-        readonly property var pages: ["uigallery/qml/UiKitPanels.qml", "uigallery/qml/UiKitComponents.qml", "uigallery/qml/UiKitProposals.qml"]
-        // Panels takes its theme from the Theme panel inside the preview.
-        readonly property bool previewChoices: view !== 0
-
-        // Top bar: the page choice in the middle, the small choices at the sides.
-        Item {
-            id: top
+        // Shows and hides the side menu.
+        NotchIconButton {
+            id: menuButton
             x: 20
             y: 12
-            width: parent.width - 40
-            height: 34
             visible: !UiKitState.bare
-
-            Row {
-                id: leftChoices
-                spacing: 8
-                anchors.verticalCenter: parent.verticalCenter
-
-                NotchIconButton {
-                    theme: UiKitState.chrome
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: "menu"
-                    size: 28
-                    toggled: UiKitState.sidebarOpen
-                    visible: win.view !== 2
-                    onClicked: UiKitState.sidebarOpen = !UiKitState.sidebarOpen
-                }
-
-                Row {
-                    spacing: 6
-                    visible: win.previewChoices
-                    anchors.verticalCenter: parent.verticalCenter
-                    NotchPill { theme: UiKitState.chrome; compact: true; icon: "moon"; label: "Dark"; active: !UiKitState.light; onClicked: UiKitState.light = false }
-                    NotchPill { theme: UiKitState.chrome; compact: true; icon: "sun"; label: "Light"; active: UiKitState.light; onClicked: UiKitState.light = true }
-                }
-            }
-
-            NotchSegmentedControl {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 400
-                theme: UiKitState.chrome
-                tabs: ["Panels", "Components", "Open issues"]
-                currentIndex: win.view
-                onTabSelected: i => win.view = i
-            }
-
-            Row {
-                spacing: 6
-                visible: win.previewChoices
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                Repeater {
-                    model: UiKitState.themes
-                    NotchPill {
-                        required property var modelData
-                        theme: UiKitState.chrome
-                        compact: true
-                        label: modelData.name
-                        active: modelData.id === UiKitState.themeId
-                        onClicked: UiKitState.themeId = modelData.id
-                    }
-                }
-            }
+            theme: UiKitState.chrome
+            icon: "menu"
+            size: 28
+            toggled: UiKitState.sidebarOpen
+            onClicked: UiKitState.sidebarOpen = !UiKitState.sidebarOpen
         }
 
-        // Only the shown page exists.
         Loader {
             anchors.fill: parent
             anchors.topMargin: UiKitState.bare ? 0 : 56
-            source: win.pages[win.view]
+            source: "uigallery/qml/UiKitPanels.qml"
         }
     }
 
-    // ---- gallery-smoke: pages, categories, then every Panels state ----
+    // ---- gallery-smoke: quit once the Panels page has walked every state ----
     Timer {
-        id: smokeStep
         interval: 700
         running: root.smoke
         repeat: true
-        property int step: 0
         onTriggered: {
-            // 0: Panels (its own timer walks the jumps), 1-3: component categories, 4: issues.
-            if (step === 0) {
-                if (!UiKitState.panelsDone) return;
-                win.view = 1;
-                UiKitState.category = 0;
-            } else if (step <= 2) {
-                UiKitState.category = step;
-            } else if (step === 3) {
-                win.view = 2;
-            } else {
-                console.log("UIKIT-SMOKE-DONE");
-                Qt.quit();
-            }
-            step += 1;
+            if (!UiKitState.panelsDone) return;
+            console.log("UIKIT-SMOKE-DONE");
+            Qt.quit();
         }
     }
 }
