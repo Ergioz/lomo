@@ -80,7 +80,7 @@ Item {
                 radius: 4
                 topLeftRadius: 0
                 topRightRadius: 0
-                color: chart.theme.softAccent
+                color: chart.theme.whiteInSection(chart) ? chart.theme.softAccentFill : chart.theme.softAccent
             }
             Rectangle {
                 visible: bar.more || bar.less

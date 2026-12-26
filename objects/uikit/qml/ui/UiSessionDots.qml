@@ -21,7 +21,7 @@ Row {
             width: now ? 12 : 4
             height: 4
             radius: 2
-            color: index < dots.done || now ? dots.theme.accent : dots.theme.softTrack
+            color: index < dots.done || now ? dots.theme.accent : dots.theme.trackFill(dots)
         }
     }
 }

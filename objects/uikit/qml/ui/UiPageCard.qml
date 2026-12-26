@@ -27,10 +27,12 @@ Rectangle {
     radius: 12
     color: theme.softCard
 
+    // Rail and header are siblings of the card, not children: a shown tooltip raises the z of all its ancestors, and a raised card would paint its fill over the body the panel lays on it. So the card must sit in a plain Item, not a positioner.
     UiRail {
-        visible: page.hasRail
-        x: 6
-        y: 8
+        parent: page.parent
+        visible: page.visible && page.hasRail
+        x: page.x + 6
+        y: page.y + 8
         theme: page.theme
         items: page.railItems
         currentIndex: page.currentIndex
@@ -39,8 +41,10 @@ Rectangle {
 
     UiPanelHeader {
         id: header
-        x: page.contentX
-        y: 6
+        parent: page.parent
+        visible: page.visible
+        x: page.x + page.contentX
+        y: page.y + 6
         width: page.contentWidth
         theme: page.theme
         title: page.title

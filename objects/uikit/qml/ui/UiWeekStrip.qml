@@ -33,7 +33,7 @@ Row {
                 width: parent.width
                 height: Math.max(4, week.modelData / strip.peak * 40)
                 radius: 4
-                color: week.isChosen ? strip.theme.accent : strip.theme.softAccent
+                color: week.isChosen ? strip.theme.accent : strip.theme.whiteInSection(strip) ? strip.theme.softAccentFill : strip.theme.softAccent
 
                 Rectangle {
                     anchors.fill: parent

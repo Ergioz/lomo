@@ -40,7 +40,7 @@ Column {
                     height: 6
                     radius: 3
                     width: Math.max(4, track.width * modelData.frac - 3)
-                    color: modelData.free ? bar.theme.softTrack : bar.colorOf(bar.colourIndex(index))
+                    color: modelData.free ? bar.theme.trackFill(bar) : bar.colorOf(bar.colourIndex(index))
                     Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                 }
             }
@@ -65,7 +65,7 @@ Column {
                     width: 6
                     height: 6
                     radius: 3
-                    color: modelData.free ? bar.theme.softTrack : bar.colorOf(bar.colourIndex(index))
+                    color: modelData.free ? bar.theme.trackFill(bar) : bar.colorOf(bar.colourIndex(index))
                 }
                 Text {
                     anchors.left: dot.right
