@@ -164,6 +164,10 @@ QtObject {
     function currentFill(item) {
         return whiteInSection(item) ? softCard : softHover;
     }
+    // The pointer or keys on a control: a white one in a light section darkens, `softHover` on white is invisible there.
+    function hoverFill(item) {
+        return whiteInSection(item) ? sectionActive : softHover;
+    }
     // The empty track of a bar follows the same rule.
     function trackFill(item) {
         return whiteInSection(item) ? softCard : softTrack;

@@ -1,4 +1,4 @@
-// The decided slider (entry `slider`) as a real component: 26x26 r6 icon well with 16px `UiIcon`, label + tabular percentage readout, and a flat 10px capsule bar (`softTrack` + flat `accent` fill, no thumb), with an optional device link after the label and the keyboard bar.
+// The decided slider (entry `slider`) as a real component: 26x26 r6 icon well with 16px `UiIcon`, label + tabular percentage readout, and a flat 10px capsule bar (`theme.trackFill` + flat `accent` fill, no thumb), with an optional device link after the label and the keyboard bar.
 import QtQuick
 
 Item {
@@ -54,7 +54,7 @@ Item {
         radius: 6
         y: 2
         color: slider.muted ? slider.theme.softDanger
-             : (iconMouse.containsMouse && slider.canMute ? slider.theme.softHover : slider.theme.controlFill(slider))
+             : (iconMouse.containsMouse && slider.canMute ? slider.theme.hoverFill(slider) : slider.theme.controlFill(slider))
 
         UiIcon {
             anchors.centerIn: parent

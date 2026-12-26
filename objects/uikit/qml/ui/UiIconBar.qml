@@ -51,7 +51,7 @@ Rectangle {
                 opacity: isAvailable ? 1.0 : 0.5
                 scale: isAvailable && segMouse.pressed ? 0.98 : 1.0
                 color: isHighlight ? (isCurrent ? bar.theme.softAccentFill : bar.theme.softAccent)
-                     : (isCurrent ? bar.theme.softHover : "transparent")
+                     : (isCurrent ? bar.theme.hoverFill(bar) : "transparent")
 
                 Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }

@@ -335,8 +335,8 @@ Item {
             // 74 (CPU/GPU) + 6 + 58 (RAM/DISK) + 6 + 54 (Net & Power) + 6 + 56 (Services) + optional 48 (6 + 42 Tray)
             return 74 + 6 + 58 + 6 + 54 + 6 + 56 + (hasTrayItems ? 48 : 0);
         }
-        // Power: 2x3 action grid (3 rows x 64 + 2 x 6 gaps)
-        return 204;
+        // Power: one section (padding 6) with three rows of 38 high tiles, 6 apart.
+        return 138;
     }
     readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + pageBodyHeight + 6
 

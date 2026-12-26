@@ -17,8 +17,8 @@ Every padding, margin and gap in the interface is one of seven values: 3, 4, 6, 
 ## Imposes
 - Only these seven values. 1, 2, 5, 7, 9, 10 and 14 never appear as a padding, margin or gap: use the nearest step.
 - The same list in windows and in the notch; a root may use a different step for the same role (window card padding 4, notch card padding 6), as the radius rule requires.
-- Decided roles: well and track padding 3; card padding 4 in a window and 6 in the notch; block inset 8 in a window; notch panel margin 12; gap between the blocks of a window and the padding of the window body 6.
-- Provisional roles (assigned from what the code does today, to confirm): gap between rows and between items of a row 4; gap between tiles 6; gap between cards 8; gap between sections 12 or 16; panel edge and large separations 24.
+- Decided roles: well and track padding 3; card padding 4 in a window and 6 in the notch; block inset 8 in a window; notch panel margin 12; gap between the blocks of a window and the padding of the window body 6; gap between the sections of a notch page card 6 and between the groups inside one section 12 (entry `surfaces`).
+- Provisional roles (assigned from what the code does today, to confirm): gap between rows and between items of a row 4; gap between tiles 6; gap between cards 8 and between sections 12 or 16 outside a notch page card; panel edge and large separations 24.
 - The gap between blocks (6) is smaller than the inset inside a block (8): this is deliberate, the user chose it over the proximity rule after comparing 4, 6, 8, 10 and 12.
 - A new step must keep every step between 1.33 and 1.5 times its smaller neighbour; a value that is not a step is a bug, not a new step.
 - Heights of rows and controls, line widths and borders are not spacing: they have their own entries (size scale, borders).

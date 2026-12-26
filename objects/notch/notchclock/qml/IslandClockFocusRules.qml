@@ -53,12 +53,14 @@ Column {
         onClicked: toggled()
 
         UiButton {
+            anchors.verticalCenter: parent.verticalCenter
             visible: rule.value !== ""
             theme: rules.theme
             text: rule.value
             onClicked: rule.valueClicked()
         }
         UiSwitch {
+            anchors.verticalCenter: parent.verticalCenter
             theme: rules.theme
             checked: rule.checked
         }

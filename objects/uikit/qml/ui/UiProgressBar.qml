@@ -1,4 +1,4 @@
-// The decided inline linear progress bar (entry `progress-bar`) as a real component: 6px tall, radius 3, `softTrack` background, flat fill matching `UiRingGauge` stroke and semantic thresholds (<70% accent, >=70% warning, >=85% danger).
+// The decided inline linear progress bar (entry `progress-bar`) as a real component: 6px tall, radius 3, `theme.trackFill` background (`softTrack`, white in a light section), flat fill matching `UiRingGauge` stroke and semantic thresholds (<70% accent, >=70% warning, >=85% danger).
 import QtQuick
 
 Rectangle {

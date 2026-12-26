@@ -29,8 +29,8 @@ A tile switches one thing on or off with a click on its body and, when it has a 
 - Power tile (an action that runs on a hold of 750 ms, 2026-12-23, option A of the tile-hold prototype): the same tile at 38, with no chevron; the status line says how it runs (Instant, Hold 0.75s, Holding...); a dangerous one (Reboot, Shutdown) has the glyph and the status in `danger` on the neutral fill (the danger rule of the button); the hold is a fill sweeping from the left edge over 750 ms, `softDangerFill` for a danger tile and `softAccentFill` for the others (`holdProgress` 0 to 1; the owner runs the timer). Lock and ReLomo are no longer accent tiles: an action has no accent fill. The rest look of these tiles (neutral, red glyph and status) applies the button rules and is not confirmed one by one.
 
 ## Drift
-- `NotchTile` is 64 high with the icon over the text, radius 14, a 26 icon well with a solid accent fill when on (the entry has `softAccentFill` and an accent glyph), a chevron button in a 22 tile with hover tile of its own, a 1.5px accent ring for the keyboard focus and 0.45 for unavailable: all against this entry. The panels that use it (Battery control; the gallery) get shorter by 26 per row of tiles.
-- Not decided: nothing is open for the tile. The Power tab of the Battery panel (`IslandBatteryPower.qml`, tile 60, radius 14, well 36, a 1.5px focus ring) follows at migration.
+- Battery control uses `UiTile`; in a light section a tile under the pointer takes `theme.hoverFill` (entry `surfaces`).
+- The Power tab uses it too (2026-12-26, option A of the captures, over one column and over the 64 high tiles it had): six tiles in two columns of one section.
 
 ## Snippet
 ```qml

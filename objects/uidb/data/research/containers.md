@@ -169,3 +169,56 @@ What it costs: the rail takes 32 of the notch's width on a page with main tabs; 
 ## Round 13 (2026-12-26): controls in a light section, A (white)
 
 Found on the migrated Weather page: a `softDeep` button or track cannot be seen on a `softDeep` section. Shown on real captures: A white controls, B darker controls, C a lighter section. The user chose **A**. `theme.controlFill(item)` and `UiSection`. Cost: the hover of a white control is faint.
+
+## Round 14 (2026-12-26): the gap between sections
+
+### What the code does
+
+- Sections and sibling blocks in a card are 6 apart on every page, the same as their distance from the card's edge (`IslandBatteryControl`, `IslandBatteryMonitor`, `IslandClockWellbeing`).
+- Groups inside one section are mostly 12 apart (Focus rules, Places), 8 in Weather and Screen time.
+- The `spacing` entry marks "between cards 8" and "between sections 12 or 16" as provisional.
+
+### What the sources say
+
+- Material 1 puts 8dp between cards; a Material 3 port uses 8px too.
+- Dense-panel spacing pages found: 8 between cards, clearly more between sections than between cards.
+
+### Candidates
+
+- **A, 6 (today)**: the gap equals the inset from the card's edge. Cost: the least air; only the tone tells sections apart.
+- **B, 8**: the provisional "between cards" step. Cost: the gap no longer equals the inset; 2 per gap of height.
+- **C, 12**: proximity, a gap twice the inset. Cost: 6 per gap (24 on Monitor).
+
+### Not verified
+
+- The card spacing on m3.material.io itself; Apple's distance between grouped sections.
+
+### Questions for the next rounds
+
+The gap between the groups inside one section (12 or 8).
+
+- https://m1.material.io/components/cards.html
+- https://app.unpkg.com/material-inspired-component-library@6.0.0/files/components/card/README.md
+- https://turingworks.github.io/vibecody/design-system/foundations/spacing/
+
+## Round 15 (2026-12-26): decision, A (6 between sections)
+
+Shown on real captures of Monitor and the Control Center, dark and light. The user chose **6**, what the code does: the same as the inset from the card's edge. Recorded in `surfaces` and `spacing`. What it costs: sections are told apart by tone alone, with the least air.
+
+## Round 16 (2026-12-26): the gap between the groups of one section
+
+### What the code does
+
+- 12 between labelled groups: Focus rules, Focus history, Places, the agenda's days.
+- 8 between the blocks of Screen time (total, chart, apps), which may be read as one group or two.
+- The `spacing` steps around are 8, 12 and 16; sections are 6 apart (round 15) and have a fill, groups have only space.
+
+### Candidates
+
+- **A, 12 between groups**: the apps of Screen time count as a group of their own. Principle: inside a section only space separates, so it must be clearly more than the 4 and 8 inside a group. Cost: Screen time 4 taller.
+- **B, as today**: 12 between labelled groups, 8 around a list that has no label. Cost: two values for one role.
+- **C, 8 everywhere**: one tighter rhythm. Cost: groups and their own parts are spaced alike, so only the labels tell them apart.
+
+## Round 17 (2026-12-26): decision, A (12 between groups)
+
+The user chose **12** between the groups of one section, 4 or 8 inside a group. Screen time moved: the apps (Day and Week) and the eight weeks (Week) are groups of their own. Recorded in `surfaces` and `spacing`. What it costs: Screen time 4 taller on Day, 8 on Week.

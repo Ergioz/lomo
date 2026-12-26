@@ -43,7 +43,7 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         radius: 6
-        color: btn.armed ? btn.theme.softDanger : btn.hot ? btn.theme.softHover : btn.on ? btn.theme.softAccent : btn.theme.controlFill(btn)
+        color: btn.armed ? btn.theme.softDanger : btn.hot ? btn.theme.hoverFill(btn) : btn.on ? btn.theme.softAccent : btn.theme.controlFill(btn)
     }
     Rectangle {
         anchors.fill: parent

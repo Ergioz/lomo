@@ -23,12 +23,12 @@ The header row of every notch panel (top-level with icon tabs + minimize, or dri
 - Drill-down header: `UiIconButton` back (`chevron_left`) + `spacing: 8` + title/subtitle at left; right controls hidden.
 - No `1px` border on back/close buttons and no gradient dash under active tabs.
 
-- Main tabs are a rail (chosen 2026-12-26, option E of the main-bar prototype, research containers.md), no longer icons at the right of the header: `UiRail` at the left of the page card, 26px items 6 apart, 6 from the card's edge; the selected one in accent with a 2px bar. The header keeps back, title, subtitle and close; a sub-page has no rail. An app window's main bar follows the same rule.
+- Main tabs are a rail (chosen 2026-12-26, option E of the main-bar prototype, research containers.md), no longer icons at the right of the header: `UiRail` at the left of the page card, 26px items 6 apart, 6 from the card's edge; the selected one in accent with a 2px bar. The line of the selected item follows the direction the selection moves in: vertical in the rail, which is walked up and down, horizontal under a tab (2026-12-26, over a pill and over a line under the icon). The same accent line on a current row is no clash. The header keeps back, title, subtitle and close; a sub-page has no rail. An app window's main bar follows the same rule.
 
 - A panel with the rail is 436 wide (392 plus the 44 of the rail and its spacing), so its content keeps its width (chosen 2026-12-26).
 
 ## Drift
-- The Control Center has the rail (2026-12-26); the Clock and Media panels, the Theme panel and the Obsidian and Thunar headers still draw the main tabs as icons; `UiPanelHeader` still has `tabIcons`.
+- The Control Center, Clock, Media and Theme panels have the rail (2026-12-26); the Obsidian and Thunar headers still draw the main tabs as icons; `UiPanelHeader` still has `tabIcons`, which no panel sets.
 - `objects/uikit/qml/NotchPanelHeader.qml` is still `36` high with `30×30` buttons, `radius: 10`, `1px` border on back/close, `spacing: 1` between title and subtitle, and a gradient dash under the active tab.
 - `UiPanelHeader` moves to `objects/uikit/qml/` at migration.
 

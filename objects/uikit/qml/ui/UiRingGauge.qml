@@ -1,4 +1,4 @@
-// The decided circular ring gauge (entry `ring-gauge`) as a real component: 52px diameter, 6px stroke (`spacing` step 6, matching `UiScrubber` rest), `softTrack`, round caps, semantic `accent`/`warning`/`danger`, and tabular 12px bold center label.
+// The decided circular ring gauge (entry `ring-gauge`) as a real component: 52px diameter, 6px stroke (`spacing` step 6, matching `UiScrubber` rest), a `theme.trackFill` track (`softTrack`, white in a light section), round caps, semantic `accent`/`warning`/`danger`, and tabular 12px bold center label.
 import QtQuick
 import QtQuick.Shapes
 

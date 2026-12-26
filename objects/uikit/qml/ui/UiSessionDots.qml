@@ -1,4 +1,4 @@
-// The decided session indicator (entry `session-dots`) as a real component: one 4px dot per session of a cycle, done in accent, to come in softTrack, the one in progress a 12px accent capsule, 6 apart.
+// The decided session indicator (entry `session-dots`) as a real component: one 4px dot per session of a cycle, done in accent, to come in `theme.trackFill`, the one in progress a 12px accent capsule, 6 apart.
 import QtQuick
 
 Row {

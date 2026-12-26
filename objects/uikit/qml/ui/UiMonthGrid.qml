@@ -1,4 +1,4 @@
-// The decided month calendar grid (entry `month-grid`) as a real component: dense 26px `UiIconButton` header arrows, flat `r6` 26px day cells (`softAccent` + bold `accent` for today, `softHover` + semibold `fg` for selected, `softHover` for hover/focus, zero solid accent fill), and `spacing: 3` event dots.
+// The decided month calendar grid (entry `month-grid`) as a real component: dense 26px `UiIconButton` header arrows, flat `r6` 26px day cells (`softAccent` + bold `accent` for today, `softHover` + semibold `fg` for selected, `theme.currentFill` for hover/focus (`softHover`, white in a light section), zero solid accent fill), and `spacing: 3` event dots.
 import QtQuick
 
 Rectangle {
@@ -82,12 +82,13 @@ Rectangle {
                     height: 26
 
                     Rectangle {
+                        id: chip
                         anchors.centerIn: parent
                         width: 30
                         height: 26
                         radius: 6
                         color: isNow ? grid.theme.softAccent
-                             : (isSel || isFoc || dayMouse.containsMouse ? grid.theme.softHover : "transparent")
+                             : (isSel || isFoc || dayMouse.containsMouse ? grid.theme.currentFill(chip) : "transparent")
 
                         Text {
                             anchors.centerIn: parent

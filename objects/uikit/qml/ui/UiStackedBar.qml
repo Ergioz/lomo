@@ -1,4 +1,4 @@
-// The decided stacked bar (entry `stacked-bar`) as a real component: a row of separate pills 6 high (radius 3), 3 px apart on the card with nothing under them, one per item, coloured in the order of the data with the four series tokens (the accent's hue turned by 0, 90, 180 and 270 degrees), and a legend of 6px dots below, two columns, each naming its segment and its size. A segment with `free: true` is the unused part of the whole: a `softTrack` pill and a `softTrack` dot.
+// The decided stacked bar (entry `stacked-bar`) as a real component: a row of separate pills 6 high (radius 3), 3 px apart with nothing under them, one per item, coloured in the order of the data with the four series tokens (the accent's hue turned by 0, 90, 180 and 270 degrees), and a legend of 6px dots below, two columns, each naming its segment and its size. A segment with `free: true` is the unused part of the whole: a `softTrack` pill and a `softTrack` dot.
 import QtQuick
 
 Column {

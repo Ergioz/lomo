@@ -47,7 +47,7 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: tile.active ? (tile.bodyHot ? tile.theme.mixColors(tile.theme.softAccent, tile.theme.fg, 0.08) : tile.theme.softAccent) : (tile.bodyHot ? tile.theme.softHover : tile.theme.softCard)
+        color: tile.active ? (tile.bodyHot ? tile.theme.mixColors(tile.theme.softAccent, tile.theme.fg, 0.08) : tile.theme.softAccent) : (tile.bodyHot ? tile.theme.hoverFill(tile) : tile.theme.softCard)
     }
     // The hold in progress: the sweep.
     Item {

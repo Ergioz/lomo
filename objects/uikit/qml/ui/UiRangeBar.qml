@@ -1,4 +1,4 @@
-// The decided day temperature range bar (entry `range-bar`) as a real component: a 6 high `softTrack` over the week's range with one flat colour per day, and a dot for the temperature now.
+// The decided day temperature range bar (entry `range-bar`) as a real component: a 6 high `theme.trackFill` track (`softTrack`, white in a light section) over the week's range with one flat colour per day, and a dot for the temperature now.
 import QtQuick
 
 Rectangle {

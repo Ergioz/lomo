@@ -1,6 +1,4 @@
-// Power tab of the Battery panel: 2x3 vertical action grid (64px tall, radius 6,
-// centered 26px icon well above title + status, holdProgress sweep clipped to r6,
-// danger glyph & status on Reboot/Shutdown, no solid accent fill).
+// Power tab of the Battery panel: six `UiTile`s (38 high, entry `tile`) in two columns of one section, each running its action on a hold (instantly for Lock).
 // Split out of IslandBatteryPanel.qml; all state lives in the panel (`host`).
 import QtQuick
 import "../../../uikit/qml"
@@ -39,97 +37,24 @@ NotchViewPane {
         anchors.fill: parent
         spacing: 6
 
-        component PowerTile: Rectangle {
+        component PowerTile: UiTile {
             id: pt
             required property int actionIndex
             readonly property var act: host.powerActions[actionIndex]
             readonly property bool holding: host.holdingIndex === actionIndex
-            readonly property bool danger: !!act.danger
-            readonly property bool kbdFocused: host.powerFocusIndex === actionIndex
-            readonly property bool hot: kbdFocused || ptMouse.containsMouse
-            readonly property real progress: holding ? host.holdProgress : 0
 
-            height: 64
-            radius: 6
-            color: hot ? tab.theme.sectionActive : tab.theme.sectionFill
-            readonly property bool uiSection: true
-            scale: ptMouse.pressed ? 0.98 : 1.0
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            theme: tab.theme
+            icon: tab.mapPowerIcon(act.icon)
+            title: act.label
+            status: (act.instant && !act.hold) ? "Instant" : (holding ? "Holding..." : "Hold 0.75s")
+            danger: !!act.danger
+            drillable: false
+            current: host.powerFocusIndex === actionIndex
+            holdProgress: holding ? host.holdProgress : 0
+            pointerHovered: ptMouse.containsMouse
+            pointerPressed: ptMouse.pressed
 
-            // Hold-to-confirm sweep clipped cleanly to the card's r6 shape.
-            Item {
-                visible: pt.progress > 0
-                width: pt.width * pt.progress
-                height: pt.height
-                clip: true
-
-                Rectangle {
-                    width: pt.width
-                    height: pt.height
-                    radius: 6
-                    color: pt.danger ? tab.theme.softDangerFill : tab.theme.softAccentFill
-                }
-            }
-
-            // Pressed overlay (entry `interaction-states`).
-            Rectangle {
-                anchors.fill: parent
-                radius: 6
-                visible: ptMouse.pressed
-                color: Qt.rgba(tab.theme.fg.r, tab.theme.fg.g, tab.theme.fg.b, 0.10)
-            }
-
-            // 2px left focus bar (entry `interaction-states`: :focus-visible).
-            Rectangle {
-                visible: pt.kbdFocused
-                x: 0
-                anchors.verticalCenter: parent.verticalCenter
-                width: 2
-                height: Math.max(12, parent.height - 24)
-                radius: 1
-                color: pt.danger ? tab.theme.danger : tab.theme.accent
-            }
-
-            Column {
-                anchors.centerIn: parent
-                spacing: 3
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 26
-                    height: 26
-                    radius: 8 // audit-ok: icon well picked in Open issues (option C); tooltip not needed, every card has a text label
-                    color: tab.theme.softIconWell
-
-                    UiIcon {
-                        anchors.centerIn: parent
-                        theme: tab.theme
-                        name: tab.mapPowerIcon(pt.act.icon)
-                        size: 16
-                        color: pt.danger ? tab.theme.danger : (pt.hot ? tab.theme.fg : tab.theme.fgMuted)
-                    }
-                }
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: pt.act.label
-                    color: tab.theme.fg
-                    font.family: tab.theme.uiFontFamily
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: (pt.act.instant && !pt.act.hold) ? "Instant"
-                        : (pt.holding ? "Holding..." : "Hold 0.75s")
-                    color: pt.danger ? tab.theme.danger : tab.theme.fgMuted
-                    font.family: tab.theme.uiFontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.Medium
-                }
-            }
-
+            // Above the tile's own click: an action here runs on a hold.
             MouseArea {
                 id: ptMouse
                 anchors.fill: parent
@@ -141,24 +66,24 @@ NotchViewPane {
             }
         }
 
-        Row {
+        UiSection {
             width: parent.width
-            spacing: 6
-            PowerTile { actionIndex: 0; width: (parent.width - 6) / 2 }
-            PowerTile { actionIndex: 1; width: (parent.width - 6) / 2 }
-        }
-        Row {
-            width: parent.width
-            spacing: 6
-            PowerTile { actionIndex: 2; width: (parent.width - 6) / 2 }
-            PowerTile { actionIndex: 3; width: (parent.width - 6) / 2 }
-        }
-        Row {
-            width: parent.width
-            spacing: 6
-            PowerTile { actionIndex: 4; width: (parent.width - 6) / 2 }
-            PowerTile { actionIndex: 5; width: (parent.width - 6) / 2 }
-        }
+            height: 138
+            theme: tab.theme
 
+            Grid {
+                x: 6
+                y: 6
+                width: parent.width - 12
+                columns: 2
+                spacing: 6
+                PowerTile { actionIndex: 0; width: (parent.width - 6) / 2 }
+                PowerTile { actionIndex: 1; width: (parent.width - 6) / 2 }
+                PowerTile { actionIndex: 2; width: (parent.width - 6) / 2 }
+                PowerTile { actionIndex: 3; width: (parent.width - 6) / 2 }
+                PowerTile { actionIndex: 4; width: (parent.width - 6) / 2 }
+                PowerTile { actionIndex: 5; width: (parent.width - 6) / 2 }
+            }
+        }
     }
 }
