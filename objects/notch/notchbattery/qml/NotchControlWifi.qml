@@ -544,8 +544,9 @@ Item {
             height: parent.height - 26 - 8
                 - (view.statusMessage !== "" ? 34 : 0)
                 - (view.pendingPskNetwork !== null ? 44 : 0)
-            radius: 12
-            color: theme.cardFill
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: wifiListView
@@ -566,6 +567,7 @@ Item {
                     readonly property bool detailed: modelData.known || modelData.connected
                     width: ListView.view.width
                     theme: view.theme
+                    currentFill: view.theme.sectionCurrent
                     icon: modelData.security !== WifiSecurityType.Open ? "lock" : "wifi"
                     title: modelData.name
                     active: modelData.connected
@@ -664,8 +666,9 @@ Item {
         Rectangle {
             width: parent.width
             height: parent.height - 34
-            radius: 12
-            color: theme.cardFill
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Flickable {
                 anchors.fill: parent
@@ -870,8 +873,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 170
-            radius: 12
-            color: theme.cardFill
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.fill: parent

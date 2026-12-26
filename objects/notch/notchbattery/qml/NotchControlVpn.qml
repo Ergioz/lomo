@@ -66,6 +66,8 @@ Item {
     property string activeService: ""
     // "locations" | "groups" | "settings"
     property string activeSection: "locations"
+    // The folder tabs, in order.
+    readonly property var sectionIds: ["locations", "groups", "settings"]
     property string searchQuery: ""
     property string citySearchQuery: ""
     property string selectedCountryTarget: ""
@@ -114,21 +116,22 @@ Item {
             // Error banner + compact 2-row login list (6 + 30 + 4 + 30 + 6 = 76)
             return errH + 76;
         }
-        const top = errH + 54 + 8 + 30 + 8; // optional error + hero + gap + tabs + gap
+        // optional error (26 + 6) + hero (54 + 6) + folder tabs (30); the section under them pads its content by 6.
+        const top = (effectiveError !== "" ? 32 : 0) + 54 + 6 + 30;
         if (activeSection === "locations") {
             if (selectedCountryTarget !== "") {
                 const rows = Math.max(1, filteredCities.length);
-                return Math.min(300, top + 26 + 6 + 30 + 6 + rows * 33 + 12);
+                return Math.min(300, top + 12 + 26 + 6 + 30 + 6 + rows * 33);
             }
             const rows = Math.max(1, filteredCountries.length);
-            return Math.min(300, top + 30 + 6 + rows * 33 + 12);
+            return Math.min(300, top + 12 + 30 + 6 + rows * 33);
         }
         if (activeSection === "groups") {
             const rows = Math.max(1, (groups && groups.length) ? groups.length : 1);
-            return Math.min(300, top + rows * 33 + 12);
+            return Math.min(300, top + 12 + rows * 33);
         }
         // settings
-        return Math.min(356, top + vpnSettingsCol.implicitHeight + 16);
+        return Math.min(356, top + 12 + vpnSettingsCol.implicitHeight);
     }
 
     readonly property var fallbackCountries: [
@@ -478,8 +481,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 42
-            radius: 12
-            color: theme.cardFill
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.fill: parent
@@ -493,7 +497,7 @@ Item {
                     radius: 6
                     scale: nordSvcMouse.pressed ? 0.98 : 1.0
                     color: view.vpnConnected ? theme.softAccent
-                        : (nordSvcMouse.containsMouse || view.keyNav) ? theme.softHover
+                        : (nordSvcMouse.containsMouse || view.keyNav) ? theme.sectionCurrent
                         : theme.softClear
                     Rectangle {
                         anchors.fill: parent
@@ -608,8 +612,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 76
-            radius: 12
-            color: theme.cardFill
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.fill: parent
@@ -621,7 +626,7 @@ Item {
                     height: 30
                     radius: 6
                     scale: loginBrowserMouse.pressed ? 0.98 : 1.0
-                    color: ((view.keyNav && view.loginFocusRow === 0) || loginBrowserMouse.containsMouse) ? theme.softHover : theme.softClear
+                    color: ((view.keyNav && view.loginFocusRow === 0) || loginBrowserMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
@@ -671,7 +676,7 @@ Item {
                     height: 30
                     radius: 6
                     scale: loginAppMouse.pressed ? 0.98 : 1.0
-                    color: ((view.keyNav && view.loginFocusRow === 1) || loginAppMouse.containsMouse) ? theme.softHover : theme.softClear
+                    color: ((view.keyNav && view.loginFocusRow === 1) || loginAppMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
@@ -727,7 +732,7 @@ Item {
     Column {
         anchors.fill: parent
         visible: view.activeService === "nordvpn" && !view.needsLogin
-        spacing: 8
+        spacing: 6
 
         // Inline error banner (never fail silently)
         Rectangle {
@@ -766,8 +771,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 54
-            radius: 12
-            color: view.vpnConnected ? theme.softAccent : theme.softCard
+            radius: 6
+            color: view.vpnConnected ? theme.softAccent : theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.left: parent.left
@@ -825,65 +831,37 @@ Item {
             }
         }
 
-        // Section Tabs: Locations | Groups | Settings
-        Rectangle {
+        // View switch as folder tabs (entry `tab`): Locations | Groups | Settings, with the one section under them.
+        Item {
             width: parent.width
-            height: 30
-            radius: 6
-            color: theme.softDeep
+            height: parent.height - 54 - 6 - (view.effectiveError !== "" ? 32 : 0)
 
-            Row {
-                anchors.fill: parent
-                anchors.margins: 3
-                spacing: 3
-
-                Repeater {
-                    model: [
-                        { id: "locations", label: "Locations", key: "1" },
-                        { id: "groups",    label: "Groups",    key: "2" },
-                        { id: "settings",  label: "Settings",  key: "3" }
-                    ]
-                    delegate: Rectangle {
-                        id: segTab
-                        required property var modelData
-                        readonly property bool selected: view.activeSection === modelData.id
-                        width: (parent.width - 6) / 3
-                        height: parent.height
-                        radius: 4
-                        color: selected ? theme.softCard
-                            : segMouse.containsMouse ? theme.softHover
-                            : theme.softClear
-
-                        Behavior on color { ColorAnimation { duration: 130 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: segTab.modelData.label
-                            color: segTab.selected ? theme.accent : theme.fgMuted
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontCaption
-                            font.weight: segTab.selected ? Font.Bold : Font.Medium
-                        }
-
-                        MouseArea {
-                            id: segMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: view.switchSection(segTab.modelData.id)
-                        }
-                    }
-                }
+            UiTabStrip {
+                id: sectionTabs
+                folder: true
+                width: parent.width
+                theme: view.theme
+                tabs: ["Locations", "Groups", "Settings"]
+                currentIndex: Math.max(0, view.sectionIds.indexOf(view.activeSection))
+                onTabSelected: i => view.switchSection(view.sectionIds[i])
             }
-        }
+
+            UiSection {
+                id: tabSection
+                y: sectionTabs.stripHeight
+                width: parent.width
+                height: parent.height - sectionTabs.stripHeight
+                theme: view.theme
+                // The first tab runs into the section.
+                squareStart: view.activeSection === "locations"
 
         // =====================================================================
         // SECTION 1: LOCATIONS (Countries + City Drill-down)
         // =====================================================================
         Column {
             visible: view.activeSection === "locations"
-            width: parent.width
-            height: parent.height - 54 - 30 - 16 - (view.effectiveError !== "" ? 34 : 0)
+            anchors.fill: parent
+            anchors.margins: 6
             spacing: 6
 
             // Country search bar (when at top country list)
@@ -1005,17 +983,14 @@ Item {
             }
 
             // Country List
-            Rectangle {
+            Item {
                 visible: view.selectedCountryTarget === ""
                 width: parent.width
                 height: parent.height - 36
-                radius: 12
-                color: theme.cardFill
 
                 ListView {
                     id: vpnCountriesList
                     anchors.fill: parent
-                    anchors.margins: 6
                     model: view.filteredCountries
                     clip: true
                     spacing: 3
@@ -1034,7 +1009,7 @@ Item {
                         height: 30
                         radius: 6
                         color: isCurrent ? theme.softAccent
-                            : (kbdFocused || cRowMouse.containsMouse) ? theme.softHover
+                            : (kbdFocused || cRowMouse.containsMouse) ? theme.sectionCurrent
                             : theme.softClear
                         Rectangle { visible: cRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
@@ -1153,23 +1128,18 @@ Item {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    anchors.topMargin: 6
-                    anchors.bottomMargin: 6
                 }
             }
 
             // Cities List (when drilled into a country)
-            Rectangle {
+            Item {
                 visible: view.selectedCountryTarget !== ""
                 width: parent.width
                 height: parent.height - 68
-                radius: 12
-                color: theme.cardFill
 
                 ListView {
                     id: vpnCitiesList
                     anchors.fill: parent
-                    anchors.margins: 6
                     model: view.filteredCities
                     clip: true
                     spacing: 3
@@ -1183,7 +1153,7 @@ Item {
                         width: ListView.view.width
                         height: 30
                         radius: 6
-                        color: (kbdFocused || cityMouse.containsMouse) ? theme.softHover : theme.softClear
+                        color: (kbdFocused || cityMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
                         Rectangle { visible: cityRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                         Row {
@@ -1248,8 +1218,6 @@ Item {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    anchors.topMargin: 6
-                    anchors.bottomMargin: 6
                 }
             }
         }
@@ -1257,17 +1225,14 @@ Item {
         // =====================================================================
         // SECTION 2: SPECIALTY GROUPS (P2P, Double VPN, Onion, Obfuscated...)
         // =====================================================================
-        Rectangle {
+        Item {
             visible: view.activeSection === "groups"
-            width: parent.width
-            height: parent.height - 54 - 30 - 16 - (view.effectiveError !== "" ? 34 : 0)
-            radius: 12
-            color: theme.cardFill
+            anchors.fill: parent
+            anchors.margins: 6
 
             ListView {
                 id: vpnGroupsList
                 anchors.fill: parent
-                anchors.margins: 6
                 model: view.groups
                 clip: true
                 spacing: 3
@@ -1281,7 +1246,7 @@ Item {
                     width: ListView.view.width
                     height: 30
                     radius: 6
-                    color: (kbdFocused || grpMouse.containsMouse) ? theme.softHover : theme.softClear
+                    color: (kbdFocused || grpMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
                     Rectangle { visible: grpRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                     Row {
@@ -1344,25 +1309,20 @@ Item {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
-                anchors.topMargin: 6
-                anchors.bottomMargin: 6
             }
         }
 
         // =====================================================================
         // SECTION 3: NORDVPN SETTINGS
         // =====================================================================
-        Rectangle {
+        Item {
             visible: view.activeSection === "settings"
-            width: parent.width
-            height: parent.height - 54 - 30 - 16 - (view.effectiveError !== "" ? 34 : 0)
-            radius: 12
-            color: theme.cardFill
+            anchors.fill: parent
 
             Flickable {
                 id: vpnSettingsFlick
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: 6
                 contentHeight: vpnSettingsCol.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -1382,6 +1342,7 @@ Item {
 
                         width: parent.width
                         theme: view.theme
+                        currentFill: view.theme.sectionCurrent
                         enabled: !!(view.settings && view.settings.available)
                         current: hovered
                         keyboardFocused: kbdFocused
@@ -1412,13 +1373,14 @@ Item {
                         }
 
                         Rectangle {
+                            id: protoTrack
                             anchors.right: parent.right
                             anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             width: 174
                             height: 26
                             radius: 6
-                            color: theme.softDeep
+                            color: theme.controlFill(protoTrack)
                             opacity: (view.settings && view.settings.available) ? 1.0 : 0.5
 
                             Row {
@@ -1443,7 +1405,7 @@ Item {
                                         width: (parent.width - 6) / 3
                                         height: parent.height
                                         radius: 4
-                                        color: selected ? theme.softCard
+                                        color: selected ? theme.softAccent
                                             : (kbdFocused || techMouse.containsMouse) ? theme.softHover
                                             : theme.softClear
                                         Rectangle { visible: techSeg.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 12; radius: 1; color: theme.accent }
@@ -1546,6 +1508,8 @@ Item {
                         }
                     }
                 }
+            }
+        }
             }
         }
     }

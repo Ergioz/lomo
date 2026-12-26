@@ -316,54 +316,32 @@ Item {
     // 392 plus the 44 the rail takes with its spacing, for the whole panel so it does not change width between its pages.
     readonly property real preferredWidth: 436
 
-    // The three main pages are one page card with the rail (UI database entry `surfaces`); sub-views keep the old header until they move.
-    readonly property bool pageCard: !(tabIndex === tabControl && subView !== "") && !(tabIndex === tabMonitor && monitorSubView !== "")
+    // Every page is one page card (UI database entry `surfaces`): the three main pages with the rail, the sub-views with a back button.
     readonly property real pageBodyHeight: {
-        if (tabIndex === tabControl) return 94 + 6 + (brightnessAvailable ? 118 : 82) + 6 + 48;
-        // 74 (CPU/GPU) + 6 + 58 (RAM/DISK) + 6 + 54 (Net & Power) + 6 + 56 (Services) + optional 48 (6 + 42 Tray)
-        if (tabIndex === tabMonitor) return 74 + 6 + 58 + 6 + 54 + 6 + 56 + (hasTrayItems ? 48 : 0);
+        if (tabIndex === tabControl) {
+            if (subView === "wifi") return wifiSubView ? wifiSubView.preferredBodyHeight : 300;
+            if (subView === "bluetooth") return btSubView ? btSubView.preferredBodyHeight : 300;
+            if (subView === "vpn") return vpnSubView ? vpnSubView.preferredBodyHeight : 112;
+            if (subView !== "") {
+                const rows = Math.min(Math.max(subViewItemCount, 1), 5);
+                // Matches NotchControlAudioList.listHeight (30px row + 4px gap + 6px top/bottom inset).
+                return rows * 34 + 8;
+            }
+            return 94 + 6 + (brightnessAvailable ? 118 : 82) + 6 + 48;
+        }
+        if (tabIndex === tabMonitor) {
+            if (monitorSubView === "tray") return trayBodyHeight;
+            if (monitorSubView !== "") return 300;
+            // 74 (CPU/GPU) + 6 + 58 (RAM/DISK) + 6 + 54 (Net & Power) + 6 + 56 (Services) + optional 48 (6 + 42 Tray)
+            return 74 + 6 + 58 + 6 + 54 + 6 + 56 + (hasTrayItems ? 48 : 0);
+        }
         // Power: 2x3 action grid (3 rows x 64 + 2 x 6 gaps)
         return 204;
     }
     readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + pageBodyHeight + 6
 
-    readonly property real preferredHeight: {
-        if (pageCard) return 66 + pageCardHeight + 10 + hintHeight;
-        // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66.
-        const chrome = 66;
-        const headerBlock = NotchMetrics.panelHeaderHeight + 10; // header + spacing
-        const hint = hintHeight; // footer rows come from the current page (hintRows)
-        if (tabIndex === tabControl) {
-            if (subView === "wifi") {
-                const bodyH = wifiSubView ? wifiSubView.preferredBodyHeight : 300;
-                return chrome + headerBlock + bodyH + 8 + hint;
-            }
-            if (subView === "bluetooth") {
-                const bodyH = btSubView ? btSubView.preferredBodyHeight : 300;
-                return chrome + headerBlock + bodyH + 8 + hint;
-            }
-            if (subView === "vpn") {
-                const bodyH = vpnSubView ? vpnSubView.preferredBodyHeight : 112;
-                return chrome + headerBlock + bodyH + 8 + hint;
-            }
-            if (subView !== "") {
-                const rows = Math.min(Math.max(subViewItemCount, 1), 5);
-                // Matches NotchControlAudioList.listHeight (30px row + 4px gap + 6px top/bottom inset).
-                const listH = rows * 34 + 8;
-                return chrome + headerBlock + listH + 8 + hint;
-            }
-        }
-        if (tabIndex === tabMonitor) {
-            if (monitorSubView === "tray") {
-                return chrome + headerBlock + trayBodyHeight + 8 + hint;
-            }
-            if (monitorSubView !== "") {
-                return chrome + headerBlock + 300 + 8 + hint;
-            }
-        }
-        // The three main pages returned above.
-        return 0;
-    }
+    // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66.
+    readonly property real preferredHeight: 66 + pageCardHeight + 10 + hintHeight
 
     // System Tray body: both the app list and the DBusMenu card size tightly to
     // their rows (capped so long menus scroll cleanly without empty whitespace).
@@ -1124,27 +1102,29 @@ Item {
         return theme.success;
     }
 
-    // The page card of the main tabs, and their footer under it.
+    // The page card (main tabs with the rail, sub-views with a back button) and the one footer under it.
     UiPageCard {
         id: pageChrome
-        visible: panel.pageCard
         width: parent.width
         theme: panel.theme
         title: panel.headerTitle
         subtitle: panel.headerSubtitle
         bodyHeight: panel.pageBodyHeight
-        railItems: [
+        showBack: panel.inSubView
+        railItems: panel.inSubView ? [] : [
             { icon: "tune", name: panel.tabLabels[0] },
             { icon: "show_chart", name: panel.tabLabels[1] },
             { icon: "power_settings_new", name: panel.tabLabels[2] }
         ]
         currentIndex: panel.tabIndex
         onTabSelected: idx => panel.openTab(idx)
+        // Same path as Esc: steps out of a detail/menu before leaving the sub-view.
+        onBackClicked: panel.handleEscape()
         onCloseClicked: panel.closeRequested()
     }
 
     NotchHintFooter {
-        visible: panel.pageCard && panel.hintRows.length > 0
+        visible: panel.hintRows.length > 0
         y: pageChrome.height + 10
         width: parent.width
         theme: panel.theme
@@ -1155,34 +1135,16 @@ Item {
 
     Column {
         anchors.fill: parent
-        topPadding: panel.pageCard ? pageChrome.contentY : 0
-        spacing: panel.pageCard ? 0 : 10
-
-        // --- Shared H3 Header (Ghost + Gradient Dot) ---
-        NotchPanelHeader {
-            visible: !panel.pageCard
-            width: parent.width
-            theme: panel.theme
-            title: panel.headerTitle
-            subtitle: panel.headerSubtitle
-            showBack: (panel.tabIndex === panel.tabControl && panel.subView !== "")
-                || (panel.tabIndex === panel.tabMonitor && panel.monitorSubView !== "")
-            tabIcons: panel.tabIcons
-            tabLabels: panel.tabLabels
-            currentIndex: panel.tabIndex
-            // Same path as Esc: steps out of a detail/menu before leaving the sub-view.
-            onBackClicked: panel.handleEscape()
-            onCloseClicked: panel.closeRequested()
-            onTabSelected: idx => panel.openTab(idx)
-        }
+        topPadding: pageChrome.contentY
+        spacing: 0
 
         // --- Active Tab Content ---
         // Keep vertical extent >= 360 so outgoing views are never sliced on
         // frame 0 when shrinking into a shorter sub-view (notchBody clips
         // smoothly along the animated height).
         Item {
-            x: panel.pageCard ? pageChrome.contentX : 0
-            width: panel.pageCard ? pageChrome.contentWidth : parent.width
+            x: pageChrome.contentX
+            width: pageChrome.contentWidth
             height: Math.max(parent.height - NotchMetrics.panelHeaderHeight - 10, 360)
             clip: true
 
@@ -1264,14 +1226,6 @@ Item {
                         onFocusRestoreRequested: panel.focusRestoreRequested()
                     }
                 }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("wifi")
-                }
                 }
             }
 
@@ -1298,14 +1252,6 @@ Item {
                         sortedDevices: panel.sortedBtDevices
                     }
                 }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("bluetooth")
-                }
                 }
             }
 
@@ -1323,8 +1269,8 @@ Item {
                 fallbackName: "Audio Output"
                 viewFocused: panel.subView === "audio"
                 focusIndex: panel.audioFocusIndex
-                hintsExpanded: panel.hintsExpanded
-                onHintsToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
+                showFooter: false
+                asSection: true
                 onDeviceClicked: (device, index) => {
                     panel.audioFocusIndex = index;
                     panel.setDefaultAudioSink(device);
@@ -1397,14 +1343,6 @@ Item {
                         onFocusRestoreRequested: panel.focusRestoreRequested()
                     }
                 }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("vpn")
-                }
                 }
             }
 
@@ -1422,8 +1360,8 @@ Item {
                 fallbackName: "Microphone"
                 viewFocused: panel.subView === "mic"
                 focusIndex: panel.audioFocusIndex
-                hintsExpanded: panel.hintsExpanded
-                onHintsToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
+                showFooter: false
+                asSection: true
                 onDeviceClicked: (device, index) => {
                     panel.audioFocusIndex = index;
                     panel.setDefaultAudioSource(device);
@@ -1484,14 +1422,6 @@ Item {
                         onFocusRestoreRequested: panel.focusRestoreRequested()
                     }
                 }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor(panel.monitorSubView === "" ? "cpu" : panel.monitorSubView)
-                }
                 }
             }
 
@@ -1528,14 +1458,6 @@ Item {
                         onFocusRestoreRequested: panel.focusRestoreRequested()
                     }
                 }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("disk")
-                }
                 }
             }
 
@@ -1568,14 +1490,6 @@ Item {
                         onPingRequested: panel.requestNetworkDetail(true)
                         onFocusRestoreRequested: panel.focusRestoreRequested()
                     }
-                }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("network")
                 }
                 }
             }
@@ -1610,14 +1524,6 @@ Item {
                         }
                         onFocusRestoreRequested: panel.focusRestoreRequested()
                     }
-                }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("services")
                 }
                 }
             }
@@ -1655,13 +1561,6 @@ Item {
                         onCloseNotchRequested: panel.closeRequested()
                     }
                 }
-
-                NotchHintFooter {
-                    width: parent.width
-                    theme: panel.theme
-                    expanded: panel.hintsExpanded
-                    onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
-                    rows: panel.hintsFor("tray")                }
                 }
             }
 

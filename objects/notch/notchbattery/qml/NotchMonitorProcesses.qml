@@ -242,8 +242,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 62
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.left: parent.left
@@ -438,8 +439,9 @@ Item {
         Rectangle {
             width: parent.width
             height: parent.height - 62 - 26 - 16
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: procListView
@@ -467,7 +469,7 @@ Item {
                     width: ListView.view.width
                     height: 38
                     radius: 6
-                    color: rowHovered ? theme.softHover : theme.softClear
+                    color: rowHovered ? theme.sectionCurrent : theme.softClear
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     // Proportional background heat fill
@@ -477,7 +479,7 @@ Item {
                         anchors.bottom: parent.bottom
                         width: parent.width * Math.min(1, Math.max(0, pRow.modelData.ratio || 0))
                         radius: 6
-                        color: theme.softAccent
+                        color: theme.whiteInSection(parent) ? theme.softAccentFill : theme.softAccent
                         opacity: 0.45
                         Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                     }

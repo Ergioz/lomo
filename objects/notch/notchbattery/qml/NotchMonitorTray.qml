@@ -298,8 +298,9 @@ Item {
             width: parent.width
             // Adaptive card: sized to the number of apps (max 5), never taller.
             height: Math.min(Math.max(SystemTray.items.values.length, 1), 5) * 50 + 8
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: trayAppsList
@@ -320,7 +321,7 @@ Item {
                     height: 46
                     radius: 6
                     scale: appRowMouse.pressed ? 0.98 : 1.0
-                    color: (kbdFocused || appRowMouse.containsMouse) ? theme.softHover : theme.softClear
+                    color: (kbdFocused || appRowMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     // Pressed overlay (entry `interaction-states`).
@@ -549,8 +550,9 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: trayMenuList
@@ -587,7 +589,7 @@ Item {
                         opacity: mEntryWrap.modelData.enabled ? 1.0 : 0.5
                         scale: (mEntryWrap.modelData.enabled && mEntryMouse.pressed) ? 0.98 : 1.0
                         color: (mEntryWrap.kbdFocused || (mEntryMouse.containsMouse && mEntryWrap.modelData.enabled))
-                            ? theme.softHover : theme.softClear
+                            ? theme.sectionCurrent : theme.softClear
                         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                         Rectangle {

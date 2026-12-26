@@ -167,8 +167,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 58
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.left: parent.left
@@ -271,8 +272,9 @@ Item {
             Rectangle {
                 width: Math.floor((parent.width - 6) * 0.54)
                 height: 62
-                radius: 12
-                color: theme.softCard
+                radius: 6
+                color: theme.sectionFill
+                readonly property bool uiSection: true
 
                 Item {
                     anchors.fill: parent
@@ -338,9 +340,10 @@ Item {
             Rectangle {
                 width: parent.width - Math.floor((parent.width - 6) * 0.54) - 6
                 height: 62
-                radius: 12
+                radius: 6
                 scale: ipMouse.pressed ? 0.98 : 1.0
-                color: ipMouse.containsMouse ? theme.softHover : theme.softCard
+                color: ipMouse.containsMouse ? theme.sectionCurrent : theme.sectionFill
+                readonly property bool uiSection: true
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 Rectangle {
@@ -524,8 +527,9 @@ Item {
         Rectangle {
             width: parent.width
             height: parent.height - 58 - 62 - 26 - 24
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: netListView
@@ -547,7 +551,7 @@ Item {
                     height: 30
                     radius: 6
                     scale: (canCopy && nRowMouse.pressed) ? 0.98 : 1.0
-                    color: (kbdFocused || nRowMouse.containsMouse) ? theme.softHover : theme.softClear
+                    color: (kbdFocused || nRowMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Rectangle {
@@ -600,7 +604,7 @@ Item {
                             width: badgeTxt.implicitWidth + 8
                             height: 16
                             radius: 4
-                            color: theme.softDeep
+                            color: nRow.kbdFocused || nRowMouse.containsMouse ? theme.softDeep : theme.controlFill(parent)
 
                             Text {
                                 id: badgeTxt

@@ -176,7 +176,7 @@ Item {
         height: pillHeight
         radius: 6
         scale: mpMouse.pressed ? 0.98 : 1.0
-        color: active ? (mpMouse.containsMouse ? theme.softAccentFill : theme.softAccent) : (mpMouse.containsMouse ? theme.softHover : theme.softCard)
+        color: active ? (mpMouse.containsMouse ? theme.softAccentFill : theme.softAccent) : (mpMouse.containsMouse ? theme.softHover : theme.controlFill(mp))
 
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: 120 } }
@@ -215,8 +215,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 84
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.fill: parent
@@ -372,8 +373,9 @@ Item {
         Rectangle {
             width: parent.width
             height: parent.height - 82 - 26 - 22 - 24
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: diskListView
@@ -399,7 +401,7 @@ Item {
                         anchors.fill: parent
                         radius: 6
                         scale: (dRow.isFolder && dRowMouse.pressed) ? 0.98 : 1.0
-                        color: dRow.rowHovered ? theme.softHover : theme.softClear
+                        color: dRow.rowHovered ? theme.sectionCurrent : theme.softClear
                         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -568,7 +570,7 @@ Item {
                         anchors.rightMargin: 8
                         anchors.bottom: parent.bottom
                         height: 1
-                        color: theme.softTrack
+                        color: theme.trackFill(parent)
                         opacity: 0.4
                     }
                 }

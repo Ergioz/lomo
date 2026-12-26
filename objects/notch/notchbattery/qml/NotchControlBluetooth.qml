@@ -311,8 +311,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 72
-            radius: 12
-            color: view.theme.cardFill
+            radius: 6
+            color: view.theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.fill: parent
@@ -321,6 +322,7 @@ Item {
                 UiListRow {
                     property bool hovered: false
                     theme: view.theme
+                    currentFill: view.theme.sectionCurrent
                     icon: "bluetooth"
                     title: "Bluetooth"
                     active: view.btAdapter !== null && view.btAdapter.enabled
@@ -336,6 +338,7 @@ Item {
                     id: visibleRow
                     readonly property bool shown: !!(view.btAdapter && view.btAdapter.enabled && view.btAdapter.discoverable)
                     theme: view.theme
+                    currentFill: view.theme.sectionCurrent
                     icon: "sensors"
                     title: "Visible to other devices"
                     active: shown
@@ -388,8 +391,9 @@ Item {
         Rectangle {
             width: parent.width
             height: parent.height - 114
-            radius: 12
-            color: theme.cardFill
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: btListView
@@ -407,6 +411,7 @@ Item {
                     property bool hovered: false
                     width: ListView.view.width
                     theme: view.theme
+                    currentFill: view.theme.sectionCurrent
                     icon: "bluetooth"
                     title: view.deviceName(modelData)
                     active: modelData.connected
