@@ -1124,31 +1124,28 @@ Item {
         return theme.success;
     }
 
-    // The page card of the main tabs, its rail, and their footer under it.
-    Rectangle {
+    // The page card of the main tabs, and their footer under it.
+    UiPageCard {
+        id: pageChrome
         visible: panel.pageCard
         width: parent.width
-        height: panel.pageCardHeight
-        radius: 12
-        color: panel.theme.softCard
-
-        UiRail {
-            x: 6
-            y: 8
-            theme: panel.theme
-            items: [
-                { icon: "tune", name: panel.tabLabels[0] },
-                { icon: "show_chart", name: panel.tabLabels[1] },
-                { icon: "power_settings_new", name: panel.tabLabels[2] }
-            ]
-            currentIndex: panel.tabIndex
-            onSelected: idx => panel.openTab(idx)
-        }
+        theme: panel.theme
+        title: panel.headerTitle
+        subtitle: panel.headerSubtitle
+        bodyHeight: panel.pageBodyHeight
+        railItems: [
+            { icon: "tune", name: panel.tabLabels[0] },
+            { icon: "show_chart", name: panel.tabLabels[1] },
+            { icon: "power_settings_new", name: panel.tabLabels[2] }
+        ]
+        currentIndex: panel.tabIndex
+        onTabSelected: idx => panel.openTab(idx)
+        onCloseClicked: panel.closeRequested()
     }
 
     NotchHintFooter {
         visible: panel.pageCard && panel.hintRows.length > 0
-        y: panel.pageCardHeight + 10
+        y: pageChrome.height + 10
         width: parent.width
         theme: panel.theme
         expanded: panel.hintsExpanded
@@ -1158,18 +1155,8 @@ Item {
 
     Column {
         anchors.fill: parent
-        topPadding: panel.pageCard ? 6 : 0
+        topPadding: panel.pageCard ? pageChrome.contentY : 0
         spacing: panel.pageCard ? 0 : 10
-
-        UiPanelHeader {
-            visible: panel.pageCard
-            x: 38
-            width: parent.width - 44
-            theme: panel.theme
-            title: panel.headerTitle
-            subtitle: panel.headerSubtitle
-            onCloseClicked: panel.closeRequested()
-        }
 
         // --- Shared H3 Header (Ghost + Gradient Dot) ---
         NotchPanelHeader {
@@ -1194,8 +1181,8 @@ Item {
         // frame 0 when shrinking into a shorter sub-view (notchBody clips
         // smoothly along the animated height).
         Item {
-            x: panel.pageCard ? 38 : 0
-            width: parent.width - (panel.pageCard ? 44 : 0)
+            x: panel.pageCard ? pageChrome.contentX : 0
+            width: panel.pageCard ? pageChrome.contentWidth : parent.width
             height: Math.max(parent.height - NotchMetrics.panelHeaderHeight - 10, 360)
             clip: true
 

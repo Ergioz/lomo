@@ -1015,29 +1015,22 @@ Item {
     }
 
     // ----------------------------------------------------------------
-    Rectangle {
+    UiPageCard {
+        id: pageChrome
         visible: panel.pageCard
         width: parent.width
-        height: body.height + NotchMetrics.panelHeaderHeight + 12
-        radius: 12
-        color: panel.theme.softCard
+        theme: panel.theme
+        title: panel.headerTitle
+        subtitle: panel.headerSubtitle
+        showBack: true
+        bodyHeight: body.height
+        onBackClicked: panel.popView()
     }
 
     Column {
         anchors.fill: parent
-        topPadding: panel.pageCard ? 6 : 0
+        topPadding: panel.pageCard ? pageChrome.contentY : 0
         spacing: panel.pageCard ? 0 : 10
-
-        UiPanelHeader {
-            visible: panel.pageCard
-            x: 6
-            width: parent.width - 12
-            theme: panel.theme
-            title: panel.headerTitle
-            subtitle: panel.headerSubtitle
-            showBack: true
-            onBackClicked: panel.popView()
-        }
 
         NotchPanelHeader {
             visible: !panel.pageCard
@@ -1057,8 +1050,8 @@ Item {
         Item {
             id: body
             readonly property var ownerPanel: panel
-            x: panel.pageCard ? 6 : 0
-            width: parent.width - 2 * x
+            x: panel.pageCard ? pageChrome.contentX : 0
+            width: panel.pageCard ? pageChrome.contentWidth : parent.width
             height: panel.bodyHeight
             clip: true
 
