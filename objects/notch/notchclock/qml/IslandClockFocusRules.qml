@@ -17,7 +17,8 @@ Column {
     readonly property var theme: panel.theme
     readonly property var wb: panel.wellbeing
 
-    spacing: 6
+    // The three groups sit in the one section of the page and are told apart by space.
+    spacing: 12
 
     function stepRule(key, delta, lo, hi) {
         wb.setRule(key, Math.max(lo, Math.min(hi, wb.rules[key] + delta)));
@@ -43,17 +44,16 @@ Column {
         signal valueClicked()
 
         theme: rules.theme
+        currentFill: rules.theme.sectionCurrent
         active: checked
         onPointerMoved: current = true
         onPointerLeft: current = false
         onClicked: toggled()
 
-        NotchPill {
+        UiButton {
             visible: rule.value !== ""
             theme: rules.theme
-            inCard: true
-            compact: true
-            label: rule.value
+            text: rule.value
             onClicked: rule.valueClicked()
         }
         UiSwitch {
@@ -95,16 +95,12 @@ Column {
         moreTip: "More"
     }
 
-    Rectangle {
+    Item {
         width: parent.width
-        radius: 12
-        color: rules.theme.softCard
-        height: whileColumn.implicitHeight + 24
+        height: whileColumn.implicitHeight
         Column {
             id: whileColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
+            width: parent.width
             spacing: 3
             UiSectionLabel { theme: rules.theme; text: "While a focus runs"; bottomPadding: 4 }
             Rule {
@@ -136,16 +132,12 @@ Column {
         }
     }
 
-    Rectangle {
+    Item {
         width: parent.width
-        radius: 12
-        color: rules.theme.softCard
-        height: endColumn.implicitHeight + 24
+        height: endColumn.implicitHeight
         Column {
             id: endColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
+            width: parent.width
             spacing: 3
             UiSectionLabel { theme: rules.theme; text: "When a timer ends"; bottomPadding: 4 }
             ModeRow {
@@ -189,16 +181,12 @@ Column {
         }
     }
 
-    Rectangle {
+    Item {
         width: parent.width
-        radius: 12
-        color: rules.theme.softCard
-        height: schedColumn.implicitHeight + 24
+        height: schedColumn.implicitHeight
         Column {
             id: schedColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
+            width: parent.width
             spacing: 8
             UiSectionLabel { theme: rules.theme; text: "On a schedule" }
             Rule {

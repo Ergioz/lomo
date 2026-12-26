@@ -445,11 +445,10 @@ Item {
 
         // The windows of the selected app: pick the one to focus. Only there
         // when the app has windows (the panel shrinks without it).
-        Rectangle {
+        UiSection {
             id: winCard
             width: parent.width
-            radius: 12
-            color: view.theme.softCard
+            theme: view.theme
             visible: view.stripVisible
             height: view.stripHeight
             readonly property var wins: view.selectedItem ? view.selectedItem.wins : []
@@ -502,7 +501,7 @@ Item {
                             width: view.winW
                             height: view.stripCardH
                             radius: 6
-                            color: isPicked || wMouse.containsMouse ? theme.softHover : theme.softDeep
+                            color: isPicked || wMouse.containsMouse ? theme.sectionCurrent : theme.controlFill(windowCard)
                             Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                             // Keyboard focus (Tab to the strip): the 2px accent bar.

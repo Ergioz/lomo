@@ -70,11 +70,10 @@ Item {
         spacing: 6
 
         // ---- Timer card ----
-        Rectangle {
+        UiSection {
             width: parent.width
             height: panel.wellbeingCardHeight
-            radius: 12
-            color: theme.softCard
+            theme: page.theme
 
             Column {
                 x: 12
@@ -213,7 +212,7 @@ Item {
                     }
                 }
 
-                NotchTextField {
+                UiTextField {
                     id: nameField
                     visible: page.setupShown
                     width: parent.width
@@ -232,11 +231,10 @@ Item {
         }
 
         // ---- Sub-view rows ----
-        Rectangle {
+        UiSection {
             width: parent.width
             height: 2 * 36 + 16
-            radius: 12
-            color: theme.softCard
+            theme: page.theme
 
             Column {
                 anchors.centerIn: parent
@@ -246,6 +244,7 @@ Item {
                     theme: page.theme
                     icon: "bolt"
                     title: "Focus"
+                    currentFill: page.theme.sectionCurrent
                     detail: panel.focusSummary
                     current: page.hoverRow === 1
                     keyboardFocused: panel.wbKeyNav && panel.wbFocus === 1
@@ -261,6 +260,7 @@ Item {
                     theme: page.theme
                     icon: "monitoring"
                     title: "Screen time"
+                    currentFill: page.theme.sectionCurrent
                     detail: panel.screenSummary
                     current: page.hoverRow === 2
                     keyboardFocused: panel.wbKeyNav && panel.wbFocus === 2

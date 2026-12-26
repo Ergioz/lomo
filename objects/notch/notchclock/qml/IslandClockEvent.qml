@@ -141,7 +141,7 @@ Item {
             anchors.leftMargin: -4
             anchors.rightMargin: -4
             radius: 6
-            color: fr.focused ? theme.softHover : theme.softClear
+            color: fr.focused ? theme.sectionCurrent : theme.sectionFill
             Rectangle {
                 visible: fr.focused
                 x: 0
@@ -174,11 +174,10 @@ Item {
         anchors.fill: parent
         spacing: 8
 
-        Rectangle {
+        UiSection {
             width: parent.width
-            height: 12 + 38 + 8 + 5 * 30 + 4 * 4 + 12
-            radius: 12
-            color: theme.softCard
+            height: panel.eventBodyHeight
+            theme: form.theme
 
             Column {
                 x: 12

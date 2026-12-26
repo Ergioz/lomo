@@ -23,7 +23,7 @@ Item {
     Binding {
         target: panel
         property: "wbBodyHeight"
-        value: Math.min(view.maxBody, panel.tabHeight + 8 + view.contentHeight)
+        value: Math.min(view.maxBody, panel.folderHeight + 2 * panel.sectionPad + view.contentHeight)
         when: view.shown
     }
 
@@ -57,9 +57,10 @@ Item {
 
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 0
 
         UiTabStrip {
+            folder: true
             width: parent.width
             theme: view.theme
             tabs: ["History", "Rules"]
@@ -67,9 +68,19 @@ Item {
             onTabSelected: i => panel.focusSeg = i
         }
 
-        Flickable {
+        // The one section under the folder tabs (entry `surfaces`); the groups inside are told apart by space.
+        UiSection {
             width: parent.width
-            height: parent.height - panel.tabHeight - 8
+            height: parent.height - panel.folderHeight
+            theme: view.theme
+            // The first tab runs into the section.
+            squareStart: panel.focusSeg === 0
+
+        Flickable {
+            x: panel.sectionPad
+            y: panel.sectionPad
+            width: parent.width - 2 * panel.sectionPad
+            height: parent.height - 2 * panel.sectionPad
             contentHeight: view.contentHeight
             clip: true
             interactive: contentHeight > height
@@ -79,18 +90,14 @@ Item {
                 id: histColumn
                 visible: panel.focusSeg === 0
                 width: parent.width
-                spacing: 6
+                spacing: 12
 
-                Rectangle {
+                Item {
                     width: parent.width
-                    radius: 12
-                    color: view.theme.softCard
-                    height: statsColumn.implicitHeight + 24
+                    height: statsColumn.implicitHeight
                     Column {
                         id: statsColumn
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
+                        width: parent.width
                         spacing: 8
                         Row {
                             width: parent.width
@@ -112,16 +119,12 @@ Item {
                     }
                 }
 
-                Rectangle {
+                Item {
                     width: parent.width
-                    radius: 12
-                    color: view.theme.softCard
-                    height: listColumn.implicitHeight + 24
+                    height: listColumn.implicitHeight
                     Column {
                         id: listColumn
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
+                        width: parent.width
                         spacing: 3
 
                         Item {
@@ -148,6 +151,7 @@ Item {
                                     UiListRow {
                                         required property var modelData
                                         theme: view.theme
+                                        currentFill: view.theme.sectionCurrent
                                         clickable: false
                                         icon: modelData.completed ? "check" : "close"
                                         title: modelData.name
@@ -177,6 +181,7 @@ Item {
                 width: parent.width
                 panel: view.panel
             }
+        }
         }
     }
 }

@@ -97,13 +97,14 @@ Item {
 
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 0
 
         Row {
             width: parent.width
-            spacing: 8
+            spacing: 6
             UiTabStrip {
-                width: parent.width - 38
+                folder: true
+                width: parent.width - 32
                 theme: cal.theme
                 tabs: ["Agenda", "Day", "Tasks"]
                 currentIndex: panel.calendarSeg
@@ -113,13 +114,12 @@ Item {
                     panel.calendarKeyNav = false;
                 }
             }
-            NotchIconButton {
+            UiIconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 theme: cal.theme
-                icon: "plus"
+                icon: "add"
                 label: panel.calendarSeg === 2 ? "Add task" : "Add event"
                 tone: "accent"
-                emphasis: true
                 onClicked: {
                     if (panel.calendarSeg === 2) tasksQuick.focusField();
                     else {
@@ -130,9 +130,13 @@ Item {
             }
         }
 
-        Item {
+        // The one section under the folder tabs (entry `surfaces`); the groups inside are told apart by space.
+        UiSection {
             width: parent.width
-            height: parent.height - panel.tabHeight - 8
+            height: parent.height - panel.folderHeight
+            theme: cal.theme
+            // The first tab runs into the section.
+            squareStart: panel.calendarSeg === 0
 
             // ---------------- Agenda ----------------
             NotchViewPane {
@@ -142,6 +146,7 @@ Item {
 
                 Column {
                     anchors.fill: parent
+                    anchors.margins: panel.sectionPad
                     spacing: 8
 
                     QuickAdd {
@@ -170,14 +175,12 @@ Item {
                         Column {
                             id: agendaColumn
                             width: parent.width
-                            spacing: 8
+                            spacing: 12
 
-                            Rectangle {
+                            Item {
                                 visible: panel.agendaDays.length === 0
                                 width: parent.width
                                 height: 96
-                                radius: 12
-                                color: theme.softCard
                                 Column {
                                     anchors.centerIn: parent
                                     spacing: 6
@@ -202,7 +205,7 @@ Item {
 
                             Repeater {
                                 model: panel.agendaDays
-                                Rectangle {
+                                Item {
                                     id: dayCard
                                     required property var modelData
                                     required property int index
@@ -213,14 +216,10 @@ Item {
                                         return n;
                                     }
                                     width: agendaColumn.width
-                                    height: 12 + 14 + modelData.items.length * 40 + 6
-                                    radius: 12
-                                    color: theme.softCard
+                                    height: 14 + modelData.items.length * 40
 
                                     Column {
-                                        x: 12
-                                        y: 12
-                                        width: parent.width - 24
+                                        width: parent.width
                                         UiSectionLabel {
                                             height: 14
                                             theme: cal.theme
@@ -237,7 +236,7 @@ Item {
                                                 width: parent.width
                                                 height: 40
                                                 radius: 6
-                                                color: (focused || rowHovered) ? theme.softHover : theme.softClear
+                                                color: (focused || rowHovered) ? theme.sectionCurrent : theme.sectionFill
                                                 scale: rowMouse.pressed ? 0.98 : 1.0
                                                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
@@ -348,17 +347,15 @@ Item {
 
                 Column {
                     anchors.fill: parent
+                    anchors.margins: panel.sectionPad
                     spacing: 8
 
                     // Week strip: picks the day shown below.
-                    Rectangle {
+                    Item {
                         width: parent.width
-                        height: 66
-                        radius: 12
-                        color: theme.softCard
+                        height: panel.weekStripHeight
                         Row {
                             anchors.fill: parent
-                            anchors.margins: 6
                             Repeater {
                                 model: 7
                                 Rectangle {
@@ -369,7 +366,7 @@ Item {
                                     width: (parent.width) / 7
                                     height: parent.height
                                     radius: 6
-                                    color: isActive ? theme.softAccent : dayMouse.containsMouse ? theme.softHover : theme.softClear
+                                    color: isActive ? theme.softAccent : dayMouse.containsMouse ? theme.sectionCurrent : theme.sectionFill
                                     scale: dayMouse.pressed ? 0.98 : 1.0
                                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                                     Rectangle {
@@ -425,15 +422,12 @@ Item {
                     }
 
                     // All-day events of the selected day.
-                    Rectangle {
+                    Item {
                         visible: panel.dayAllDay.length > 0
                         width: parent.width
-                        height: 34
-                        radius: 12
-                        color: theme.softCard
+                        height: 24
                         Row {
-                            x: 12
-                            width: parent.width - 24
+                            width: parent.width
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
                             UiSectionLabel {
@@ -466,12 +460,10 @@ Item {
                     }
 
                     // Timeline 08:00 – 20:00.
-                    Rectangle {
+                    Item {
                         id: timeline
                         width: parent.width
                         height: panel.timelineHeight
-                        radius: 12
-                        color: theme.softCard
                         readonly property int hourHeight: 20
                         readonly property var timed: panel.dayEvents.filter(e => !e.allDay)
                         // Greedy lanes so overlapping events sit side by side.
@@ -492,9 +484,9 @@ Item {
                             model: 13
                             Item {
                                 required property int index
-                                x: 12
-                                y: 12 + index * timeline.hourHeight
-                                width: timeline.width - 24
+                                x: 0
+                                y: 6 + index * timeline.hourHeight
+                                width: timeline.width
                                 height: 1
                                 Text {
                                     y: -6
@@ -507,7 +499,7 @@ Item {
                                     x: 34
                                     width: parent.width - 34
                                     height: 1
-                                    color: theme.softTrack
+                                    color: theme.trackFill(parent)
                                 }
                             }
                         }
@@ -519,10 +511,10 @@ Item {
                                 required property var modelData
                                 readonly property real startH: Math.max(0, (modelData.item.startMin - 480) / 60)
                                 readonly property real endH: Math.min(12, (modelData.item.endMin - 480) / 60)
-                                readonly property real laneWidth: (timeline.width - 24 - 40) / modelData.count
+                                readonly property real laneWidth: (timeline.width - 40) / modelData.count
                                 visible: endH > startH
-                                x: 12 + 40 + modelData.lane * laneWidth
-                                y: 12 + startH * timeline.hourHeight + 1
+                                x: 40 + modelData.lane * laneWidth
+                                y: 6 + startH * timeline.hourHeight + 1
                                 width: laneWidth - 2
                                 height: Math.max(14, (endH - startH) * timeline.hourHeight - 2)
                                 radius: 6
@@ -550,9 +542,9 @@ Item {
                         Rectangle {
                             readonly property real minutes: NotchDates.localMinutes(panel.nowMs)
                             visible: panel.activeDay === panel.localTodayKey && minutes >= 480 && minutes <= 1200
-                            x: 12 + 36
-                            y: 12 + (minutes - 480) / 60 * timeline.hourHeight
-                            width: timeline.width - 24 - 36
+                            x: 36
+                            y: 6 + (minutes - 480) / 60 * timeline.hourHeight
+                            width: timeline.width - 36
                             height: 1.5
                             color: theme.danger
                             Rectangle {
@@ -577,6 +569,7 @@ Item {
 
                 Column {
                     anchors.fill: parent
+                    anchors.margins: panel.sectionPad
                     spacing: 8
 
                     QuickAdd {
@@ -593,12 +586,10 @@ Item {
                         interactive: contentHeight > height
                         boundsBehavior: Flickable.StopAtBounds
 
-                        Rectangle {
+                        Item {
                             id: tasksCard
                             width: parent.width
-                            height: Math.max(80, 12 + panel.tasks.length * 38 + 12)
-                            radius: 12
-                            color: theme.softCard
+                            height: Math.max(80, panel.tasks.length * 38)
 
                             Column {
                                 anchors.centerIn: parent
@@ -614,9 +605,7 @@ Item {
                             }
 
                             Column {
-                                x: 12
-                                y: 12
-                                width: parent.width - 24
+                                width: parent.width
                                 Repeater {
                                     model: panel.tasks
                                     UiTaskRow {
