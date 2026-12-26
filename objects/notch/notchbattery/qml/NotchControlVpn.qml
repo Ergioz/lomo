@@ -66,6 +66,8 @@ Item {
     property string activeService: ""
     // "locations" | "groups" | "settings"
     property string activeSection: "locations"
+    // The folder tabs, in order.
+    readonly property var sectionIds: ["locations", "groups", "settings"]
     property string searchQuery: ""
     property string citySearchQuery: ""
     property string selectedCountryTarget: ""
@@ -840,8 +842,8 @@ Item {
                 width: parent.width
                 theme: view.theme
                 tabs: ["Locations", "Groups", "Settings"]
-                currentIndex: Math.max(0, ["locations", "groups", "settings"].indexOf(view.activeSection))
-                onTabSelected: i => view.switchSection(["locations", "groups", "settings"][i])
+                currentIndex: Math.max(0, view.sectionIds.indexOf(view.activeSection))
+                onTabSelected: i => view.switchSection(view.sectionIds[i])
             }
 
             UiSection {
