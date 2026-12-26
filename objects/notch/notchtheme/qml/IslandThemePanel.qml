@@ -121,9 +121,10 @@ Item {
             { key: "Esc", label: "Close" }
         ]];
     }
-    readonly property int hintRows: tabIndex === tabThemes ? themesHintRows.length
-        : tabIndex === tabStudio ? studioHintRows.length
-        : nightHintRows.length
+    readonly property var hintRowsData: tabIndex === tabThemes ? themesHintRows
+        : tabIndex === tabStudio ? studioHintRows
+        : nightHintRows
+    readonly property int hintRows: hintRowsData.length
 
     // Studio edits the polarity that is live: follow Dark/Light switches.
     Connections {
@@ -357,9 +358,6 @@ Item {
         return 388;
     }
     readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + pageBodyHeight + 6
-    readonly property var hintRowsData: tabIndex === tabThemes ? themesHintRows
-        : tabIndex === tabStudio ? studioHintRows
-        : nightHintRows
     readonly property real preferredHeight: 66 + pageCardHeight + 10 + NotchFormat.hintFooterHeight(hintRows, hintsExpanded)
 
     readonly property real contentHeight: preferredHeight - 66
