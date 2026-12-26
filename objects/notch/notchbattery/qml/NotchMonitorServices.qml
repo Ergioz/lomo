@@ -217,8 +217,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 58
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             Column {
                 anchors.left: parent.left
@@ -331,8 +332,9 @@ Item {
         Rectangle {
             width: parent.width
             height: parent.height - 58 - 26 - 16
-            radius: 12
-            color: theme.softCard
+            radius: 6
+            color: theme.sectionFill
+            readonly property bool uiSection: true
 
             ListView {
                 id: svcListView
@@ -362,7 +364,7 @@ Item {
                     radius: 6
                     clip: true
                     scale: sRowMouse.pressed ? 0.98 : 1.0
-                    color: (expanded || kbdFocused || sRowMouse.containsMouse) ? theme.softHover : theme.softClear
+                    color: (expanded || kbdFocused || sRowMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
 
                     Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }

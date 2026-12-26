@@ -27,6 +27,8 @@ NotchViewPane {
     // built-in shortcut footer when a parent panel supplies its own.
     property string title: ""
     property bool showFooter: true
+    // True when the list sits on a page card: a section instead of a card of its own.
+    property bool asSection: false
     property int maxRows: 5
     // Row label and identity hooks so non-PipeWire lists (MPRIS players) can
     // reuse the same picker.
@@ -65,8 +67,10 @@ NotchViewPane {
         Rectangle {
             width: parent.width
             height: view.listHeight
-            radius: 12
-            color: view.theme.cardFill
+            // On a page card (entry `surfaces`) the list is a section; on a panel that is not on the structure yet it stays a card.
+            radius: view.asSection ? 6 : 12
+            color: view.asSection ? view.theme.sectionFill : view.theme.cardFill
+            readonly property bool uiSection: view.asSection
 
             ListView {
                 id: deviceList
@@ -83,6 +87,7 @@ NotchViewPane {
                     required property int index
                     width: ListView.view.width
                     theme: view.theme
+                    currentFill: view.asSection ? view.theme.sectionCurrent : view.theme.softHover
                     icon: view.iconName
                     title: view.labelOf(modelData)
                     selected: view.defaultDevice !== null && view.sameDevice(modelData, view.defaultDevice)
