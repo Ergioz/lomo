@@ -16,7 +16,7 @@ An interface has one current item at a time: the one under the pointer, or the o
 
 ## Imposes
 - **Mouse hover** and **keyboard focus** are distinct (decided 2026-12-23, option B of the keyboard-focus-line prototype, research `keyboard-focus-line.md`):
-  - **Hover (pointer)**: `softHover` tone only, no line, no outline.
+  - **Hover (pointer)**: `softHover` tone only, no line, no outline. Exception (2026-12-26, entry `surfaces`): a row in a section of the page card also shows the bar under the pointer.
   - **Keyboard focus**: `softHover` tone **plus a `2px` vertical `accent` bar** (`radius: 1`, vertically centred, on the left edge `x: 0`) on **every** component (`list-row`, `button`, `icon-button`, `segmented-control`, `tile`, `content-card`). On rounded cards (`content-card`, `radius: 12`), the bar spans the full straight left edge: `height: Math.max(12, parent.height - 24)`. On compact rows/controls (`height <= 38`), `height: min(20, max(12, h × 0.48))`.
   - **Keyboard focus visibility (`:focus-visible` rule, decided 2026-12-24)**: opening a panel or window with the pointer shows **no** keyboard focus bar (`focusIndex = -1`). The bar appears only on the first keyboard navigation press (arrow keys or `Tab`), landing cleanly on the first item (`0`), and disappears again as soon as the pointer moves (`> 1px`) or clicks.
 - **No `1.5px` perimeter focus ring anywhere** (withdrawn in favor of the single left-edge `2px` `accent` bar).

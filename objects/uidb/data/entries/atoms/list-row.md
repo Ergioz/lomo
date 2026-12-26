@@ -21,6 +21,7 @@ A row of a list of things the user can act on (networks, devices, settings, file
 
 ## Imposes
 - Height 30, one line of text; the only exception is the two-line settings row (below). A row always has its well, and a well always holds an icon (decided 2026-12-22, list-row research round 6): the well is 22 at x = 4, icon 16 in `fgMuted` (3 around it), the title 11px medium `fg` at x = 34. There is no row without a well: a list made only of text rows is not a case the code has; the choose-one list (the audio picker) is this row plus a selected state (research text-list.md). A row whose content has no natural icon is not drawn in advance: when migration meets one it goes to the queue as a prototype.
+- In a section of the page card (entry `surfaces`) the current row is `theme.sectionCurrent` and the line shows under the pointer too.
 - The current row: `softHover` tone (row radius) plus a 2px accent line, 14 high, round ends (radius 1), vertically centred, on the left edge of the row (x 0 to 2, so 2px from the well); square ends, inside the tone or outside the row were the other candidates and lost.
 - The detail shows only on the current row, right after the title, behind a dot, 10px `fgMuted`, cut with an ellipsis before the title is.
 - At the right edge: the state that must be visible without hover (a notice, a switch, a value), 8 from the edge. Children of the row go there.

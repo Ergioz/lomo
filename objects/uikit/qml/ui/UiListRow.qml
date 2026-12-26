@@ -16,6 +16,8 @@ Item {
     // Keyboard focus state: `softHover` tone + 2px left `accent` bar (entry `interaction-states`).
     property bool keyboardFocused: false
     property bool clickable: true
+    // The tone of the current row; a row in a section takes `theme.sectionCurrent`.
+    property color currentFill: theme.softHover
     // Selected (a row of a choose-one list, entry `list-row`): the well turns `softAccent` with the icon in accent, the title is semibold, and a check in accent sits at the right edge, after the state slot.
     property bool selected: false
     // Active (the thing the row stands for is on: a connected network, a switch that is on, a running rule): the icon turns accent; the well and the title do not change. Not the same as `selected`, which marks the chosen row of a choose-one list.
@@ -48,7 +50,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 4
-        color: row.lit ? row.theme.softHover : "transparent"
+        color: row.lit ? row.currentFill : "transparent"
     }
     // Pressed (entry `interaction-states`): a 10 percent layer of `fg` over the row and a scale of 0.98, 120 ms.
     scale: area.pressed ? 0.98 : 1.0

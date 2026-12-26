@@ -27,7 +27,10 @@ A tab switches between parallel views (the files of a folder, the notes of a vau
 - Selected: a 2px accent line the width of the label at the bottom edge, the label in accent and semibold, no pill unless it is also the current item. The selected look never relies on colour alone (bold label and line).
 - Keyboard focus is the same look as hover (one shared "current item", entry `interaction-states`): the pill and the 1px accent line, visible enough (9.85:1 for the line) to serve as a focus; no ring.
 
+- Folder look (chosen 2026-12-26, option E of page-head and A of folder-line, research containers.md): the view switch of a page card. 30 high; the selected tab is filled with `theme.sectionFill`, radius 6 on top, and runs into the section below; the 2px accent line stays under the label. Current item: the `softHover` tone, radius 6. `UiTabStrip { folder: true }`.
+
 ## Drift
+- No page uses the folder look yet: the view switches of Weather, Calendar and Focus are line tabs until the migration.
 - Obsidian and Thunar still draw a 30 high tab (radius 10), with the `block-accent` fill for the selected tab; the sidebar and the notch header use a 30 x 30 icon tab with a 10 x 2 dash. Thunar draws a `block` pill on every tab at rest, which is no longer the look (pill only for the current item). Preferences in Thunar uses stock underlined tabs.
 - The strip is 46 in Obsidian (30 + 2 x 8) and must become 42; the items that share it (new tab, sidebar toggles, back and minimize buttons) are 30 and must follow to 26.
 - The code uses an icon of 15 in the tab (`icon.tab`) and 30 x 30 icon tabs: both change. The view switches of Focus, Calendar and Weather are `UiTabStrip` (migrated 2026-12-26).

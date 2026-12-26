@@ -137,11 +137,14 @@ QtObject {
     // their geometry and show none; the colour stays a token in case a state needs an outline again.
     readonly property color softBorder: withAlpha(fg, 0.0)
 
-    // Surfaces (UI database entry `surfaces`): one filled level, the card; `softHover` is the current item only.
+    // Surfaces (UI database entry `surfaces`): the panel, the page card and its recessed `bg` sections; `softHover` is the current item.
     // Flat fills, no gradient, no outline. `groupFill` is left for the sites not yet migrated.
     // The `Gradient` objects with equal stops keep the old `gradient:` sites working.
     readonly property color cardFill: softCard
     readonly property color groupFill: softDeep
+    // A section cut into the page card and its current row (entry `surfaces`): in light the section is darker than the panel and the current row is white, because `softHover` on `bg` is 1.04 there.
+    readonly property color sectionFill: isLight ? softDeep : bg
+    readonly property color sectionCurrent: isLight ? softCard : softHover
     readonly property Gradient cardGradient: Gradient {
         GradientStop { position: 0.0; color: notchTheme.cardFill }
         GradientStop { position: 1.0; color: notchTheme.cardFill }

@@ -2,7 +2,7 @@
 
 One line each: `- **name** (where it was found): what is open`. A line leaves this file when it becomes a prototype.
 
-- **current item in a section** (entry `surfaces`): hover and keyboard focus inside a `bg` well, faint in light (1.04); selection too.
+- **rail bar against current-row bar** (entry `panel-header`): the same 2px accent bar says "selected" in the rail and "current" in a row; look at them together on a real page.
 - **surfaces migration** (entry `surfaces`): every panel to one card with recessed sections, title inside; heights, `NotchCard`, the kit doc rule.
 - **container gaps** (question 3): the distances between cards and between the blocks inside a card, which now carry the grouping (entry `surfaces`).
 - **icon style, remaining** (entry icon-style: outlined, weight 300, opsz follows size, grade follows polarity): the migration of the 69 `NotchGlyph` paths, the `Lomo-Material` theme and Obsidian; a filled form for a selected state (probably no); the sizes of icons (an element of its own); what to do with the two sources (one prototype each).

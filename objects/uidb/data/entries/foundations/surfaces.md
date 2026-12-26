@@ -3,28 +3,30 @@ id = "surfaces"
 name = "Surface levels"
 tier = "foundations"
 status = "adopted"
-tokens = ["color.bg", "color.softCard", "color.softHover", "radius.card"]
+tokens = ["color.bg", "color.softCard", "color.sectionFill", "color.sectionCurrent", "radius.card"]
 specimen = "Surfaces"
 grounds = ["bg"]
 ---
-# Surface levels and page structure: a panel page is one card (`softCard`) holding the title, the view switch and recessed sections (`bg`), one per group of content (adopted 2026-12-26, structure C of page-structure and option B of sheet-sections, research containers.md).
+# Surface levels and page structure: a panel page is one card (`softCard`) holding the title, the view switch and recessed sections (`sectionFill`), one per group of content (adopted 2026-12-26, structure C of page-structure option B of sheet-sections and a mix of C and D of section-hover, research containers.md).
 
-Three surfaces: the panel, the one card of the page, and the sections cut into the card. The current item is a tone on top of them, not a level.
+Three surfaces: the panel, the one card of the page, and the sections cut into the card. The current item is a tone and a bar on top of them, not a level.
 
 ## Follows
 - Corner radius: card 12, padding 6, section 6.
-- Interaction states: the current item (pointer or keys) is the `softHover` tone.
+- Interaction states: the 2px `accent` bar, here for the pointer as for the keys.
 
 ## Imposes
 - One card per page, the title inside it. No second card beside it.
-- Directly on the card: the title and its navigation, the view switch, the page's search and actions.
-- Every group of content is a section: a `bg` fill, radius 6, padding 6. Loose content (text, readouts, metrics) keeps 6 more of its own, so 12 from the section's edge; rows carry their own inset.
-- A section tells a group apart by its tone (1.14 on the card in dark, 1.10 in light): no line, no outline, no label needed for that.
+- Directly on the card: the title with back and close (entry `panel-header`), the view switch as folder tabs (entry `tab`), the page's search and actions. The main tabs are a rail at the left of the card (entry `panel-header`).
+- Under folder tabs there is one section, joined to the selected tab: what the tabs switch is one thing, and its groups are told apart by space (chosen with folder tabs, 2026-12-26). The rule below holds on pages without view tabs.
+- Every group of content is a section: a `theme.sectionFill` fill (the panel tone in dark, `softDeep` in light), radius 6, padding 6. Loose content (text, readouts, metrics) keeps 6 more of its own, so 12 from the section's edge; rows carry their own inset.
+- A section tells a group apart by its tone (1.14 on the card in dark, 1.23 in light): no line, no outline, no label needed for that.
+- The current row of a section is `theme.sectionCurrent` (`softHover` in dark, 1.27 on the section; white in light, 1.23) plus the 2px `accent` bar, for the pointer and for the keys.
 - No section inside a section, and no block with a resting fill inside one. Controls (button, field, segmented track, icon well, bar, tile) keep the fill of their own entry.
 
 ## Drift
 - Not migrated: every panel still draws several cards on the panel, with the title outside them.
-- The current item inside a section is not looked at: `softHover` on `bg` is 1.27 in dark and 1.04 in light.
+- `UiListRow` draws the bar for the keys only: at migration the rows of a section also draw it under the pointer.
 - `content-card` (sibling cards, 6 apart) and the padding of the `radius` entry were decided for cards on the panel: a section takes their place.
 
 ## Snippet
@@ -32,6 +34,6 @@ Three surfaces: the panel, the one card of the page, and the sections cut into t
 Rectangle {            // the page's card
     radius: 12; color: theme.softCard
     // title, view switch, then one per group, 6 from the card's edge:
-    Rectangle { x: 6; radius: 6; color: theme.bg }
+    Rectangle { x: 6; radius: 6; color: theme.sectionFill }
 }
 ```

@@ -139,3 +139,29 @@ What one sheet changes: the sheet is a second background inside the panel, so a 
 The user chose **B**. A page is one card with the title in it; each group of content is a `bg` well. Entry `surfaces` rewritten and adopted again; prototype `sheet-sections` and the `PageStructure` specimen deleted.
 
 What it costs: heavier than space alone; on the Control Center the wells read almost as separate cards; the current item inside a well is faint in light (`softHover` on `bg` 1.04) and was not drawn.
+
+## Round 8 (2026-12-26): the current item inside a section
+
+`softHover` on `bg` is 1.27 in dark and 1.04 in light. Candidates: A the tone as today, B a stronger tone inside sections, C the tone plus the accent bar for the pointer too (today the bar is the keyboard's alone, entry `interaction-states`), D in light a darker section with a white current row.
+
+## Round 9 (2026-12-26): decision, a mix of C and D
+
+The user chose **a mix of C and D**: the accent bar under the pointer too (C), and in light a darker section with a white current row (D); dark keeps the `bg` section and the `softHover` row. Tokens `sectionFill` and `sectionCurrent`; `UiListRow.currentFill`. Prototype and specimen deleted.
+
+What it costs: pointer and keys look the same on a row again (the bar no longer tells them apart), and the section tone has one rule per polarity.
+
+## Round 10 (2026-12-26): the head of the page
+
+The user found title, back and tabs detached from the rest. Read from the adopted specimen: three different left edges (back, tab label, row icon), the same 12 between title, tabs and first section, and a head with no surface next to heavy wells. NN/g: a tab control is the labels, the indicator and the panel they switch. Candidates: A today, B one keyline and tight spacing, C the head as a section, D the tabs inside the content section, E the selected tab joined to the content. D and E merge the page's sections into one.
+
+- https://www.nngroup.com/articles/tabs-used-right/
+
+## Round 11 (2026-12-26): E (folder tabs), and the main bar asked
+
+The user chose **E** of the head prototype for the view switch, with an accent line under or above the tab (asked in `folder-line`). Title, back and the main tabs are to be prototyped: they are the notch's main bar and will be an app's main bar. Candidates in `main-bar`: A flat on the card, B main tabs as folders of the page card, C the bar on the panel, D the bar as a section, E a rail. Not searched: this round is drawn from the adopted forms.
+
+## Round 12 (2026-12-26): decision, a rail for the main tabs, the line under the folder tab
+
+The user chose **E** of `main-bar` (rail) and **A** of `folder-line` (under). Entries `tab` (folder look), `panel-header` (rail) and `surfaces`; components `UiTabStrip.folder` and `UiRail`. Prototypes and specimen deleted.
+
+What it costs: the rail takes 32 of the notch's width on a page with main tabs; its selected bar has the shape of the current-item bar of a row.

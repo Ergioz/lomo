@@ -18,6 +18,10 @@ FocusScope {
     property bool showNewTab: false
     // The colour of the strip behind the tabs, for the fade at the edges.
     property color fadeColor: theme.softCard
+    // Folder look (entry `tab`): the view switch of a page card. The selected tab is filled like the section below it and
+    // joins it (30 high, the line 2px under the label); the owner keeps that section's corner under the first tab square.
+    property bool folder: false
+    readonly property int stripHeight: folder ? 30 : 26
     signal tabSelected(int index)
     signal tabClosed(int index)
     signal newTabRequested()
@@ -34,7 +38,7 @@ FocusScope {
 
     readonly property int newTabSpace: showNewTab ? 30 : 0
     implicitWidth: row.implicitWidth + newTabSpace
-    implicitHeight: 26
+    implicitHeight: stripHeight
     opacity: enabled ? 1 : 0.5
     activeFocusOnTab: true
     // A disabled strip (`enabled: false`) is at half opacity and takes no pointer or key; a single tab is disabled with `disabled: true` in its object.
@@ -91,9 +95,9 @@ FocusScope {
     Flickable {
         id: flick
         width: strip.width - strip.newTabSpace
-        height: 26
+        height: strip.stripHeight
         contentWidth: row.implicitWidth
-        contentHeight: 26
+        contentHeight: strip.stripHeight
         clip: true
         interactive: false
         boundsBehavior: Flickable.StopAtBounds
@@ -115,12 +119,20 @@ FocusScope {
                     // The label (text or icon) width, which is also the width of the lines.
                     readonly property real labelWidth: iconTab ? 16 : label.implicitWidth
                     width: iconTab ? 26 : label.implicitWidth + strip.hPad + (info.closable ? 22 : strip.hPad)
-                    height: 26
-                    radius: 8
+                    height: strip.stripHeight
+                    radius: strip.folder ? 6 : 8
                     scale: index === strip.pressedIndex ? 0.98 : 1.0
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                     // The pill is only for the current item.
-                    color: current ? strip.theme.softHover : "transparent"
+                    color: strip.folder && selected ? strip.theme.sectionFill : current ? strip.theme.softHover : "transparent"
+                    // The folder runs into the section below: square bottom corners.
+                    Rectangle {
+                        visible: strip.folder && tab.selected
+                        y: parent.height - 8
+                        width: parent.width
+                        height: 8
+                        color: strip.theme.sectionFill
+                    }
                     // Disabled tab: half opacity, no pill, not clickable, skipped by the keys.
                     opacity: off ? 0.5 : 1
                     Accessible.role: Accessible.PageTab
@@ -170,7 +182,7 @@ FocusScope {
                         height: tab.selected ? 2 : 1
                         radius: height / 2
                         x: tab.iconTab ? 5 : strip.hPad
-                        y: parent.height - height
+                        y: parent.height - height - (strip.folder ? 3 : 0)
                         color: strip.theme.accent
                     }
                 }
@@ -281,7 +293,7 @@ FocusScope {
     MouseArea {
         id: pointer
         width: flick.width
-        height: 26
+        height: strip.stripHeight
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         function at(x) {
