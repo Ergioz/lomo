@@ -42,12 +42,13 @@ NotchViewPane {
         Rectangle {
             width: (parent.width - 6) / 2
             height: 74
-            radius: 12
+            radius: 6
             scale: cpuCardMouse.pressed ? 0.98 : 1.0
-            color: (cpuCardMouse.containsMouse || host.monitorFocusIndex === 0) ? theme.softHover : theme.softCard
+            color: (cpuCardMouse.containsMouse || host.monitorFocusIndex === 0) ? theme.sectionCurrent : theme.sectionFill
+            readonly property bool uiSection: true
             Rectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: 6
                 visible: cpuCardMouse.pressed
                 color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
             }
@@ -147,12 +148,13 @@ NotchViewPane {
         Rectangle {
             width: (parent.width - 6) / 2
             height: 74
-            radius: 12
+            radius: 6
             scale: gpuCardMouse.pressed ? 0.98 : 1.0
-            color: (gpuCardMouse.containsMouse || host.monitorFocusIndex === 1) ? theme.softHover : theme.softCard
+            color: (gpuCardMouse.containsMouse || host.monitorFocusIndex === 1) ? theme.sectionCurrent : theme.sectionFill
+            readonly property bool uiSection: true
             Rectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: 6
                 visible: gpuCardMouse.pressed
                 color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
             }
@@ -273,12 +275,13 @@ NotchViewPane {
 
             width: (parent.width - 6) / 2
             height: 58
-            radius: 12
+            radius: 6
             scale: mcardMouse.pressed ? 0.98 : 1.0
-            color: (mcardMouse.containsMouse || kbdFocused) ? theme.softHover : theme.softCard
+            color: (mcardMouse.containsMouse || kbdFocused) ? theme.sectionCurrent : theme.sectionFill
+            readonly property bool uiSection: true
             Rectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: 6
                 visible: mcardMouse.pressed
                 color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
             }
@@ -398,12 +401,13 @@ NotchViewPane {
     Rectangle {
         width: parent.width
         height: 54
-        radius: 12
+        radius: 6
         scale: netCardMouse.pressed ? 0.98 : 1.0
-        color: (netCardMouse.containsMouse || host.monitorFocusIndex === 4) ? theme.softHover : theme.softCard
+        color: (netCardMouse.containsMouse || host.monitorFocusIndex === 4) ? theme.sectionCurrent : theme.sectionFill
+            readonly property bool uiSection: true
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: 6
             visible: netCardMouse.pressed
             color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
         }
@@ -513,12 +517,13 @@ NotchViewPane {
     Rectangle {
         width: parent.width
         height: 56
-        radius: 12
+        radius: 6
         scale: svcCardMouse.pressed ? 0.98 : 1.0
-        color: (svcCardMouse.containsMouse || host.monitorFocusIndex === 5) ? theme.softHover : theme.softCard
+        color: (svcCardMouse.containsMouse || host.monitorFocusIndex === 5) ? theme.sectionCurrent : theme.sectionFill
+            readonly property bool uiSection: true
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: 6
             visible: svcCardMouse.pressed
             color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
         }
@@ -583,12 +588,13 @@ NotchViewPane {
         visible: host.hasTrayItems
         width: parent.width
         height: 42
-        radius: 12
+        radius: 6
         scale: trayCardMouse.pressed ? 0.98 : 1.0
-        color: (trayCardMouse.containsMouse || host.monitorFocusIndex === 6) ? theme.softHover : theme.softCard
+        color: (trayCardMouse.containsMouse || host.monitorFocusIndex === 6) ? theme.sectionCurrent : theme.sectionFill
+            readonly property bool uiSection: true
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: 6
             visible: trayCardMouse.pressed
             color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
         }
@@ -708,12 +714,5 @@ NotchViewPane {
         }
     }
 
-    NotchHintFooter {
-        width: parent.width
-        theme: host.theme
-        expanded: host.hintsExpanded
-        onToggleRequested: host.hintsExpanded = !host.hintsExpanded
-        rows: tab.hintRows
-    }
     }
 }

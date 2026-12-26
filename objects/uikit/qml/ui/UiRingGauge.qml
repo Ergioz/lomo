@@ -36,7 +36,7 @@ Item {
 
         ShapePath {
             fillColor: "transparent"
-            strokeColor: gauge.theme.softTrack
+            strokeColor: gauge.theme.trackFill(gauge)
             strokeWidth: gauge.strokeWidth
             capStyle: ShapePath.RoundCap
             PathAngleArc {

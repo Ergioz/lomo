@@ -54,11 +54,17 @@ NotchViewPane {
 
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 6
 
     // Bento 2+1 Connectivity: Wi-Fi & Bluetooth side-by-side + NordVPN full-width
-    Column {
+    UiSection {
         width: parent.width
+        height: 94
+        theme: host.theme
+        Column {
+        x: 6
+        y: 6
+        width: parent.width - 12
         spacing: 6
 
         Row {
@@ -237,12 +243,13 @@ NotchViewPane {
         }
     }
 
-    // Sliders Soft-Fill Card (Volume, Microphone, optional Brightness)
-    Rectangle {
+    }
+
+    // Sliders section (Volume, Microphone, optional Brightness)
+    UiSection {
+        theme: host.theme
         width: parent.width
         height: host.brightnessAvailable ? 118 : 82
-        radius: 12
-        color: (host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5) ? theme.softHover : theme.softCard
         Rectangle { visible: host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent; opacity: 0.35 }
 
         Column {
@@ -304,12 +311,11 @@ NotchViewPane {
     }
 
     // Compact Battery + 3-Icon Power Profile Footer Strip (Proposal B)
-    Rectangle {
+    UiSection {
+        theme: host.theme
         id: energyFooter
         width: parent.width
         height: 48
-        radius: 12
-        color: host.controlFocusIndex === 6 ? theme.softHover : theme.softCard
         Rectangle { visible: host.controlFocusIndex === 6; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent; opacity: 0.35 }
 
         readonly property var profileOptions: PowerProfiles.hasPerformanceProfile
@@ -390,7 +396,7 @@ NotchViewPane {
             width: energyFooter.profileOptions.length === 3 ? 114 : 78
             height: 30
             radius: 6
-            color: theme.softDeep
+            color: theme.controlFill(profSegTrack)
 
             Row {
                 anchors.fill: parent
@@ -409,7 +415,7 @@ NotchViewPane {
                         width: (parent.width - (count - 1) * 3) / count
                         height: parent.height
                         radius: 4
-                        color: selected ? theme.softCard
+                        color: selected ? theme.softAccent
                             : (profIconMouse.containsMouse || kbdFocused) ? theme.softHover
                             : theme.softClear
                         Rectangle { visible: kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 12; radius: 1; color: theme.accent }
@@ -464,14 +470,6 @@ NotchViewPane {
                 }
             }
         }
-    }
-
-    NotchHintFooter {
-        width: parent.width
-        theme: host.theme
-        expanded: host.hintsExpanded
-        onToggleRequested: host.hintsExpanded = !host.hintsExpanded
-        rows: tab.hintRows
     }
 
     }

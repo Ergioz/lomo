@@ -26,7 +26,7 @@ Three surfaces: the panel, the one card of the page, and the sections cut into t
 - In light a section is `softDeep`, the usual control fill: a control inside a section is filled `softCard` (white) instead (`theme.controlFill(item)`, chosen 2026-12-26, option A of the captures on Weather). A section is `UiSection`.
 
 ## Drift
-- Migrated: Weather (2026-12-26). Every other panel still draws several cards on the panel, with the title outside them.
+- Migrated: Weather, and the three main pages of the Control Center (Controls, Monitor, Power), with the rail (2026-12-26). Every other panel still draws several cards on the panel, with the title outside them.
 - A white control in a light section barely changes under the pointer (`softHover` on white).
 - A control gets the white fill only inside a `UiSection` (or an item with `uiSection: true`); the empty track of a bar (progress, range, slider) follows the same rule (`theme.trackFill(item)`).
 - `UiListRow` draws the bar for the keys only: at migration the rows of a section also draw it under the pointer.

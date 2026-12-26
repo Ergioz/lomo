@@ -1,5 +1,5 @@
-// Power tab of the Battery panel: 2x3 vertical action grid (64px tall, radius 12,
-// centered 26px icon well above title + status, holdProgress sweep clipped to r12,
+// Power tab of the Battery panel: 2x3 vertical action grid (64px tall, radius 6,
+// centered 26px icon well above title + status, holdProgress sweep clipped to r6,
 // danger glyph & status on Reboot/Shutdown, no solid accent fill).
 // Split out of IslandBatteryPanel.qml; all state lives in the panel (`host`).
 import QtQuick
@@ -50,12 +50,13 @@ NotchViewPane {
             readonly property real progress: holding ? host.holdProgress : 0
 
             height: 64
-            radius: 12
-            color: hot ? tab.theme.softHover : tab.theme.softCard
+            radius: 6
+            color: hot ? tab.theme.sectionCurrent : tab.theme.sectionFill
+            readonly property bool uiSection: true
             scale: ptMouse.pressed ? 0.98 : 1.0
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
-            // Hold-to-confirm sweep clipped cleanly to the card's r12 shape.
+            // Hold-to-confirm sweep clipped cleanly to the card's r6 shape.
             Item {
                 visible: pt.progress > 0
                 width: pt.width * pt.progress
@@ -65,7 +66,7 @@ NotchViewPane {
                 Rectangle {
                     width: pt.width
                     height: pt.height
-                    radius: 12
+                    radius: 6
                     color: pt.danger ? tab.theme.softDangerFill : tab.theme.softAccentFill
                 }
             }
@@ -73,7 +74,7 @@ NotchViewPane {
             // Pressed overlay (entry `interaction-states`).
             Rectangle {
                 anchors.fill: parent
-                radius: 12
+                radius: 6
                 visible: ptMouse.pressed
                 color: Qt.rgba(tab.theme.fg.r, tab.theme.fg.g, tab.theme.fg.b, 0.10)
             }
@@ -159,12 +160,5 @@ NotchViewPane {
             PowerTile { actionIndex: 5; width: (parent.width - 6) / 2 }
         }
 
-        NotchHintFooter {
-            width: parent.width
-            theme: host.theme
-            expanded: host.hintsExpanded
-            onToggleRequested: host.hintsExpanded = !host.hintsExpanded
-            rows: tab.hintRows
-        }
     }
 }

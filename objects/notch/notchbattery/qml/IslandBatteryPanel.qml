@@ -19,6 +19,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: panel
@@ -312,9 +313,22 @@ Item {
     readonly property var svcSubView: svcLoader.item
     readonly property var traySubView: trayLoader.item
 
-    readonly property real preferredWidth: 392
+    // 392 plus the 44 the rail takes with its spacing, for the whole panel so it does not change width between its pages.
+    readonly property real preferredWidth: 436
+
+    // The three main pages are one page card with the rail (UI database entry `surfaces`); sub-views keep the old header until they move.
+    readonly property bool pageCard: !(tabIndex === tabControl && subView !== "") && !(tabIndex === tabMonitor && monitorSubView !== "")
+    readonly property real pageBodyHeight: {
+        if (tabIndex === tabControl) return 94 + 6 + (brightnessAvailable ? 118 : 82) + 6 + 48;
+        // 74 (CPU/GPU) + 6 + 58 (RAM/DISK) + 6 + 54 (Net & Power) + 6 + 56 (Services) + optional 48 (6 + 42 Tray)
+        if (tabIndex === tabMonitor) return 74 + 6 + 58 + 6 + 54 + 6 + 56 + (hasTrayItems ? 48 : 0);
+        // Power: 2x3 action grid (3 rows x 64 + 2 x 6 gaps)
+        return 204;
+    }
+    readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + pageBodyHeight + 6
 
     readonly property real preferredHeight: {
+        if (pageCard) return 66 + pageCardHeight + 10 + hintHeight;
         // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66.
         const chrome = 66;
         const headerBlock = NotchMetrics.panelHeaderHeight + 10; // header + spacing
@@ -338,11 +352,6 @@ Item {
                 const listH = rows * 34 + 8;
                 return chrome + headerBlock + listH + 8 + hint;
             }
-            // Bento 2+1: 38 (UiTile Wi-Fi/BT row) + 6 + 38 (NordVPN) = 82
-            const connH = 82;
-            const slidersH = brightnessAvailable ? 118 : 82;
-            const footerH = 48;
-            return chrome + headerBlock + connH + 8 + slidersH + 8 + footerH + 8 + hint;
         }
         if (tabIndex === tabMonitor) {
             if (monitorSubView === "tray") {
@@ -351,12 +360,9 @@ Item {
             if (monitorSubView !== "") {
                 return chrome + headerBlock + 300 + 8 + hint;
             }
-            // 74 (CPU/GPU) + 6 + 58 (RAM/DISK) + 6 + 54 (Net & Power) + 6 + 56 (Services) + optional 48 (6 + 42 Tray)
-            const body = 74 + 6 + 58 + 6 + 54 + 6 + 56 + (hasTrayItems ? 48 : 0);
-            return chrome + headerBlock + body + 8 + hint;
         }
-        // Power: 2x3 vertical action grid (3 rows x 64 + 2 x 6 gaps = 204)
-        return chrome + headerBlock + 204 + 8 + hint;
+        // The three main pages returned above.
+        return 0;
     }
 
     // System Tray body: both the app list and the DBusMenu card size tightly to
@@ -1118,12 +1124,56 @@ Item {
         return theme.success;
     }
 
+    // The page card of the main tabs, its rail, and their footer under it.
+    Rectangle {
+        visible: panel.pageCard
+        width: parent.width
+        height: panel.pageCardHeight
+        radius: 12
+        color: panel.theme.softCard
+
+        UiRail {
+            x: 6
+            y: 8
+            theme: panel.theme
+            items: [
+                { icon: "tune", name: panel.tabLabels[0] },
+                { icon: "show_chart", name: panel.tabLabels[1] },
+                { icon: "power_settings_new", name: panel.tabLabels[2] }
+            ]
+            currentIndex: panel.tabIndex
+            onSelected: idx => panel.openTab(idx)
+        }
+    }
+
+    NotchHintFooter {
+        visible: panel.pageCard && panel.hintRows.length > 0
+        y: panel.pageCardHeight + 10
+        width: parent.width
+        theme: panel.theme
+        expanded: panel.hintsExpanded
+        rows: panel.hintRows
+        onToggleRequested: panel.hintsExpanded = !panel.hintsExpanded
+    }
+
     Column {
         anchors.fill: parent
-        spacing: 10
+        topPadding: panel.pageCard ? 6 : 0
+        spacing: panel.pageCard ? 0 : 10
+
+        UiPanelHeader {
+            visible: panel.pageCard
+            x: 38
+            width: parent.width - 44
+            theme: panel.theme
+            title: panel.headerTitle
+            subtitle: panel.headerSubtitle
+            onCloseClicked: panel.closeRequested()
+        }
 
         // --- Shared H3 Header (Ghost + Gradient Dot) ---
         NotchPanelHeader {
+            visible: !panel.pageCard
             width: parent.width
             theme: panel.theme
             title: panel.headerTitle
@@ -1144,7 +1194,8 @@ Item {
         // frame 0 when shrinking into a shorter sub-view (notchBody clips
         // smoothly along the animated height).
         Item {
-            width: parent.width
+            x: panel.pageCard ? 38 : 0
+            width: parent.width - (panel.pageCard ? 44 : 0)
             height: Math.max(parent.height - NotchMetrics.panelHeaderHeight - 10, 360)
             clip: true
 
