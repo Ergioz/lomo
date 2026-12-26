@@ -2,6 +2,7 @@
 
 One line each: `- **name** (where it was found): what is open`. A line leaves this file when it becomes a prototype.
 
+- **hover of a white control** (entry `surfaces`): in a light section a control is white and `softHover` barely changes it.
 - **rail bar against current-row bar** (entry `panel-header`): the same 2px accent bar says "selected" in the rail and "current" in a row; look at them together on a real page.
 - **surfaces migration** (entry `surfaces`): every panel to one card with recessed sections, title inside; heights, `NotchCard`, the kit doc rule.
 - **container gaps** (question 3): the distances between cards and between the blocks inside a card, which now carry the grouping (entry `surfaces`).

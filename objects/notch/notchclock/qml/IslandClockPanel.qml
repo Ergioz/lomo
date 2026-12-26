@@ -26,6 +26,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: panel
@@ -624,6 +625,7 @@ Item {
     readonly property int monthFooterHeight: 44
     readonly property int monthCardHeight: 10 + (24 + 4 + 14 + 4 + monthGrid.rows * 26) + 10 + monthFooterHeight
     readonly property int tabHeight: 26
+    readonly property int folderHeight: 30
     readonly property int segmentHeight: 30
     // Weather
     readonly property int scrubCompactHeight: 10 + 42 + 4 + (6 + 40 + 8 + 12) + 6
@@ -632,9 +634,9 @@ Item {
     readonly property int dayListHeight: 12 + 14 + 7 * 26 + 10
     readonly property int weatherBodyHeight: {
         if (!forecast) return 150;
-        if (weatherSeg === 0) return tabHeight + 8 + scrubCompactHeight + 6 + tilesHeight;
-        if (weatherSeg === 1) return tabHeight + 8 + scrubLargeHeight + 6 + 40;
-        return tabHeight + 8 + dayListHeight;
+        if (weatherSeg === 0) return folderHeight + scrubCompactHeight + tilesHeight;
+        if (weatherSeg === 1) return folderHeight + scrubLargeHeight + 40;
+        return folderHeight + dayListHeight;
     }
     // Calendar
     readonly property int agendaMaxHeight: 270
@@ -685,7 +687,9 @@ Item {
 
     readonly property real preferredWidth: 392
     // Vertical chrome in Island.qml: topMargin (44) + bottomMargin (22) = 66.
-    readonly property real preferredHeight: 66 + NotchMetrics.panelHeaderHeight + 10 + bodyHeight + footerHeight
+    // Weather is one page card (UI database entry `surfaces`): 6 of card padding above the head and below the body.
+    readonly property bool pageCard: tabIndex === tabToday && view === "weather"
+    readonly property real preferredHeight: 66 + NotchMetrics.panelHeaderHeight + (pageCard ? 12 : 10) + bodyHeight + footerHeight
 
     // Agenda: upcoming days with events, from the selected day, up to 7 days
     // that have something (the daemon window is ~3 weeks).
@@ -1011,11 +1015,32 @@ Item {
     }
 
     // ----------------------------------------------------------------
+    Rectangle {
+        visible: panel.pageCard
+        width: parent.width
+        height: body.height + NotchMetrics.panelHeaderHeight + 12
+        radius: 12
+        color: panel.theme.softCard
+    }
+
     Column {
         anchors.fill: parent
-        spacing: 10
+        topPadding: panel.pageCard ? 6 : 0
+        spacing: panel.pageCard ? 0 : 10
+
+        UiPanelHeader {
+            visible: panel.pageCard
+            x: 6
+            width: parent.width - 12
+            theme: panel.theme
+            title: panel.headerTitle
+            subtitle: panel.headerSubtitle
+            showBack: true
+            onBackClicked: panel.popView()
+        }
 
         NotchPanelHeader {
+            visible: !panel.pageCard
             width: parent.width
             theme: panel.theme
             title: panel.headerTitle
@@ -1032,7 +1057,8 @@ Item {
         Item {
             id: body
             readonly property var ownerPanel: panel
-            width: parent.width
+            x: panel.pageCard ? 6 : 0
+            width: parent.width - 2 * x
             height: panel.bodyHeight
             clip: true
 
@@ -1181,6 +1207,13 @@ Item {
                     }
                 }
             }
+        }
+
+        // Under the page card: its 6 of padding and the 10 before the footer.
+        Item {
+            visible: panel.pageCard
+            width: 1
+            height: 16
         }
 
         NotchHintFooter {

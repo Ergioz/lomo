@@ -60,7 +60,7 @@ Rectangle {
     implicitHeight: dense ? 26 : 38
     height: dense ? 26 : 38
     radius: fieldRadius
-    color: theme.softDeep
+    color: theme.controlFill(field)
     opacity: enabled ? 1.0 : 0.5
 
     // 2px round-ended bottom accent line while focused (inset 6px from the corners).

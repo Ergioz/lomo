@@ -22,7 +22,7 @@ Rectangle {
     implicitHeight: 6
     height: 6
     radius: 3
-    color: theme.softTrack
+    color: theme.trackFill(bar)
 
     Rectangle {
         anchors.left: parent.left

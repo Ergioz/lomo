@@ -20,7 +20,7 @@ Rectangle {
     width: 110
     height: 6
     radius: 3
-    color: theme.softTrack
+    color: theme.trackFill(bar)
 
     Rectangle {
         x: (bar.min - bar.weekMin) / bar.span * bar.width

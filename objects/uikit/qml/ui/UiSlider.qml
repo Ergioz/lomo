@@ -54,7 +54,7 @@ Item {
         radius: 6
         y: 2
         color: slider.muted ? slider.theme.softDanger
-             : (iconMouse.containsMouse && slider.canMute ? slider.theme.softHover : slider.theme.softDeep)
+             : (iconMouse.containsMouse && slider.canMute ? slider.theme.softHover : slider.theme.controlFill(slider))
 
         UiIcon {
             anchors.centerIn: parent
@@ -214,7 +214,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 height: 10
                 radius: 5
-                color: slider.theme.softTrack
+                color: slider.theme.trackFill(slider)
 
                 Rectangle {
                     anchors.left: parent.left

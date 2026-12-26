@@ -26,7 +26,7 @@ Rectangle {
     width: implicitWidth
     height: 38
     radius: 6
-    color: theme.softDeep
+    color: theme.controlFill(bar)
 
     Row {
         anchors.fill: parent

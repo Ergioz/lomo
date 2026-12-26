@@ -23,9 +23,12 @@ Three surfaces: the panel, the one card of the page, and the sections cut into t
 - A section tells a group apart by its tone (1.14 on the card in dark, 1.23 in light): no line, no outline, no label needed for that.
 - The current row of a section is `theme.sectionCurrent` (`softHover` in dark, 1.27 on the section; white in light, 1.23) plus the 2px `accent` bar, for the pointer and for the keys.
 - No section inside a section, and no block with a resting fill inside one. Controls (button, field, segmented track, icon well, bar, tile) keep the fill of their own entry.
+- In light a section is `softDeep`, the usual control fill: a control inside a section is filled `softCard` (white) instead (`theme.controlFill(item)`, chosen 2026-12-26, option A of the captures on Weather). A section is `UiSection`.
 
 ## Drift
-- Not migrated: every panel still draws several cards on the panel, with the title outside them.
+- Migrated: Weather (2026-12-26). Every other panel still draws several cards on the panel, with the title outside them.
+- A white control in a light section barely changes under the pointer (`softHover` on white).
+- A control gets the white fill only inside a `UiSection` (or an item with `uiSection: true`); the empty track of a bar (progress, range, slider) follows the same rule (`theme.trackFill(item)`).
 - `UiListRow` draws the bar for the keys only: at migration the rows of a section also draw it under the pointer.
 - `content-card` (sibling cards, 6 apart) and the padding of the `radius` entry were decided for cards on the panel: a section takes their place.
 
@@ -34,6 +37,6 @@ Three surfaces: the panel, the one card of the page, and the sections cut into t
 Rectangle {            // the page's card
     radius: 12; color: theme.softCard
     // title, view switch, then one per group, 6 from the card's edge:
-    Rectangle { x: 6; radius: 6; color: theme.sectionFill }
+    UiSection { x: 6; theme: theme }
 }
 ```

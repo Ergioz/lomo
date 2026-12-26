@@ -80,7 +80,7 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         radius: 6
-        color: seg.theme.softDeep
+        color: seg.theme.controlFill(seg)
     }
     Row {
         x: 3

@@ -165,3 +165,7 @@ The user chose **E** of the head prototype for the view switch, with an accent l
 The user chose **E** of `main-bar` (rail) and **A** of `folder-line` (under). Entries `tab` (folder look), `panel-header` (rail) and `surfaces`; components `UiTabStrip.folder` and `UiRail`. Prototypes and specimen deleted.
 
 What it costs: the rail takes 32 of the notch's width on a page with main tabs; its selected bar has the shape of the current-item bar of a row.
+
+## Round 13 (2026-12-26): controls in a light section, A (white)
+
+Found on the migrated Weather page: a `softDeep` button or track cannot be seen on a `softDeep` section. Shown on real captures: A white controls, B darker controls, C a lighter section. The user chose **A**. `theme.controlFill(item)` and `UiSection`. Cost: the hover of a white control is faint.

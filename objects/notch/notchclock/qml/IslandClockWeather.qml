@@ -113,7 +113,7 @@ Item {
         width: parent ? parent.width : 300
         height: large ? panel.scrubLargeHeight : panel.scrubCompactHeight
         radius: 12
-        color: theme.softCard
+        color: "transparent"
 
         Row {
             x: 12
@@ -189,6 +189,7 @@ Item {
             index: weather.idx
             plotHeight: card.large ? 92 : 40
             axisLabels: weather.axis
+            halo: weather.theme.sectionFill
             onIndexMoved: i => panel.scrubIndex = i
         }
     }
@@ -208,7 +209,7 @@ Item {
         width: parent ? parent.width : 300
         height: panel.tilesHeight
         radius: 12
-        color: theme.softCard
+        color: "transparent"
 
         Grid {
             x: 12
@@ -261,7 +262,7 @@ Item {
         width: parent.width
         height: 130
         radius: 12
-        color: theme.softCard
+        color: theme.sectionFill
         Column {
             anchors.centerIn: parent
             spacing: 8
@@ -297,32 +298,35 @@ Item {
     Column {
         visible: !!weather.fc
         anchors.fill: parent
-        spacing: 8
-
+        spacing: 0
         Row {
             width: parent.width
-            spacing: 8
+            spacing: 6
             UiTabStrip {
-                width: parent.width - 34
+                folder: true
+                width: parent.width - 32
                 theme: weather.theme
                 tabs: ["Now", "Hourly", "7 days"]
                 currentIndex: panel.weatherSeg
                 onTabSelected: i => panel.weatherSeg = i
             }
-            NotchIconButton {
+            UiIconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 theme: weather.theme
-                icon: "globe"
+                icon: "public"
                 label: "Places"
-                size: 26
                 tone: "accent"
                 onClicked: panel.pushView("places")
             }
         }
 
-        Item {
+        // The one section under the folder tabs (entry `surfaces`).
+        UiSection {
             width: parent.width
-            height: parent.height - panel.tabHeight - 8
+            height: parent.height - panel.folderHeight
+            theme: weather.theme
+            // The first tab runs into the section.
+            squareStart: panel.weatherSeg === 0
 
             NotchViewPane {
                 anchors.fill: parent
@@ -330,7 +334,7 @@ Item {
                 slideDirection: 1
                 Column {
                     anchors.fill: parent
-                    spacing: 6
+                    spacing: 0
                     ScrubCard { }
                     MetricTiles { }
                 }
@@ -342,13 +346,13 @@ Item {
                 slideDirection: 1
                 Column {
                     anchors.fill: parent
-                    spacing: 6
+                    spacing: 0
                     ScrubCard { large: true }
                     Rectangle {
                         width: parent.width
                         height: 40
                         radius: 12
-                        color: theme.softCard
+                        color: "transparent"
                         Row {
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
@@ -374,7 +378,7 @@ Item {
                     width: parent.width
                     height: panel.dayListHeight
                     radius: 12
-                    color: theme.softCard
+                    color: "transparent"
 
                     Column {
                         x: 12

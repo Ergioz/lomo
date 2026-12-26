@@ -21,6 +21,8 @@ Item {
     // Labels under the plot, each `{ index, text }`, centred under that value.
     property var axisLabels: []
     property bool interactive: true
+    // The surface the chart is drawn on: the colour of the cursor dot's halo.
+    property color halo: theme.softCard
 
     signal indexMoved(int newIndex)
 
@@ -89,7 +91,7 @@ Item {
         radius: 5
         color: chart.theme.accent
         border.width: 2
-        border.color: chart.theme.softCard
+        border.color: chart.halo
     }
 
     Repeater {

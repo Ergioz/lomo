@@ -145,6 +145,20 @@ QtObject {
     // A section cut into the page card and its current row (entry `surfaces`): in light the section is darker than the panel and the current row is white, because `softHover` on `bg` is 1.04 there.
     readonly property color sectionFill: isLight ? softDeep : bg
     readonly property color sectionCurrent: isLight ? softCard : softHover
+    // The resting fill of a control (button, segmented track, field, icon well): `softDeep`, but white in a light section, which is `softDeep` itself. A section says so with `uiSection: true`.
+    function whiteInSection(item) {
+        if (isLight)
+            for (let p = item.parent; p; p = p.parent)
+                if (p.uiSection === true) return true;
+        return false;
+    }
+    function controlFill(item) {
+        return whiteInSection(item) ? softCard : softDeep;
+    }
+    // The empty track of a bar follows the same rule.
+    function trackFill(item) {
+        return whiteInSection(item) ? softCard : softTrack;
+    }
     readonly property Gradient cardGradient: Gradient {
         GradientStop { position: 0.0; color: notchTheme.cardFill }
         GradientStop { position: 1.0; color: notchTheme.cardFill }
