@@ -1,4 +1,4 @@
-// The decided media scrubber (entry `scrubber`) as a real component: tabular timestamps flanking a flat `softTrack` + `accent` capsule bar that is 6px at rest and expands to 10px (matching `UiSlider`) on hover/drag. No gradient, no thumb.
+// The decided media scrubber (entry `scrubber`) as a real component: tabular timestamps flanking a flat `softTrack` + `accent` capsule bar that is 6px at rest and expands to 10px (matching `UiSlider`) on hover/drag. No gradient, no thumb. The owner holds `ratio` and the two times; paused it is dimmed, and the keys add the tone and the 2px accent bar.
 import QtQuick
 
 Item {
@@ -13,18 +13,39 @@ Item {
 
     signal dragged(real ratio)
     signal released(real ratio)
+    signal canceled()
 
-    readonly property bool isActive: previewActive || (canSeek && (scrubMouse.containsMouse || scrubMouse.pressed))
+    property bool playing: true
+    // The keys are on the scrubber.
+    property bool focused: false
+    // False while dragging or waiting for a seek.
+    property bool animateFill: true
+
+    readonly property bool isActive: previewActive || focused || (canSeek && (scrubMouse.containsMouse || scrubMouse.pressed))
     readonly property real clamped: Math.min(1, Math.max(0, ratio))
 
     implicitWidth: 276
     implicitHeight: 22
     height: 22
-    opacity: canSeek ? 1.0 : 0.5
+
+    Rectangle {
+        visible: scrubber.focused
+        anchors.fill: parent
+        radius: 6
+        color: scrubber.theme.softHover
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 2
+            height: 12
+            radius: 1
+            color: scrubber.theme.accent
+        }
+    }
 
     Text {
         id: lLbl
         anchors.left: parent.left
+        anchors.leftMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         width: 34
         text: scrubber.leftTime
@@ -38,6 +59,7 @@ Item {
     Text {
         id: rLbl
         anchors.right: parent.right
+        anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         width: 38
         horizontalAlignment: Text.AlignRight
@@ -57,6 +79,7 @@ Item {
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         height: 18
+        opacity: scrubber.canSeek ? 1.0 : 0.5
 
         Rectangle {
             id: trackBg
@@ -65,7 +88,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             height: scrubber.isActive ? 10 : 6
             radius: height / 2
-            color: scrubber.theme.softTrack
+            color: scrubber.theme.trackFill(scrubber)
 
             Behavior on height {
                 NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
@@ -78,6 +101,11 @@ Item {
                 width: parent.width * scrubber.clamped
                 radius: height / 2
                 color: scrubber.theme.accent
+                opacity: scrubber.playing || scrubber.isActive ? 1.0 : 0.6
+                Behavior on width {
+                    enabled: scrubber.animateFill
+                    NumberAnimation { duration: 350; easing.type: Easing.Linear }
+                }
             }
         }
 
@@ -89,9 +117,7 @@ Item {
             cursorShape: scrubber.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
 
             function apply(mx) {
-                var r = Math.min(1, Math.max(0, mx / Math.max(1, area.width)));
-                scrubber.ratio = r;
-                scrubber.dragged(r);
+                scrubber.dragged(Math.min(1, Math.max(0, mx / Math.max(1, area.width))));
             }
 
             onPressed: mouse => apply(mouse.x)
@@ -99,6 +125,7 @@ Item {
                 if (pressed) apply(mouse.x);
             }
             onReleased: mouse => scrubber.released(Math.min(1, Math.max(0, mouse.x / Math.max(1, area.width))))
+            onCanceled: scrubber.canceled()
         }
     }
 }

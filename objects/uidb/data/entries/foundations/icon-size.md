@@ -22,10 +22,9 @@ Where `icon-style` draws the glyph, this places it in its box. Every icon in a c
 - At scale 1.25 an icon of 16 is 20 device pixels and 20 is 25: both are whole.
 
 ## Drift
-- `metrics.json` has eight sizes (16, 15, 14, 13, 12, 11, 18, 20) and `NotchGlyph` is used with 9 to 36 in raw numbers (22 uses of 14, 14 of 12, 8 of 13, 7 of 11): all go to 16 and 20.
-- The entry `size-scale` says "content 14": the container heights are unchanged, but the icon is no longer the 14 of that formula; the entries `tab`, `list-row` and `icon-button` were changed to 16 (the tab's choice of 14 in its research round 27 is replaced).
-- A 16 icon draws at the optical size 20, heavier than a 14 (every icon under 20 does).
-- Not looked at: the 16 and 20 on the laptop at scale 1.25.
+- The notch draws 16 and 20 (the switch, checkbox and tab-close marks are smaller by their own entries).
+- Obsidian and Thunar are not checked.
+- Not looked at: 16 and 20 on the laptop at scale 1.25.
 
 ## Snippet
 ```qml

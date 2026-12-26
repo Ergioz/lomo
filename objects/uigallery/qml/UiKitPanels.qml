@@ -582,7 +582,7 @@ Item {
         const walk = item => {
             for (let k = 0; k < item.children.length; k++) {
                 const c = item.children[k];
-                // NotchHintFooter, by its properties.
+                // UiHintFooter, by its properties.
                 if (c.rowCount !== undefined && c.toggleKey !== undefined && c.visible && c.rowCount > 0) {
                     const bottom = c.mapToItem(panel, 0, 0).y + c.collapsedHeight;
                     if (bottom > limit + 1)

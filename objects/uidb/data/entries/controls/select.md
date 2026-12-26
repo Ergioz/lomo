@@ -27,7 +27,6 @@ A select chooses one option from a list inside a settings row or preference grou
 - Obsidian (`obsidian_notch.css:1068-1120`) draws a `32px` boxed dropdown with `radius: 10px` and `--n-card-hover`.
 - Thunar Preferences dialogs (audit T7) use the default `adw-gtk3` dropdown box.
 - The open popup menu surface itself is not yet prototyped separately.
-- `UiSelect` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

@@ -27,10 +27,8 @@ A switch flips a setting that applies at once (Night light, Wi-Fi). It is the st
 - A switch is never next to a notice that says the same thing ("On", "Off"): the switch is the state.
 
 ## Drift
-- `NotchToggleSwitch` (kit, 5 uses in the notch, 2 in the gallery) draws `softTrack` off (1.66 dark, 1.25 light against the card) with a white knob and no glyph; the white knob is invisible on the light off track and weak (1.88) on the dark accent. Obsidian's CSS switches are 34 x 20 too and not audited.
-- Disabled is decided (entry `interaction-states`: 0.5 opacity; the row that owns the click does nothing and is skipped by the keys); `UiSwitch` dims with `enabled: false`. Pressed is decided (entry `interaction-states`) and belongs to the row that owns the click: the whole row, switch included, takes the layer and the 0.98; the knob stays fixed at 16px. Keyboard model is decided (`Space` and `Enter` toggle on the row).
+- Obsidian's CSS switches are 34 x 20 too and not audited.
 - The 10px glyph and the 1.25 scale of the laptop were not looked at on the real screen.
-- The component is `objects/uidb/qml/ui/UiSwitch.qml`; it moves to the kit at migration.
 
 ## Snippet
 ```qml

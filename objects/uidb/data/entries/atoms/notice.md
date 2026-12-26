@@ -25,9 +25,7 @@ A notice tells the state of a thing ("Connected", "Paired", "Connecting", "Block
 - A short word (one or two), a semantic metric reading (e.g. CPU/GPU temperature `40°C` in Monitor, decided 2026-12-24 option B of `temp-badge`), or a read-only service status in a row (Monitor `Services`, decided 2026-12-24 option B of `service-status-pill`). A longer explanation is the detail of the row, shown on hover.
 
 ## Drift
-- The pill still draws these states as capsules in the notch (about 4 uses of `NotchPill` for a value or a state, and the state words of the toggles that the switch will replace: On, Off, Enabled, Visible, Trusted). Each becomes a notice or a switch.
-- Static metadata in header rows (the `tier` and `status` labels in this window) uses plain muted text with no container, no capsule and no dot (decided 2026-12-23, option C of the tag prototype, research `tag.md`; no separate `tag` atom).
-- The component is `objects/uidb/qml/ui/UiNotice.qml`; it moves to the kit at migration.
+- Static metadata in header rows (the `tier` and `status` labels in this window) uses plain muted text with no container (decided 2026-12-23, option C of the tag prototype, research `tag.md`).
 
 ## Snippet
 ```qml

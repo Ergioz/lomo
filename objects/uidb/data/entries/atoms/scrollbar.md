@@ -25,9 +25,8 @@ A scrollbar indicates position inside a scrollable panel or view without taking 
 - Applies uniformly across QML (`UiScrollbar`), Obsidian (`::-webkit-scrollbar`), Thunar/GTK4 (`.overlay-indicator`) and LibreWolf where supported.
 
 ## Drift
-- Obsidian (`obsidian_notch.css:624-637`) draws a persistent 4px thumb inside a 10px track at rest (`--n-track` → `--n-border-muted` on hover).
-- QML (`lomo-shell`, `uidb`) has no scrollbar component yet; `UiScrollbar` moves to `objects/uikit/qml/` at migration.
-- Thunar/GTK uses the default `adw-gtk3` overlay scrollbar; LibreWolf hides scrollbars inside menus (`scrollbar-width: none`).
+- Obsidian (`obsidian_notch.css`) draws a persistent 4px thumb inside a 10px track at rest.
+- Thunar/GTK uses the default `adw-gtk3` overlay scrollbar; LibreWolf hides scrollbars inside menus.
 
 ## Snippet
 ```qml

@@ -337,10 +337,12 @@ Item {
             width: parent.width
             spacing: 8
 
-            NotchTextField {
+            UiTextField {
                 id: field
+                // The row is as high as the view switch beside it (30).
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 8 - 84
-                height: 32
+                dense: true
                 theme: view.theme
                 icon: "search"
                 placeholder: "Search apps…"

@@ -216,7 +216,7 @@ Item {
                                         return n;
                                     }
                                     width: agendaColumn.width
-                                    height: 14 + modelData.items.length * 40
+                                    height: 14 + modelData.items.length * 38
 
                                     Column {
                                         width: parent.width
@@ -234,7 +234,7 @@ Item {
                                                 readonly property bool focused: panel.calendarKeyNav && panel.listFocus === dayCard.firstFlat + index
                                                 readonly property bool rowHovered: rowMouse.containsMouse || eventTrashBtn.hot
                                                 width: parent.width
-                                                height: 40
+                                                height: 38
                                                 radius: 6
                                                 readonly property bool uiCurrent: focused || rowHovered
                                                 color: uiCurrent ? theme.sectionCurrent : theme.sectionFill

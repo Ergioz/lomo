@@ -83,7 +83,7 @@ QtObject {
         return out;
     }
 
-    // A NotchGlyph name for an app id.
+    // An icon name for an app id.
     function appGlyph(id) {
         const k = (id || "").toLowerCase();
         if (/(ghostty|kitty|alacritty|foot|wezterm|konsole|term)/.test(k)) return "terminal";

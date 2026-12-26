@@ -25,8 +25,7 @@ Row of related icon actions (media transport, quick actions) inside one shared t
 - Disabled/unavailable segments use `0.5` opacity (not `0.38`).
 
 ## Drift
-- `objects/uikit/qml/NotchIconBar.qml` still uses `r10`, `groupGradient`, `1px softBorder`, `r8` segments, `1.5px` focus ring, `0.38` unavailable opacity, `0.95` press scale, and mixed glyph sizes.
-- `UiIconBar` moves to `objects/uikit/qml/` at migration.
+- None in the notch: the bars are `UiIconBar`.
 
 ## Snippet
 ```qml

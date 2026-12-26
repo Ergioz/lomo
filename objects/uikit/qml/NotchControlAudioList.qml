@@ -20,13 +20,10 @@ NotchViewPane {
     property bool viewFocused: false
     property int focusIndex: 0
     property int hoveredIndex: -1
-    property bool hintsExpanded: false
     onFocusIndexChanged: hoveredIndex = -1
     onViewFocusedChanged: if (!viewFocused) hoveredIndex = -1
-    // Optional small section label above the card, and an opt-out for the
-    // built-in shortcut footer when a parent panel supplies its own.
+    // Optional small section label above the card.
     property string title: ""
-    property bool showFooter: true
     // True when the list sits on a page card: a section instead of a card of its own.
     property bool asSection: false
     property int maxRows: 5
@@ -50,7 +47,6 @@ NotchViewPane {
     ]
 
     signal deviceClicked(var device, int index)
-    signal hintsToggleRequested()
 
     Column {
         anchors.fill: parent
@@ -109,15 +105,6 @@ NotchViewPane {
                     font.pixelSize: NotchMetrics.fontBody
                 }
             }
-        }
-
-        NotchHintFooter {
-            visible: view.showFooter
-            width: parent.width
-            theme: view.theme
-            expanded: view.hintsExpanded
-            onToggleRequested: view.hintsToggleRequested()
-            rows: view.hintRows
         }
     }
 }

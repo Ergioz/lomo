@@ -30,7 +30,24 @@ Rectangle {
     signal accepted()
     signal escaped()
     signal edited()
+    signal upPressed()
     signal downPressed()
+    // Every key press, before the field's own handling: set `event.accepted` to take it (the launcher uses this for arrows, Tab, Shift+Enter, Ctrl+G).
+    signal keyPressed(var event)
+
+    // Type into the field on behalf of the user (keys that arrived elsewhere): append at the end, or drop the last character, then report an edit.
+    function insertText(t) {
+        input.forceActiveFocus();
+        input.cursorPosition = input.length;
+        input.insert(input.cursorPosition, t);
+        field.edited();
+    }
+    function backspace() {
+        input.forceActiveFocus();
+        if (input.length === 0) return;
+        input.remove(input.length - 1, input.length);
+        field.edited();
+    }
 
     function focusField() {
         input.forceActiveFocus();
@@ -126,17 +143,28 @@ Rectangle {
         clip: true
         opacity: field.warned ? 0 : 1
         onTextEdited: field.edited()
-        Keys.onReturnPressed: field.accepted()
-        Keys.onEnterPressed: field.accepted()
-        Keys.onEscapePressed: field.escaped()
-        Keys.onDownPressed: field.downPressed()
-        Keys.onTabPressed: event => {
-            if (field.nextFocusItem && field.nextFocusItem.focusField) {
+        // One handler, so `keyPressed` sees the key first: a specific `Keys.onReturnPressed` would take the event before it.
+        Keys.onPressed: event => {
+            field.keyPressed(event);
+            if (event.accepted) return;
+            switch (event.key) {
+            case Qt.Key_Return:
+            case Qt.Key_Enter: field.accepted(); break;
+            case Qt.Key_Up: field.upPressed(); break;
+            case Qt.Key_Down: field.downPressed(); break;
+            case Qt.Key_Tab:
+                if (!field.nextFocusItem || !field.nextFocusItem.focusField) return;
                 field.nextFocusItem.focusField();
-                event.accepted = true;
-            } else {
-                event.accepted = false;
+                break;
+            default: return;
             }
+            event.accepted = true;
+        }
+        // Escape has its own handler (every field must handle it): it goes through `keyPressed` first too.
+        Keys.onEscapePressed: event => {
+            field.keyPressed(event);
+            if (!event.accepted) field.escaped();
+            event.accepted = true;
         }
 
         Text {

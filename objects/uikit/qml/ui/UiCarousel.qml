@@ -1,4 +1,4 @@
-// The decided center-hero carousel (entry `carousel`) as a real component: active `r12` hero flanked by `r8` peeking neighbors (gap 6, opacity 0.55), borderless with no focus line, and a centered dot/capsule indicator below.
+// The decided center-hero carousel (entry `carousel`) as a real component: active `r12` hero flanked by `r6` peeking neighbors (gap 6, opacity 0.55), borderless with no focus line, and a centered dot/capsule indicator below.
 import QtQuick
 
 Item {
@@ -83,7 +83,7 @@ Item {
             SlideCard {
                 width: carousel.sideWidth
                 height: carousel.sideHeight
-                cardRadius: 8
+                cardRadius: 6
                 opacity: prevMouse.containsMouse ? 0.78 : 0.55
                 anchors.verticalCenter: parent.verticalCenter
                 item: carousel.prevItem
@@ -114,7 +114,7 @@ Item {
             SlideCard {
                 width: carousel.sideWidth
                 height: carousel.sideHeight
-                cardRadius: 8
+                cardRadius: 6
                 opacity: nextMouse.containsMouse ? 0.78 : 0.55
                 anchors.verticalCenter: parent.verticalCenter
                 item: carousel.nextItem

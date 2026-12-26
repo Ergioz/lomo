@@ -27,7 +27,6 @@ A checkbox toggles an independent boolean or multi-select option inside a form o
 ## Drift
 - Thunar Preferences dialogs (audit T7) use the default `adw-gtk3` bordered checkbox.
 - Obsidian Markdown tasks (`obsidian.rs:214-216`) use solid `--checkbox-color: accent`.
-- `UiCheckbox` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

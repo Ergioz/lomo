@@ -623,7 +623,7 @@ Item {
     // --- Sizing (Island sizes the notch from these, never from implicitHeight) ---
     readonly property int heroHeight: 96
     readonly property int monthFooterHeight: 44
-    readonly property int monthCardHeight: 10 + (24 + 4 + 14 + 4 + monthGrid.rows * 26) + 10 + monthFooterHeight
+    readonly property int monthCardHeight: 10 + (26 + 4 + 14 + 4 + monthGrid.rows * 26) + 10 + monthFooterHeight
     readonly property int tabHeight: 26
     readonly property int folderHeight: 30
     readonly property int segmentHeight: 30
@@ -642,10 +642,10 @@ Item {
     // The section under the folder tabs of Calendar and Focus pads its content by 12.
     readonly property int sectionPad: 12
     readonly property int agendaMaxHeight: 250
-    // Days are told apart by 12 of space: a label of 14 and the rows of 40.
+    // Days are told apart by 12 of space: a label of 14 and the rows of 38.
     readonly property int agendaContentHeight: {
         let total = 0;
-        for (let i = 0; i < agendaDays.length; i++) total += 14 + agendaDays[i].items.length * 40 + 12;
+        for (let i = 0; i < agendaDays.length; i++) total += 14 + agendaDays[i].items.length * 38 + 12;
         return agendaDays.length === 0 ? 96 : total - 12;
     }
     readonly property int tasksContentHeight: 46 + Math.max(80, tasks.length * 38)
@@ -660,10 +660,10 @@ Item {
     }
     // Places: the saved list and the search field are two groups of one section, 12 apart.
     readonly property int placeRows: Math.min(4, Math.max(1, places.length))
-    readonly property int placesListHeight: places.length === 0 ? 96 : placeRows * 46 + (placeRows - 1) * 6
+    readonly property int placesListHeight: places.length === 0 ? 96 : placeRows * 38 + (placeRows - 1) * 6
     readonly property int placesBodyHeight: placeQuery.trim().length >= 2
-        ? 12 + 34 + 6 + Math.max(1, Math.min(4, searchResults.length)) * 40 + 12
-        : 12 + placesListHeight + 12 + 34 + 12
+        ? 12 + 26 + 6 + Math.max(1, Math.min(4, searchResults.length)) * 38 + 12
+        : 12 + placesListHeight + 12 + 26 + 12
     // New event
     readonly property int eventBodyHeight: 12 + 38 + 8 + 5 * 30 + 4 * 4 + 12
 
@@ -672,7 +672,7 @@ Item {
     // Exact fit for 2 Grid rows (2*126+6=258) or 4 List rows (4*60+3*4=252).
     readonly property int launcherListHeight: launcherView === "grid" ? 258 : 252
     readonly property int launcherStripHeight: 12 + 14 + 6 + 46 + 12
-    readonly property int launcherBodyHeight: 32 + 6 + (launcherListHeight + 12)
+    readonly property int launcherBodyHeight: 30 + 6 + (launcherListHeight + 12)
         + (launcherHandler && launcherHandler.stripVisible ? 6 + launcherStripHeight : 0)
 
     readonly property int bodyHeight: {
@@ -1039,7 +1039,7 @@ Item {
     }
 
     // The one footer of the panel, under the card.
-    NotchHintFooter {
+    UiHintFooter {
         visible: panel.hintRows.length > 0
         y: pageChrome.height + 10
         width: parent.width

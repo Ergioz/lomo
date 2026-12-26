@@ -23,8 +23,7 @@ Audio activity indicator used in the idle notch media slot and the expanded Medi
 - No `mixColors(accent, secondary)` gradient and no `2.2px` compact step.
 
 ## Drift
-- `objects/uikit/qml/NotchWaveform.qml` still uses `accent -> secondary` gradient, `2.2px` compact width/gap, and `0.38` paused opacity.
-- `UiWaveform` moves to `objects/uikit/qml/` at migration.
+- None in the notch. The compact size of the resting bar (heights 3 to 13, accent while highlighted) was added on 2026-12-27, when the gradient was dropped (option A of the captures).
 
 ## Snippet
 ```qml

@@ -350,7 +350,7 @@ Item {
             return Math.min(Math.max(traySubView.menuContentHeight, 30), 288) + 12;
         }
         const trayRows = Math.min(Math.max(SystemTray.items.values.length, 1), 5);
-        return 22 + 8 + (trayRows * 50 + 8);
+        return 22 + 8 + (trayRows * 42 + 8);
     }
 
     // --- Shortcut footer: rows come from the page and its state ---
@@ -1123,7 +1123,7 @@ Item {
         onCloseClicked: panel.closeRequested()
     }
 
-    NotchHintFooter {
+    UiHintFooter {
         visible: panel.hintRows.length > 0
         y: pageChrome.height + 10
         width: parent.width
@@ -1269,7 +1269,6 @@ Item {
                 fallbackName: "Audio Output"
                 viewFocused: panel.subView === "audio"
                 focusIndex: panel.audioFocusIndex
-                showFooter: false
                 asSection: true
                 onDeviceClicked: (device, index) => {
                     panel.audioFocusIndex = index;
@@ -1360,7 +1359,6 @@ Item {
                 fallbackName: "Microphone"
                 viewFocused: panel.subView === "mic"
                 focusIndex: panel.audioFocusIndex
-                showFooter: false
                 asSection: true
                 onDeviceClicked: (device, index) => {
                     panel.audioFocusIndex = index;

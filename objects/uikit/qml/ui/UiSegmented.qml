@@ -1,6 +1,5 @@
 // The decided segmented control (entry `segmented-control`) as a real component: a track of 30 holding equal segments of 24. The selected segment is a soft accent fill with a semibold accent label; the current item (pointer or keys, one look) is a soft tone only, and a stronger accent fill on the selected segment; the keys add the 2px accent bar on the segment's left edge; the arrows move the current item and Enter or Space select it. Single choice, or `multi` for several on at once (the days of the week). Used by the specimen and by the window's top bar.
 import QtQuick
-import ".."
 
 FocusScope {
     id: seg
@@ -8,7 +7,7 @@ FocusScope {
     // A NotchTheme: the window chrome passes the system theme, the specimen the sample theme.
     property var theme
     property var items: []
-    // Optional `NotchGlyph` names, same order as `items`; an item of "" is an icon alone.
+    // Optional Material Symbols names, same order as `items`; an item of "" is an icon alone.
     property var icons: []
     // The tint of the selected segment, for a control whose setting has a colour of its own (the paper filter).
     property color activeColor: theme.softAccent
@@ -120,12 +119,13 @@ FocusScope {
                 Row {
                     anchors.centerIn: parent
                     spacing: 4
-                    NotchGlyph {
+                    UiIcon {
+                        theme: seg.theme
                         visible: cell.iconName !== ""
                         anchors.verticalCenter: parent.verticalCenter
                         name: cell.iconName
                         color: cell.ink
-                        size: NotchMetrics.iconSmall
+                        size: 16
                     }
                     Text {
                         visible: text !== ""

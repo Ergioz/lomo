@@ -359,7 +359,7 @@ Item {
                     readonly property bool kbdFocused: view.keyNav && view.selectedIndex === index
 
                     width: ListView.view.width
-                    height: expanded ? 86 : 34
+                    height: expanded ? 86 : 30
                     radius: 6
                     clip: true
                     scale: sRowMouse.pressed ? 0.98 : 1.0
@@ -407,7 +407,7 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        height: 34
+                        height: 30
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onPositionChanged: mouse => {
@@ -428,7 +428,7 @@ Item {
                         anchors.top: parent.top
                         anchors.leftMargin: 8
                         anchors.rightMargin: 8
-                        height: 34
+                        height: 30
 
                         Row {
                             anchors.left: parent.left
@@ -505,7 +505,7 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.topMargin: 34
+                        anchors.topMargin: 30
                         anchors.bottom: parent.bottom
                         anchors.leftMargin: 8
                         anchors.rightMargin: 8

@@ -27,9 +27,8 @@ Every row, button, tab, field or bar has one of four heights: 22, 26, 30 or 38 p
 - Line widths and borders are not sizes of this scale.
 
 ## Drift
-- 183 height values between 20 and 48 in QML, 99 off the scale: 28 (18 uses), 32 (14), 34 (13), 24 (12), 36 (10), 40 (10), plus 20, 42, 44, 46. The Obsidian CSS uses 32 for about 20 controls, Thunar `min-height` 30 and 26 (on the scale).
-- `docs/notch-ui-kit.md` documents 32 for buttons, segmented control and icon button, 34 for the picker row, 28 for dense cards, 36 to 42 for list rows. Not migrated.
-- Atoms assigned so far: button 30, icon button 30 (26 dense), text field 38, icon bar 38, segmented control 30 (code still 32 and 28 dense), list row 30 with an icon well of 22 and its detail after the title on hover (code: 34 to 42 with a well of 26 and a second line), tab 26 (strip 42), tooltip 22, pill 22 or 26. `NotchPanelHeader` is 36 with 30 items and must become 42 with 26 (the kit's "46 = 36 + gap 10" becomes 52 until the gap is revisited). Tile 38 on one line (entry `tile`, adopted as a draft 2026-12-22; `NotchTile` is 64 and must follow). Tall rows do not exist (rows are one line); the cards of content (54 to 74) are content + 2 x inset, not controls. The code does not follow any of this yet.
+- The notch's controls, fields and list rows are on the scale (2026-12-27): a row with two lines of text is 38, one line 30. A content card (battery, tray, a readout) is content plus its inset, not a step.
+- Obsidian and Thunar still use 32 for about 20 controls.
 
 ## Snippet
 ```qml

@@ -40,17 +40,19 @@ Item {
             Rectangle {
                 visible: carouselArea.prevWp !== null
                 width: 190
-                height: 92
-                radius: 12
+                height: 76
+                radius: 6
                 clip: true
-                x: -112
+                x: (parent.width - 214) / 2 - 6 - width
                 anchors.verticalCenter: parent.verticalCenter
-                opacity: prevSlideMouse.containsMouse ? 0.72 : 0.44
+                opacity: prevSlideMouse.containsMouse ? 0.78 : 0.55
                 color: theme.softCard
 
-                NotchMediaArt {
+                UiMediaArt {
                     anchors.fill: parent
-                    radius: 12
+                    theme: host.theme
+                    placeholder: false
+                    artRadius: 6
                     source: carouselArea.prevWp ? host.fileUrl(carouselArea.prevWp.path) : ""
                 }
                 MouseArea {
@@ -65,17 +67,19 @@ Item {
             Rectangle {
                 visible: carouselArea.nextWp !== null
                 width: 190
-                height: 92
-                radius: 12
+                height: 76
+                radius: 6
                 clip: true
-                x: parent.width - 78
+                x: (parent.width + 214) / 2 + 6
                 anchors.verticalCenter: parent.verticalCenter
-                opacity: nextSlideMouse.containsMouse ? 0.72 : 0.44
+                opacity: nextSlideMouse.containsMouse ? 0.78 : 0.55
                 color: theme.softCard
 
-                NotchMediaArt {
+                UiMediaArt {
                     anchors.fill: parent
-                    radius: 12
+                    theme: host.theme
+                    placeholder: false
+                    artRadius: 6
                     source: carouselArea.nextWp ? host.fileUrl(carouselArea.nextWp.path) : ""
                 }
                 MouseArea {
@@ -95,9 +99,11 @@ Item {
                 anchors.centerIn: parent
                 color: theme.softCard
 
-                NotchMediaArt {
+                UiMediaArt {
                     anchors.fill: parent
-                    radius: 12
+                    theme: host.theme
+                    placeholder: false
+                    artRadius: 12
                     source: carouselArea.curWp ? host.fileUrl(carouselArea.curWp.path) : ""
                 }
 

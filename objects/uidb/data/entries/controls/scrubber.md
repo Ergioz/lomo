@@ -24,8 +24,7 @@ Interactive playback seek bar used in the Media panel. It stays quieter than a c
 - No `accent -> secondary` gradient and no circular thumb.
 
 ## Drift
-- `objects/notch/notchmedia/qml/NotchScrubber.qml` still uses `4px -> 6px`, `accent -> secondary` gradient, a `10px` white circular thumb on hover, and a `1.5px` focus ring.
-- `UiScrubber` moves to `objects/uikit/qml/` at migration.
+- None in the notch.
 
 ## Snippet
 ```qml

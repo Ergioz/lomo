@@ -30,9 +30,7 @@ An icon button runs an action that a glyph names well enough (refresh, add, sear
 - Enter and Space press it when it has the keyboard.
 
 ## Drift
-- `NotchIconButton` (kit, 45 uses) is 32 high (26 in 12 uses, 24 in 9), radius 10, has no fill at rest, tints its glyph (accent about 18 uses, danger 5, fg 2, success 1), and draws `emphasis` as a gradient, `toggled` as a `softAccent` fill, `focused` as a ring and `available` as 0.38 opacity: all against this entry. It becomes this button; the uses with a tone or `emphasis` wait for the next questions.
-- Not decided: nothing is open for the glyph; the glyph size is decided (16, entry `icon-size`). Of the old tones only `fg` (2 uses) is dropped; `emphasis` (11 uses) becomes the accent tone.
-- The component is `objects/uidb/qml/ui/UiIconButton.qml`; it moves to the kit at migration.
+- None in the notch: every icon button is `UiIconButton`.
 
 ## Snippet
 ```qml

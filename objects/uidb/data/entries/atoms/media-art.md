@@ -21,10 +21,10 @@ Used for album covers, theme previews, and app artwork across Media, Theme, and 
 - Always render the built-in `softIconWell` + muted `UiIcon` fallback when `source` is empty or still loading.
 - Mask loaded artwork with a smooth `2x` DPR rounded mask matching `artRadius`.
 - Do not wrap `UiMediaArt` in a caller-side ad-hoc placeholder rectangle.
+- Where the caller already draws a preview underneath (the palette gradient of the Theme Studio, the Media hero's own placeholder, the chip of the resting notch), `placeholder: false` draws nothing until the image is ready (2026-12-27, option C of the captures).
 
 ## Drift
-- `objects/uikit/qml/NotchMediaArt.qml` defaults to `radius: 4` and renders nothing when empty/loading.
-- `UiMediaArt` moves to `objects/uikit/qml/` at migration.
+- None in the notch.
 
 ## Snippet
 ```qml

@@ -32,7 +32,6 @@ A device, a network or a connection has more to show and do than a row can hold.
 - `NotchControlBluetooth.qml` uses this page and the drillable row (migrated 2026-12-26); its Power, Visible and Scan controls are still `NotchPill`s. An unpaired device has the main button alone (`dangerText: ""`).
 - `NotchControlWifi.qml` uses this page (migrated 2026-12-26): `C` connects, the Auto-connect row takes the keys; its Metered and MAC rows hold a segmented control the keys do not reach, and the DNS field with its button is a block of its own in the rows section.
 - The Bluetooth page's rows (Address, Wake) use the icons `tag` and `alarm`; a battery row uses a battery glyph chosen by the level. Not drawn on the real screen at scale 1.25.
-- The component is `objects/uikit/qml/ui/UiDetailPage.qml`.
 
 ## Snippet
 ```qml

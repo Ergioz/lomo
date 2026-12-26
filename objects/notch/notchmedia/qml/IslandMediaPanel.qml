@@ -485,7 +485,7 @@ Item {
         onCloseClicked: panel.closeRequested()
     }
 
-    NotchHintFooter {
+    UiHintFooter {
         y: pageChrome.height + 10
         width: parent.width
         theme: panel.theme
@@ -573,11 +573,13 @@ Item {
                                 }
                             }
 
-                            NotchMediaArt {
+                            UiMediaArt {
                                 id: heroArt
                                 width: parent.width
                                 height: panel.heroHeight + 12
-                                radius: 6
+                                theme: panel.theme
+                                placeholder: false
+                                artRadius: 6
                                 // Decoded only while the panel is open.
                                 source: panel.mediaPresent && panel.isOpen ? panel.artUrl : ""
                                 opacity: panel.playing ? 1.0 : 0.62
@@ -695,14 +697,15 @@ Item {
                                 anchors.margins: 12
                                 spacing: 6
 
-                                NotchScrubber {
+                                UiScrubber {
                                     width: parent.width
                                     theme: panel.theme
                                     ratio: panel.progress
-                                    length: panel.trackLength
-                                    seconds: (panel.scrubbing || panel.seekPending)
+                                    readonly property real seconds: (panel.scrubbing || panel.seekPending)
                                         ? panel.scrubRatio * panel.trackLength
                                         : panel.trackPosition
+                                    leftTime: panel.trackLength > 0 ? NotchFormat.mediaTime(seconds) : "--:--"
+                                    rightTime: panel.trackLength > 0 ? "-" + NotchFormat.mediaTime(Math.max(0, panel.trackLength - seconds)) : "--:--"
                                     canSeek: panel.canSeek
                                     playing: panel.playing
                                     focused: panel.keyNav && panel.tabIndex === panel.tabNow && panel.focusRow === panel.rowScrub
@@ -784,7 +787,6 @@ Item {
                 height: contentHeight
                 theme: panel.theme
                 title: "Output device"
-                showFooter: false
                 asSection: true
                 maxRows: 4
                 active: panel.tabIndex === panel.tabOutput
@@ -810,7 +812,6 @@ Item {
                 height: contentHeight
                 theme: panel.theme
                 title: "Players"
-                showFooter: false
                 asSection: true
                 maxRows: 3
                 active: panel.tabIndex === panel.tabOutput

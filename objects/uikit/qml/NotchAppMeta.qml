@@ -39,31 +39,8 @@ QtObject {
         "default": "web_asset"
     })
 
-    readonly property var notchGlyphMap: ({
-        terminal: "terminal",
-        browser: "globe",
-        editor: "edit",
-        notes: "paper",
-        music: "music_note",
-        video: "play_arrow",
-        files: "folder",
-        chat: "notifications",
-        mail: "paper",
-        game: "grid",
-        image: "image",
-        docs: "paper",
-        settings: "settings",
-        "default": "grid"
-    })
-
     function resolveGlyph(key) {
         return materialGlyphMap[classify(key)] || "web_asset";
-    }
-
-    // The same grouping as `resolveGlyph`, as names the shared `NotchGlyph`
-    // can draw (the Launcher tab's app covers and window cards).
-    function notchGlyph(key) {
-        return notchGlyphMap[classify(key)] || "grid";
     }
 
     function resolve(appId, rawTitle) {

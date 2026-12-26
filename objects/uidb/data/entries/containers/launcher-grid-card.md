@@ -25,7 +25,6 @@ Shows twice as many apps vertically as the old `126px` vertical card while reusi
 
 ## Drift
 - `objects/notch/notchclock/qml/IslandClockLauncher.qml` uses `UiLauncherCard` in Grid and List (migrated 2026-12-25); its remaining gaps are in `backlog.md`.
-- `UiLauncherCard` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

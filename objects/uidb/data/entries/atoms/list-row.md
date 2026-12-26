@@ -37,15 +37,10 @@ A row of a list of things the user can act on (networks, devices, settings, file
 - Two-line settings row (decided 2026-12-26, option B of the settings-row prototype, research `settings-row-subtitle.md`): a setting with a switch whose one-line description must be read at rest (the NordVPN settings) is a row of 38 (the size scale's large step, as the tile), with the same well of 22 at x = 4, the title 11px medium `fg` over the description 10px `fgMuted`, both cut with an ellipsis, and the switch at the right. Nothing else changes: the current row, the accent line (14 high), pressed, disabled and the switch rule are the same. The `detail` after the title is not drawn on such a row. It is for settings only: a row of a list of things (devices, networks, files) stays one line, and a description that is not a setting's goes to the `detail`. `UiListRow` does it with `subtitle` (a non-empty subtitle makes it 38). The text can change with the state (the armed Kill Switch reads "Cuts traffic when VPN is off · press again"): the owner sets `subtitle`.
 
 ## Drift
-- None for the NordVPN settings: its rows are `UiListRow` with `subtitle` (migrated 2026-12-26).
-- Bluetooth rows (`NotchControlBluetooth.qml`) fill the row with `softAccent` when the device is connected: the entry says the icon in accent only (Active, above), the row does not change. Wi-Fi rows do not.
-- The Bluetooth and Wi-Fi rows are `drillable` `UiListRow`s (migrated 2026-12-26).
-- The pill contrast on the current row (`softHover`) was not measured.
 - Thunar details view (audit T4) uses `35px` rows with bare `16px` icons instead of this `30px` row with a `22px` well.
-- `NotchListRow` is 36 high by default (owners set 34 to 42), the well is 26, it has a second line of 9px detail, its hover bleeds 2px outside the row (radius 10) and its focus is a 1.5px accent ring: all against this entry. Eight users outside the kit.
-- The kit's picker (`NotchControlAudioList`) selects with a `softAccent` row fill, a check in place of the icon and a focus ring: all against this entry. Pressed is decided (entry `interaction-states`): a 10 percent layer and 0.98, `UiListRow` does it. Disabled is decided (entry `interaction-states`): `enabled: false` gives 0.5 opacity, no current tone, no click, skipped by the keys.
+- The pill contrast on the current row (`softHover`) was not measured.
 - The line was not measured on the light palettes and at scale 1.25 (2px is 2.5 device pixels).
-- The component is `objects/uidb/qml/ui/UiListRow.qml`; it moves to the kit at migration.
+- The rows of a page section draw the keyboard bar only, not the bar under the pointer that `surfaces` asks of them.
 
 ## Snippet
 ```qml

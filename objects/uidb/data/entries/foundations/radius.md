@@ -24,9 +24,8 @@ How round a surface is. Every radius is derived from the surface it sits in: the
 - A new root (a menu, a dialog, a popover) picks its own radius and padding and derives the rest. Record it here.
 
 ## Drift
-- Not migrated yet: the code and `docs/notch-ui-kit.md` still use the old scale 16/14/10/8 (14 on cards, 10 on controls, 8 on inner steps), notch side margins 22 and window cards with the same 12; `qml-lint` still rejects the new values.
-- `WINDOW_RADIUS` (`objects/lomo-ctl/rs/src/targets/mod.rs`) and `ScreenFrame.cornerRadius` (`objects/notch/qml/ScreenFrame.qml`) are still `12` instead of the adopted `22`.
-- The census of radii in `objects/**/*.qml` (12 distinct values, 2026-12-21) is in `.scratch/style-registry/plan.md`.
+- The notch follows the rule. Window cards, Obsidian and Thunar were not checked against it.
+- The census of radii as of 2026-12-21 is in `.scratch/style-registry/plan.md`.
 
 ## Snippet
 ```qml

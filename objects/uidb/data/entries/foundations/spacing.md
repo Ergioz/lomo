@@ -24,10 +24,9 @@ Every padding, margin and gap in the interface is one of seven values: 3, 4, 6, 
 - Heights of rows and controls, line widths and borders are not spacing: they have their own entries (size scale, borders).
 
 ## Drift
-- The code uses 335 `spacing:` values; 76 are off the list: 1 (13 uses), 2 (17), 5 (13), 7 (4), 10 (23), 14 (6). Margins also use 9 (24 uses) and 10 (38 uses). Not migrated.
-- `docs/notch-ui-kit.md` still says: window body and gaps 10px, header to body 10, card padding 12, side margin of the notch 22, picker list padding 6.
-- The window body padding and the gap between blocks are 10 in the code and the kit and must become 6.
-- The roles for buttons and rows (more horizontal than vertical padding) are not decided: the real paddings still have to be measured.
+- The notch keeps a few values off the list as reserved widths (margins of 28, 32, 44 beside a button) and small offsets inside widgets.
+- Window bodies, Obsidian, Thunar and LibreWolf paddings were not migrated.
+- The roles for buttons and rows (more horizontal than vertical padding) are not decided.
 
 ## Snippet
 ```qml

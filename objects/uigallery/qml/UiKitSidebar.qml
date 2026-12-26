@@ -5,6 +5,7 @@
 // it gets the room.
 import QtQuick
 import "../../uikit/qml"
+import "../../uikit/qml/ui"
 
 Item {
     id: side
@@ -56,11 +57,12 @@ Item {
                         radius: 10
                         color: groupMouse.containsMouse ? side.chrome.softHover : (grp.index === side.currentGroup ? side.chrome.softCard : "transparent")
 
-                        NotchGlyph {
+                        UiIcon {
+                            theme: side.theme
                             x: 10
                             anchors.verticalCenter: parent.verticalCenter
-                            name: side.isExpanded(grp.index) ? "chevron_down" : "chevron_right"
-                            size: 13
+                            name: side.isExpanded(grp.index) ? "expand_more" : "chevron_right"
+                            size: 16
                             color: side.chrome.fgMuted
                         }
                         Text {

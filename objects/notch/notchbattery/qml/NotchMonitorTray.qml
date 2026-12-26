@@ -297,7 +297,7 @@ Item {
         Rectangle {
             width: parent.width
             // Adaptive card: sized to the number of apps (max 5), never taller.
-            height: Math.min(Math.max(SystemTray.items.values.length, 1), 5) * 50 + 8
+            height: Math.min(Math.max(SystemTray.items.values.length, 1), 5) * 42 + 8
             radius: 6
             color: theme.sectionFill
             readonly property bool uiSection: true
@@ -318,7 +318,7 @@ Item {
                     required property int index
                     readonly property bool kbdFocused: view.keyNav && view.selectedIndex === index
                     width: ListView.view.width
-                    height: 46
+                    height: 38
                     radius: 6
                     scale: appRowMouse.pressed ? 0.98 : 1.0
                     readonly property bool uiCurrent: kbdFocused || appRowMouse.containsMouse

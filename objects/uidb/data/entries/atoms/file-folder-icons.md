@@ -24,7 +24,6 @@ Replaces large saturated solid folders in icon views (Thunar T3) with a calm, fl
 
 ## Drift
 - `objects/lomo-ctl/rs/src/targets/icons.rs` (`Lomo-Material`) still generates `64px` saturated solid folders and a separate duller hidden-folder tone (Thunar T3).
-- `UiFolderIcon` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

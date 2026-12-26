@@ -38,10 +38,10 @@ done
 
 # All notch colors belong in NotchTheme.qml, not raw hexes or flat
 # gray card alphas in Island*.qml or Notch*.qml (except NotchTheme
-# itself and NotchGlyph's fallback color prop).
+# itself).
 for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml $root/objects/notch/qml/FullscreenNotch.qml $root/objects/windowbox/qml/WindowBoxes.qml; do
   case "$(basename "$f")" in
-    NotchTheme.qml|NotchGlyph.qml) continue ;;
+    NotchTheme.qml) continue ;;
   esac
   if sed 's|//.*||' "$f" | grep -nE '#[0-9a-fA-F]{3,8}' >&2; then
     echo "qml-lint: raw hex color in $f (use NotchTheme tokens)" >&2
@@ -63,10 +63,10 @@ for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml $root/
     echo "qml-lint: conditional \"transparent\" fill in $f (use theme.softClear to avoid light-mode dark flash)" >&2
     status=1
   fi
-  # Use NotchGlyph vector icons (or "Esc" for Escape) instead of raw Unicode UI glyphs.
+  # Use UiIcon (Material Symbols) (or "Esc" for Escape) instead of raw Unicode UI glyphs.
   # Use alternation (not [...]) because the Nix builder runs under LC_ALL=C.
   if sed 's|//.*||' "$f" | grep -nE '(▸|↗|×|✕|›|⎋)' >&2; then
-    echo "qml-lint: raw Unicode UI glyph in $f (use NotchGlyph or \"Esc\" instead)" >&2
+    echo "qml-lint: raw Unicode UI glyph in $f (use UiIcon or \"Esc\" instead)" >&2
     status=1
   fi
   # An inline action button gated solely on its parent MouseArea's
@@ -131,13 +131,13 @@ for f in $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml; do
   fi
 done
 
-# Ratchet: raw TextInput markup outside NotchTextField only goes down.
-# Use NotchTextField for a new field and lower the baseline whenever an
+# Ratchet: raw TextInput markup outside UiTextField only goes down.
+# Use UiTextField for a new field and lower the baseline whenever an
 # old one migrates (docs/notch-ui-kit.md, "Text field").
 # shellcheck disable=SC2046,SC2010
-rawInputs=$(cat $root/objects/**/qml/Island*.qml $(ls $root/objects/**/qml/Notch*.qml | grep -v NotchTextField.qml) | sed 's|//.*||' | grep -cE '^\s*TextInput\s*\{' || true)
+rawInputs=$(cat $root/objects/**/qml/Island*.qml $(ls $root/objects/**/qml/Notch*.qml ) | sed 's|//.*||' | grep -cE '^\s*TextInput\s*\{' || true)
 if [ "$rawInputs" -gt 16 ]; then
-  echo "qml-lint: $rawInputs raw TextInput blocks in Island*/Notch*.qml (baseline 16): use NotchTextField" >&2
+  echo "qml-lint: $rawInputs raw TextInput blocks in Island*/Notch*.qml (baseline 16): use UiTextField" >&2
   status=1
 fi
 

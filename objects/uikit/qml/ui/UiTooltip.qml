@@ -10,6 +10,8 @@ Item {
     // The keys shown after the label, separated by spaces ("Mod Shift F": one cap each); empty for a plain tooltip.
     property string keys: ""
     property bool shown: label !== ""
+    // False when the owner binds the z of an ancestor itself (the window band): lifting would overwrite it.
+    property bool raise: true
 
     // Dynamic placement: set the control's rectangle (width > 0) and the tooltip places itself; leave it at 0 to place it with x and y.
     property real anchorX: 0
@@ -88,7 +90,7 @@ Item {
     function lift() {
         for (const e of lifted) e.item.z = e.z;
         lifted = [];
-        if (!shown) return;
+        if (!shown || !raise) return;
         const saved = [];
         for (let it = tip; it; it = it.parent) {
             saved.push({ item: it, z: it.z });

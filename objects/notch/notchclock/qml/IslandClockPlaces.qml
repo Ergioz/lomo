@@ -126,7 +126,7 @@ Item {
                             readonly property var cur: places.tempOf(modelData.id)
                             readonly property var offset: places.offsetOf(modelData.id)
                             width: placeColumn.width
-                            height: 46
+                            height: 38
                             radius: 6
                             readonly property bool uiCurrent: !selected && (focused || rowHovered)
                             color: selected ? theme.softAccent : uiCurrent ? theme.sectionCurrent : theme.sectionFill
@@ -265,16 +265,16 @@ Item {
         // --- Search field (and its results) ---
         Item {
             width: parent.width
-            height: places.searching ? 34 + 6 + Math.max(1, Math.min(4, panel.searchResults.length)) * 40 : 34
+            height: places.searching ? 26 + 6 + Math.max(1, Math.min(4, panel.searchResults.length)) * 38 : 26
 
             Column {
                 width: parent.width
                 spacing: 6
 
-                NotchTextField {
+                UiTextField {
                     id: searchInput
                     width: parent.width
-                    height: 34
+                    dense: true
                     theme: places.theme
                     icon: "search"
                     placeholder: "Add a city…"
@@ -307,7 +307,7 @@ Item {
                         required property int index
                         readonly property bool focused: panel.listFocus === index
                         width: parent.width
-                        height: 40
+                        height: 38
                         radius: 6
                         readonly property bool uiCurrent: focused || resultMouse.containsMouse
                         color: uiCurrent ? theme.sectionCurrent : theme.sectionFill
@@ -374,7 +374,7 @@ Item {
                 Text {
                     visible: places.searching && panel.searchResults.length === 0
                     width: parent.width
-                    height: 40
+                    height: 38
                     verticalAlignment: Text.AlignVCenter
                     text: panel.placeSearching ? "Searching…" : (panel.placeSearchError !== "" ? panel.placeSearchError : "No city found")
                     color: theme.fgMuted

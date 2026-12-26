@@ -10,6 +10,8 @@ Rectangle {
     property string fallbackIcon: "music_note"
     property int fallbackSize: Math.min(20, Math.max(10, Math.round(Math.min(width, height) * 0.42)))
     property real artRadius: 6
+    // False when the owner draws its own preview underneath (a gradient, a hero placeholder): nothing is drawn until the image is ready.
+    property bool placeholder: true
     readonly property bool ready: img.status === Image.Ready
     readonly property int decodeEdge: Math.max(
         1,
@@ -22,12 +24,12 @@ Rectangle {
     width: 48
     height: 48
     radius: artRadius
-    color: theme.softIconWell
+    color: placeholder ? theme.softIconWell : "transparent"
     clip: true
 
     UiIcon {
         anchors.centerIn: parent
-        visible: !art.ready
+        visible: art.placeholder && !art.ready
         theme: art.theme
         name: art.fallbackIcon
         size: art.fallbackSize
@@ -48,7 +50,7 @@ Rectangle {
     Item {
         id: maskItem
         anchors.fill: parent
-        layer.enabled: art.ready
+        layer.enabled: true
         layer.smooth: true
         layer.textureSize: Qt.size(Math.max(1, Math.ceil(art.width * art.maskScale)),
                                    Math.max(1, Math.ceil(art.height * art.maskScale)))

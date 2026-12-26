@@ -15,12 +15,12 @@ QtObject {
         return m + ":" + rs;
     }
 
-    // Height of a NotchHintFooter with `rows` shortcut rows: 0 without rows,
+    // Height of a UiHintFooter with `rows` shortcut rows: 0 without rows,
     // 22 collapsed, 22 + 5 + 16 per row + 5 between rows expanded. The footer
     // and every panel that sizes the notch around it use this one formula.
     function hintFooterHeight(rows, expanded) {
         if (rows <= 0) return 0;
-        return expanded ? 22 + 5 + rows * 16 + (rows - 1) * 5 : 22;
+        return expanded ? 22 + 6 + rows * 16 + (rows - 1) * 6 : 22;
     }
 
     // Footer row shared by the three Battery tab roots.

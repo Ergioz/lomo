@@ -22,9 +22,7 @@ A section label names a group of related items (`Places`, `Devices`, `Follows`, 
 - Not interactive: no hover, no click, no focus.
 
 ## Drift
-- `objects/uikit/qml/NotchSectionLabel.qml` still draws `9px` bold uppercase with `letterSpacing: 1.0`.
 - Thunar sidebar category rows (audit T1) are `14px` bold `fg`; GTK3 tree-row styling needs checking on the exact version installed.
-- `UiSectionLabel` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

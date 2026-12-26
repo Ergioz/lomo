@@ -29,8 +29,6 @@ The header row of every notch panel (top-level with icon tabs + minimize, or dri
 
 ## Drift
 - The Control Center, Clock, Media and Theme panels have the rail (2026-12-26); the Obsidian and Thunar headers still draw the main tabs as icons; `UiPanelHeader` still has `tabIcons`, which no panel sets.
-- `objects/uikit/qml/NotchPanelHeader.qml` is still `36` high with `30×30` buttons, `radius: 10`, `1px` border on back/close, `spacing: 1` between title and subtitle, and a gradient dash under the active tab.
-- `UiPanelHeader` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

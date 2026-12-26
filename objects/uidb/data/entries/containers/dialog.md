@@ -24,7 +24,6 @@ A dialog window (Preferences, Bulk rename, confirmation prompt) follows the exac
 
 ## Drift
 - Thunar Preferences (audit T7) and Bulk rename (audit T8) have `pad 0`, no `softCard` blocks, and an unthemed suggested blue help button.
-- `UiDialog` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

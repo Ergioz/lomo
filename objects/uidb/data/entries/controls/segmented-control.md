@@ -27,8 +27,8 @@ A segmented control chooses among a few options of one thing: a setting (Dark, L
 - Use it for a setting, a mode, a range or a presentation of one thing. If choosing swaps the whole content below, it is a tab. An on or off setting is a switch, not a two-segment control.
 
 ## Drift
-- Every segmented control of the shell is `UiSegmented` (`objects/uikit/qml/ui/UiSegmented.qml`). An icon beside a label, or alone (grid, list), stays (2026-12-26, option A of the captures); the icons are still `NotchGlyph` paths until the icon migration.
 - The window's top bar uses it for Dark and Light and for the sample themes; Measures stays a pill until the switch is decided.
+- Every segmented control of the shell is `UiSegmented`. An icon beside a label, or alone (grid, list), stays (2026-12-26, option A of the captures).
 
 ## Snippet
 ```qml

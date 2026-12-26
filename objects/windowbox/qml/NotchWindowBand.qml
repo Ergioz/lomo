@@ -12,6 +12,7 @@
 import QtQuick
 import QtQuick.Shapes
 import "../../uikit/qml"
+import "../../uikit/qml/ui"
 
 Item {
     id: band
@@ -139,11 +140,12 @@ Item {
     // Tooltip: what the hovered line does and its key. It sits on the window's side of the
     // band, over the top of the window's content (the band is a thin strip at the screen's
     // edge of the window, and above it there may be only the notch bar).
-    NotchTooltip {
+    UiTooltip {
         id: tip
+        raise: false
         property var tipKeys: []
         theme: band.theme
-        keys: tipKeys
+        keys: tipKeys.join(" ")
         shown: label !== "" && band.focused
         x: band.atRight ? band.width - 10 - width : 10
         y: band.atTop ? band.height + 4 : -height - 4

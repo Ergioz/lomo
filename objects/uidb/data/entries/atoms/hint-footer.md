@@ -25,9 +25,7 @@ Collapsible keyboard-shortcut disclosure footer at the bottom of notch panels (L
 - Expanded rows use `spacing: 6` vertically and `spacing: 4` between keycap and label.
 
 ## Drift
-- `objects/uikit/qml/NotchKeycap.qml` still uses `r5`/`r6` and `1px softBorder`.
-- `objects/uikit/qml/NotchHintFooter.qml` still uses a `1px` top hairline, `20px` trigger bar, `13px` chevron, and `spacing: 5` / `2`.
-- `UiHintFooter` moves to `objects/uikit/qml/` at migration.
+- Obsidian and Thunar have no footer of this kind.
 
 ## Snippet
 ```qml

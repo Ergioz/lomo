@@ -1328,20 +1328,23 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
 
-                        NotchMediaArt {
+                        UiMediaArt {
                             id: miniArtBox
                             visible: mediaSlot.hasArt
                             anchors.verticalCenter: parent.verticalCenter
                             width: 16
                             height: 16
-                            radius: 4
+                            theme: notchTheme
+                            placeholder: false
+                            artRadius: 4
                             source: mediaSlot.artUrl
                         }
 
-                        NotchWaveform {
+                        UiWaveform {
                             anchors.verticalCenter: parent.verticalCenter
                             theme: notchTheme
                             compact: true
+                            animate: true
                             present: mediaSlot.present
                             playing: mediaSlot.playing && !island.overviewOpen && topStrip.visible
                             highlighted: slotMouse.containsMouse || mediaSlot.active
@@ -1468,13 +1471,14 @@ Item {
                     anchors.centerIn: parent
                     spacing: 6
 
-                    NotchGlyph {
+                    UiIcon {
+                        theme: notchTheme
                         anchors.verticalCenter: parent.verticalCenter
-                        name: notchTheme.isLight ? "sun" : "moon"
+                        name: notchTheme.isLight ? "light_mode" : "dark_mode"
                         color: displayState.nightMode && displayState.nightEffectActive
                             ? notchTheme.warning
                             : themeSlot.active ? notchTheme.accent : notchTheme.fg
-                        size: 14
+                        size: 16
                     }
 
                     Text {

@@ -30,12 +30,11 @@ A tooltip names what a control does (an icon tab, an icon button, a window line)
 - Disabled icon controls show no tooltip (decided 2026-12-23, option A of the tooltip-disabled prototype): follows `interaction-states` (disabled takes hover and keyboard focus away), Atlassian, Material 3 and WCAG 1.4.13.
 
 ## Drift
-- `NotchTooltip` (kit, one user: the window band) uses `theme.bg` as its surface and the compact `NotchKeycap`; Obsidian's `.tooltip` CSS does the same. Both change to the `softHover` surface when migrated. Thunar shows the stock GTK tooltip.
 - Layer-shell / clipping-ancestor bounds are now enforced inside `UiTooltip.refreshBounds()` (verified on `Control Center` header tabs, `Minimize`, and `Performance` segment, 2026-12-24). The tab strip uses the component for its icon tabs.
 - Observed on `Control Center` (2026-12-24): header tooltips (`Control Center`, `Monitor`, `Power`, `Minimize`) straddle the notch background and the top edge of the `Bluetooth` card (`softCard`) with `softHover` and no outline/shadow — consistent with the accepted weak-separation decision above.
 - The key text (`fgMuted` 9px on the `softDeep` cap) is 7.97:1 dark and 5.45:1 light (Ocean; it was 3.78 before the light muted colour became `fg` at 0.68, muted-text research round 2), both above the 4.5 of small text.
 - Over a tab that is the current item the tooltip has the same tone as the tab's pill (both `softHover`); the tooltip sits below the tab, never over it.
-- The component is `objects/uidb/qml/ui/UiTooltip.qml`; it moves to the kit at migration.
+- Obsidian's `.tooltip` CSS still uses the notch surface; Thunar shows the stock GTK tooltip.
 
 ## Snippet
 ```qml

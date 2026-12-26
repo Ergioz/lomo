@@ -22,8 +22,7 @@ Used for Monitor telemetry (CPU, MEM, GPU) and Focus countdown (`plain: true`).
 - Center text always uses tabular numerals (`tnum: 1`).
 
 ## Drift
-- `objects/uikit/qml/NotchRingGauge.qml` still uses `strokeWidth: 5` (off `spacing` list) and omits `tnum: 1`.
-- `UiRingGauge` moves to `objects/uikit/qml/` at migration.
+- None in the notch: the gauges are `UiRingGauge`.
 
 ## Snippet
 ```qml

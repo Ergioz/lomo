@@ -26,7 +26,6 @@ An info bar shows a persistent contextual message inside a view (`12 items in Tr
 
 ## Drift
 - Thunar Trash bar (audit T6) is a full-bleed rectangle with no radius or inset and plain text buttons.
-- `UiInfoBar` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

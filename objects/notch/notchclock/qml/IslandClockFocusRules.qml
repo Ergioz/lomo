@@ -20,7 +20,7 @@ Column {
     // The three groups sit in the one section of the page and are told apart by space.
     spacing: 12
     // Every row has a fixed height, so the three groups are constants (the panel is sized from this).
-    readonly property int dataHeight: 117 + 12 + 173 + 12 + 194
+    readonly property int dataHeight: 117 + 12 + 165 + 12 + 194
 
     function stepRule(key, delta, lo, hi) {
         wb.setRule(key, Math.max(lo, Math.min(hi, wb.rules[key] + delta)));
@@ -74,7 +74,7 @@ Column {
         property int current: 0
         signal chosen(int index)
         width: parent ? parent.width : 300
-        height: 42
+        height: 38
         Column {
             anchors.verticalCenter: parent.verticalCenter
             Text { text: mode.title; color: rules.theme.fg; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontBody; font.weight: Font.Medium }

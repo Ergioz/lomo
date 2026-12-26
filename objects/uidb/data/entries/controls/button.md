@@ -28,8 +28,7 @@ A button runs an action the user chooses (Trust, Forget, Cancel, Save). It repla
 - Enter and Space press it when it has the keyboard.
 
 ## Drift
-- `NotchButton` is 32 high, radius 10, content + 28 wide, with the `primary` (accent fill) and `soft` kinds that the entry no longer has (they are used only by the gallery), a 1px outline on the neutral kind and a 1.5px focus ring; the pill is used as an action about 20 times in the notch at 22 or 24 high; Obsidian and Thunar draw their own buttons at 30 or 32. All become this button.
-- Disabled is decided (entry `interaction-states`: 0.5 opacity, no hover or click, not reachable with the keys); `UiButton` does it with `enabled: false`. Pressed is decided (entry `interaction-states`: a 10 percent layer and 0.98); `UiButton` does it. Busy is decided (option A with tooltip); `UiButton` does it with `busy: true` and optional `busyText` (the old `NotchButton` uses `opacity: 0.65` with no spinner and no tooltip). The padding is 8 (the code today has 14 on each side in `NotchButton`).
+- Obsidian and Thunar draw their own buttons at 30 or 32.
 
 ## Snippet
 ```qml

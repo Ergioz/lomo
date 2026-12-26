@@ -1029,7 +1029,7 @@ Item {
         onCloseClicked: panel.closeRequested()
     }
 
-    NotchHintFooter {
+    UiHintFooter {
         y: pageChrome.height + 10
         width: parent.width
         theme: panel.theme
@@ -1075,9 +1075,11 @@ Item {
                         readonly property var pal: panel.heroPaletteObj
                         readonly property var swatch: pal ? (theme.isLight && pal.light ? pal.light : pal.dark) : null
 
-                        NotchMediaArt {
+                        UiMediaArt {
                             anchors.fill: parent
-                            radius: 6
+                            theme: panel.theme
+                            fallbackIcon: "image"
+                            artRadius: 6
                             source: heroCard.pal && heroCard.pal.wallpaperPath ? panel.fileUrl(heroCard.pal.wallpaperPath) : ""
                         }
 
@@ -1340,13 +1342,15 @@ Item {
                                         }
                                     }
 
-                                    NotchMediaArt {
+                                    UiMediaArt {
                                         id: railThumb
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         anchors.top: parent.top
                                         height: 46
-                                        radius: 6
+                                        theme: panel.theme
+                                        fallbackIcon: "image"
+                                        artRadius: 6
                                         // Kept decoded while closed on purpose: unloading made the
                                         // thumbnails pop in 0.5 s after opening. `sourceSize` keeps them small.
                                         source: railCard.modelData.wallpaperPath ? panel.fileUrl(railCard.modelData.wallpaperPath) : ""

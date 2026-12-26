@@ -24,8 +24,7 @@ Used for interactive panel cards such as Monitor (`CPU`, `GPU`, `RAM`, `DISK`, `
 - Superseded for notch panel pages by `surfaces` (2026-12-26): a page is one card, and its groups are recessed sections, not sibling cards.
 
 ## Drift
-- Remaining sub-views (`NotchControl*`, `NotchMonitor*`, `IslandThemeStudio`, `IslandThemeNight`, `IslandClockCalendar`/`Event`/`Launcher`/`Places`/`ScreenTime`) still carry legacy `1.5px` focus rings.
-- `UiContentCard` lives in `objects/uikit/qml/ui/` and can be adopted directly by `NotchCard` and panels.
+- No notch page uses sibling cards any more: a page is one card with sections (entry `surfaces`).
 
 ## Snippet
 ```qml

@@ -27,11 +27,8 @@ Single-line input used for search, quick add, event titles, place search and pas
 - Do not add a `1px softBorder` at rest or a `1.5px` outline on focus.
 
 ## Drift
-- `objects/uikit/qml/NotchTextField.qml` still uses `radius: 10`, a `1px softBorder` at rest, a `1.5px accent` outline on focus, and a `14px` icon (`NotchMetrics.iconMedium`). Six users in `objects/notch/notchclock/qml/`.
-- 15+ raw `TextInput`s exist outside `NotchTextField` (`Lockscreen.qml`, `IslandThemeStudio.qml`, `NotchMonitor*.qml`, `NotchControl*.qml`).
-- `docs/notch-ui-kit.md:93` still documents `radius: 10`, `14px` icon and `1.5px accent` focus outline.
-- The event form (`IslandClockEvent.qml`) uses `UiTextField` with the actions and the warning in it (migrated 2026-12-26). The Calendar's quick add still shows the notice as a caption under its own field.
-- `UiTextField` moves to `objects/uikit/qml/` at migration.
+- Raw `TextInput`s remain outside `UiTextField` (`Lockscreen.qml`, Theme Studio, some monitor and control views).
+- The Calendar's quick add still shows the notice as a caption under its own field.
 
 ## Snippet
 ```qml

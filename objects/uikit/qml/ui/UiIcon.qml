@@ -13,6 +13,7 @@ Text {
     // Names of the retired `NotchGlyph` set that callers still pass, until they are renamed.
     readonly property var legacyNames: ({
         "activity": "show_chart",
+        "grid": "grid_view",
         "clock": "schedule",
         "globe": "public",
         "moon": "dark_mode",

@@ -23,7 +23,7 @@ Every icon in the shell, in the apps we dress and in the icon theme is one famil
 - Strokes are light on purpose; the optical size already makes a small icon heavier. If legibility still needs it, the weight changes for all icons, never for one place.
 
 ## Drift
-- The shell's own glyphs, `NotchGlyph.qml`: 69 vector paths drawn as filled shapes (the solid gear, star, bookmark, folder, lock, cloud...). They must be replaced by the font (or redrawn in the style).
+- The moon and sun of the segmented controls and of the notch bar are outlined like every other icon (confirmed 2026-12-27, over keeping them filled).
 - The `Lomo-Material` icon theme (`objects/lomo-ctl/rs/src/targets/icons.rs`) mixes filled and outlined symbolic icons (Thunar audit T2: filled home, Trash and File System against outlined Computer, Recent, Code and Documents; the general `PATH_HOME` is filled, `PATH_HOME_OUTLINE` outlined): all become outlined at weight 300 (the generated SVG paths must come from the outlined, light instance).
 - Obsidian and the other chrome use the font at its default weight (400): to bring to 300.
 - Not decided: a filled form for a selected or active state (Apple and Google suggest it; the user asked for one style), how many glyphs the shell really needs (the 69 paths may shrink).
