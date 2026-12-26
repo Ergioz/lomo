@@ -21,6 +21,7 @@ Used for interactive panel cards such as Monitor (`CPU`, `GPU`, `RAM`, `DISK`, `
 - Rest surface: flat `softCard` (or `softAccent` for live/active hero cards). No `1px` `softBorder` outline and no `cardGradient`.
 - Current item: pointer hover is flat `softHover`; keyboard focus adds the full-height `2px` left `accent` bar (`height: Math.max(12, parent.height - 24)`). No perimeter ring.
 - Height is `content + 2 × inset` (not a fixed step of the control size scale).
+- Superseded for notch panel pages by `surfaces` (2026-12-26): a page is one card, and its groups are recessed sections, not sibling cards.
 
 ## Drift
 - Remaining sub-views (`NotchControl*`, `NotchMonitor*`, `IslandThemeStudio`, `IslandThemeNight`, `IslandClockCalendar`/`Event`/`Launcher`/`Places`/`ScreenTime`) still carry legacy `1.5px` focus rings.

@@ -137,10 +137,10 @@ QtObject {
     // their geometry and show none; the colour stays a token in case a state needs an outline again.
     readonly property color softBorder: withAlpha(fg, 0.0)
 
-    // Container hierarchy (L1 cards, L2 groups): flat fills, one tone per level (chosen in the gallery's Open
-    // issues: no gradient, no outline). They stay `Gradient` objects with equal stops so the many
-    // `gradient:` sites keep working and any change here reaches all of them.
-    readonly property color cardFill: softHover
+    // Surfaces (UI database entry `surfaces`): one filled level, the card; `softHover` is the current item only.
+    // Flat fills, no gradient, no outline. `groupFill` is left for the sites not yet migrated.
+    // The `Gradient` objects with equal stops keep the old `gradient:` sites working.
+    readonly property color cardFill: softCard
     readonly property color groupFill: softDeep
     readonly property Gradient cardGradient: Gradient {
         GradientStop { position: 0.0; color: notchTheme.cardFill }

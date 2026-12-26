@@ -222,7 +222,8 @@ Item {
                     width: (tiles.width - 24 - 6) / 2
                     height: 40
                     radius: 6
-                    color: theme.softDeep
+                    // No resting fill: a block inside a card (entry `surfaces`).
+                    color: "transparent"
                     Rectangle {
                         x: 8
                         anchors.verticalCenter: parent.verticalCenter

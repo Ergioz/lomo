@@ -126,3 +126,8 @@ band chart faint accent on the shared part | accent@0.45 | softAccent
 band chart faint grey on the shared part | fgMuted@0.45 | softAccent
 band chart half accent on the shared part | accent@0.5 | softAccent
 band chart half grey on the shared part | fgMuted@0.5 | softAccent
+level: card against the panel | softCard | bg
+level: deep against the card | softDeep | softCard
+level: hover against the card | softHover | softCard
+level: deep against the panel | softDeep | bg
+level: hover against the panel | softHover | bg

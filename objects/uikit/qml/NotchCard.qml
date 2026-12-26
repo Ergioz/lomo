@@ -1,4 +1,4 @@
-// Shared L1 card: 12px radius (notch concentric root 24 - margin 12), flat `cardFill`, no outline.
+// Shared L1 card: 12px radius (notch concentric root 24 - margin 12), flat `cardFill` (= `softCard`), no outline.
 // Sized by its owner (`height` from the content, width = the parent's by
 // default), so panels stop repeating the same few lines.
 import QtQuick

@@ -2,7 +2,9 @@
 
 One line each: `- **name** (where it was found): what is open`. A line leaves this file when it becomes a prototype.
 
-- **container levels** (asked by the user 2026-12-26, to be treated first): no entry says which containers exist, how they nest, or the tone, radius, inset and gap of each level. `content-card` covers one level only; `docs/notch-ui-kit.md` still has L0 to L3 with `cardFill` (= `softHover`, the tone of the current item) and radius 14 and 10, used by 14 cards in Bluetooth, VPN, Wi-Fi, Media and Theme Studio, where a hovered row cannot be told from the card.
+- **current item in a section** (entry `surfaces`): hover and keyboard focus inside a `bg` well, faint in light (1.04); selection too.
+- **surfaces migration** (entry `surfaces`): every panel to one card with recessed sections, title inside; heights, `NotchCard`, the kit doc rule.
+- **container gaps** (question 3): the distances between cards and between the blocks inside a card, which now carry the grouping (entry `surfaces`).
 - **icon style, remaining** (entry icon-style: outlined, weight 300, opsz follows size, grade follows polarity): the migration of the 69 `NotchGlyph` paths, the `Lomo-Material` theme and Obsidian; a filled form for a selected state (probably no); the sizes of icons (an element of its own); what to do with the two sources (one prototype each).
 - **spacing roles (inset, squish, stack, inline)** (spacing research round 3): the roles on top of the list of allowed distances.
 - **radius migration** (radius decision): code, kit doc and `qml-lint` still use 16/14/10/8, card padding 12 and notch margins 22; `WINDOW_RADIUS` / `ScreenFrame.cornerRadius` still 12 (adopted 22). Scope and order are to be decided.

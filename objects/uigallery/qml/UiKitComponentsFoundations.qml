@@ -9,7 +9,6 @@ import "../../windowbox/qml"
 Column {
     spacing: 44
 
-    UiKitSpecimen { title: "Container hierarchy"; status: "rule"; where: "L0 notch body, L1 cards, L2 groups, L3 controls; each level its own flat tone, no gradient and no outline (NotchTheme.cardFill, groupFill)"; sample: cHierarchy }
     UiKitSpecimen { title: "NotchPanelHeader"; status: "shared"; where: "Top of every panel: title, dynamic subtitle, tabs, minimize"; sample: cHeader }
     UiKitSpecimen { title: "NotchListRow + NotchSectionLabel"; status: "shared"; where: "Wellbeing: sub-view rows, Focus rules and history; trailing slot takes a chevron, a switch or a value"; sample: cListRow }
     UiKitSpecimen { title: "NotchCard"; status: "shared"; where: "L1 container of every panel (Wellbeing views use it; older panels still draw the same five lines inline)"; sample: cCard }
@@ -137,7 +136,7 @@ Column {
                 width: 300
                 height: 64
                 theme: s.theme
-                Text { anchors.centerIn: parent; text: "L1 card: flat cardFill, no outline"; color: s.theme.fg; font.pixelSize: NotchMetrics.fontBody }
+                Text { anchors.centerIn: parent; text: "Card: flat softCard, no outline"; color: s.theme.fg; font.pixelSize: NotchMetrics.fontBody }
             }
         }
     }
@@ -316,74 +315,6 @@ Column {
                     theme: s.theme
                     NotchStripSlot { theme: s.theme; kind: "exit" }
                     NotchStripSlot { theme: s.theme; kind: "close"; tone: s.theme.accent }
-                }
-            }
-        }
-    }
-
-    // Container hierarchy with the real gradients: L0 is the surface this
-    // sample sits on (the notch body), L1 card, L2 groups, L3 controls.
-    Component {
-        id: cHierarchy
-        Item {
-            id: s
-            property var theme
-            implicitHeight: 232
-            Rectangle {
-                width: s.width
-                height: 232
-                radius: 14
-                gradient: s.theme.cardGradient
-                border.width: 1
-                border.color: s.theme.softBorder
-
-                UiKitLabel { x: 12; y: 10; theme: s.theme; text: "L1 · CARD (cardFill): one block per purpose" }
-
-                Rectangle {
-                    x: 12
-                    y: 30
-                    width: parent.width - 24
-                    height: 88
-                    radius: 10
-                    gradient: s.theme.groupGradient
-                    UiKitLabel { x: 10; y: 8; theme: s.theme; text: "L2 · GROUP (groupFill): related controls" }
-                    Row {
-                        x: 10
-                        y: 32
-                        spacing: 6
-                        Repeater {
-                            model: ["Tonal", "Fidelity", "Vibrant"]
-                            delegate: Rectangle {
-                                required property string modelData
-                                required property int index
-                                width: 88
-                                height: 32
-                                radius: 10
-                                color: index === 0 ? s.theme.softAccent : s.theme.softHover
-                                Text { anchors.centerIn: parent; text: modelData; color: index === 0 ? s.theme.accent : s.theme.fg; font.family: s.theme.uiFontFamily; font.pixelSize: 11; font.weight: Font.DemiBold }
-                            }
-                        }
-                    }
-                    UiKitLabel { x: 10; y: 68; theme: s.theme; text: "L3 · CONTROLS: softHover at rest, softAccent selected" }
-                }
-
-                Rectangle {
-                    x: 12
-                    y: 128
-                    width: parent.width - 24
-                    height: 92
-                    radius: 10
-                    gradient: s.theme.groupGradient
-                    UiKitLabel { x: 10; y: 8; theme: s.theme; text: "L2 · second group in the same card" }
-                    NotchSegmentedControl { x: 10; y: 30; width: parent.width - 20; theme: s.theme; tabs: ["Soft", "Std", "High"]; currentIndex: 1 }
-                    Row {
-                        x: 10
-                        y: 66
-                        spacing: 4
-                        NotchIconButton { theme: s.theme; size: 24; icon: "refresh"; tone: "accent" }
-                        NotchIconButton { theme: s.theme; size: 24; icon: "image" }
-                        NotchIconButton { theme: s.theme; size: 24; icon: "check"; tone: "accent"; emphasis: true }
-                    }
                 }
             }
         }
