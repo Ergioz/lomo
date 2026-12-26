@@ -1028,19 +1028,6 @@ Item {
         height: island.height
         clip: true
 
-        // Subtle top inner sheen when a panel is expanded (adds depth on AMOLED)
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 28
-            anchors.rightMargin: 28
-            height: 1
-            opacity: island.panelProgress * (notchTheme.isLight ? 0.25 : 0.35)
-            visible: opacity > 0.01
-            color: notchTheme.accent
-        }
-
         // --- Unified Notch Top Strip: ordered 4-slot row (Clock, Media,
         // Theme, Battery). When a panel is open, the active slot glides to the
         // center as a labeled hero capsule while the other slots move to the
@@ -1781,10 +1768,6 @@ Item {
                         required property int index
                         readonly property bool focused: modelData.focused === true
                         readonly property bool occupied: modelData.occupied === true
-                        readonly property int total: workspaceStrip.wsCount
-                        readonly property real tStart: total > 1 ? index / total : 0.0
-                        readonly property color gradStart: notchTheme.mixColors(
-                            notchTheme.accent, notchTheme.secondary, tStart)
                         // Animate only the focus weight, never the pixel width, so
                         // bars track the notch's animated width with zero lag or overflow.
                         property real animWeight: focused ? workspaceStrip.focusedWeight : 1.0
@@ -1806,7 +1789,7 @@ Item {
                                 : wsBar.occupied ? 0.42 : 0.16
 
                             color: wsBar.focused || wsBar.occupied || wsMouse.containsMouse
-                                ? wsBar.gradStart
+                                ? notchTheme.accent
                                 : notchTheme.fg
 
                             Behavior on opacity {

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Shapes
 import "../../uikit/qml"
+import "../../uikit/qml/ui"
 
 Column {
     spacing: 44
@@ -11,7 +12,7 @@ Column {
     UiKitSpecimen { title: "NotchPill"; status: "shared"; where: "Filter chips and compact text actions in sub-views (Wi-Fi, Bluetooth, VPN, Services, Network)"; sample: cPill }
     UiKitSpecimen { title: "NotchSegmentedControl"; status: "shared"; where: "Clock tabs, Theme polarity, Studio variant and contrast, Paper style"; sample: cSeg }
     UiKitSpecimen { title: "NotchTile"; status: "shared"; where: "Control Center: Wi-Fi and Bluetooth toggle tiles"; sample: cTile }
-    UiKitSpecimen { title: "Slider card + NotchSlimSlider"; status: "shared"; where: "Control Center sliders; Media volume"; sample: cSlider }
+    UiKitSpecimen { title: "Slider card + UiSlider"; status: "shared"; where: "Control Center sliders; Media volume"; sample: cSlider }
     UiKitSpecimen { title: "NotchIconBar"; status: "shared"; where: "Media transport: one track of icon actions (focus ring moves on click here)"; sample: cTransport }
     UiKitSpecimen { title: "NotchIconButton"; status: "shared"; where: "Quiet icon actions: Studio name bar, service actions; emphasis = light gradient fill"; sample: cIconBtn }
     UiKitSpecimen { title: "NotchToggleSwitch"; status: "shared"; where: "Theme panel settings"; sample: cToggle }
@@ -62,7 +63,7 @@ Column {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     spacing: 6
-                    NotchSlimSlider {
+                    UiSlider {
                         width: parent.width
                         theme: s.theme
                         icon: "volume_up"
@@ -73,7 +74,7 @@ Column {
                         value: s.vol
                         onValueEdited: v => s.vol = v
                     }
-                    NotchSlimSlider {
+                    UiSlider {
                         width: parent.width
                         theme: s.theme
                         icon: "mic_off"
@@ -84,7 +85,7 @@ Column {
                         muted: true
                         value: 0.4
                     }
-                    NotchSlimSlider {
+                    UiSlider {
                         width: parent.width
                         theme: s.theme
                         icon: "sun"

@@ -1,5 +1,5 @@
 // A notch-shaped surface hanging from a screen's top edge: a body with rounded bottom corners
-// between two concave ears, the notch's surface, and the workspace strip's gradient bar along
+// between two concave ears, the notch's surface, and the workspace strip's bar along
 // the bottom. Children go in a row inside the body (strip slots, text); the surface sizes
 // itself around them. Same geometry as `Island.qml` at rest (`targetEarRadius` 12,
 // `targetBottomRadius` 16), and the same ear path as its `EarFillet`: change one, change the

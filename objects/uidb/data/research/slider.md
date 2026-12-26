@@ -51,3 +51,7 @@ The user chose **B**: a flat **`10px` capsule bar** (`radius: 5`, `softTrack` ba
 Created `data/entries/controls/slider.md` (`adopted`), `qml/ui/UiSlider.qml`, and `qml/specimens/Sliders.qml`. Removed `slider` from `data/backlog.md` and deleted the prototype (`data/prototypes/slider.md`) and its specimen (`qml/prototypes/SliderShapes.qml`).
 
 What it costs: slightly weaker drag affordance at rest than a floating handle; traded for a cleaner silhouette that stays equally readable in dark and light themes without a thumb border hack.
+
+## Migration (2026-12-26)
+
+The user asked to close the backlog line on the fill and to move the slim slider users to `UiSlider`. `NotchSlimSlider` is removed. `UiSlider` gained what the users needed: the device link (not decided by any entry, in the backlog), the 2px keyboard bar, the mute tooltip and pressed look the entry already imposed. The Control Center slider card with brightness grows from 116 to 118.

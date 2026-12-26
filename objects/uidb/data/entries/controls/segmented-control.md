@@ -28,7 +28,7 @@ A segmented control chooses among a few options of one thing: a setting (Dark, L
 
 ## Drift
 - The shared `NotchSegmentedControl` is 32 high (28 in dense cards) with segments of 26; it selects with the keys and has a 1.5px accent focus ring; it must become the component `UiSegmented` (`objects/uidb/qml/ui/UiSegmented.qml`, moved to the kit at migration). The icon-only variants (grid, list; moon, sun) are not drawn yet.
-- Today three view switches use it and must become tabs: Focus (History, Rules), Calendar (Agenda, Day, Tasks), Weather (Now, Hourly, 7 days). The days of the week and the other choices are drawn as the pill (about 18 uses of `NotchPill` as a choice) and must become this control.
+- The view switches of Focus, Calendar and Weather are tabs, and the Weather series, focus lengths, schedule days, EAP methods and Day/Week of Screen time use `UiSegmented` (migrated 2026-12-26). Other uses of `NotchSegmentedControl` and `NotchPill` remain.
 - The window's top bar uses it for Dark and Light and for the sample themes; Measures stays a pill until the switch is decided.
 
 ## Snippet

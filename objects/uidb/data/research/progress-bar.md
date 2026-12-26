@@ -35,3 +35,7 @@ Migrated `IslandBatteryMonitor.qml` (`RAM` / `Disk`) and `IslandBatteryControl.q
 ## Sources
 - Material 3 — Progress indicators: https://m3.material.io/components/progress-indicators/specs
 - Adopted internal entries: `objects/uidb/data/entries/atoms/ring-gauge.md`, `objects/uidb/data/entries/controls/scrubber.md`
+
+## Media progress in the island ticker (2026-12-26)
+
+The backlog asked whether the now-playing track may use a second token after its `accent` to `secondary` gradient was flattened. The user confirmed flat `accent`: the "never a gradient" rule covers media progress too. No code change.

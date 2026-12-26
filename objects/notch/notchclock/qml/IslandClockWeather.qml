@@ -148,15 +148,13 @@ Item {
         Row {
             anchors.right: parent.right
             anchors.rightMargin: 12
-            y: 14
+            y: 12
             spacing: 8
-            NotchPill {
+            UiButton {
                 visible: weather.idx !== 0
                 theme: weather.theme
-                compact: true
-                icon: "reset"
-                label: "Now"
-                inCard: true
+                icon: "restart_alt"
+                text: "Now"
                 onClicked: panel.scrubIndex = 0
             }
             Text {
@@ -169,28 +167,20 @@ Item {
             }
         }
 
-        Row {
+        UiSegmented {
             visible: card.large
             x: 12
             y: 10 + 42 + 6
-            spacing: 6
-            Repeater {
-                model: ["Temp", "Feels", "Rain", "Wind"]
-                NotchPill {
-                    required property int index
-                    required property string modelData
-                    theme: weather.theme
-                    label: modelData
-                    active: panel.hourlySeries === index
-                    inCard: true
-                    onClicked: panel.hourlySeries = index
-                }
-            }
+            width: parent.width - 24
+            theme: weather.theme
+            items: ["Temp", "Feels", "Rain", "Wind"]
+            currentIndex: panel.hourlySeries
+            onItemSelected: index => panel.hourlySeries = index
         }
 
         NotchScrubChart {
             x: 0
-            y: card.large ? 10 + 42 + 6 + 24 + 4 : 10 + 42 + 4
+            y: card.large ? 10 + 42 + 6 + 30 + 4 : 10 + 42 + 4
             width: parent.width
             theme: weather.theme
             values: card.values
@@ -311,7 +301,7 @@ Item {
         Row {
             width: parent.width
             spacing: 8
-            NotchSegmentedControl {
+            UiTabStrip {
                 width: parent.width - 34
                 theme: weather.theme
                 tabs: ["Now", "Hourly", "7 days"]
@@ -331,7 +321,7 @@ Item {
 
         Item {
             width: parent.width
-            height: parent.height - panel.segmentHeight - 8
+            height: parent.height - panel.tabHeight - 8
 
             NotchViewPane {
                 anchors.fill: parent
@@ -339,7 +329,7 @@ Item {
                 slideDirection: 1
                 Column {
                     anchors.fill: parent
-                    spacing: 8
+                    spacing: 6
                     ScrubCard { }
                     MetricTiles { }
                 }
@@ -351,7 +341,7 @@ Item {
                 slideDirection: 1
                 Column {
                     anchors.fill: parent
-                    spacing: 8
+                    spacing: 6
                     ScrubCard { large: true }
                     Rectangle {
                         width: parent.width

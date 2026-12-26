@@ -4,7 +4,7 @@
 // and data-driven dynamic sizing:
 //   0. Control Center — Stacked Wi-Fi / Bluetooth / NordVPN pills with in-panel
 //      drill-down sub-views (Wi-Fi networks + PSK, Bluetooth devices, PipeWire
-//      audio outputs), 3-state Power Profile bar, and slim sliders (Volume,
+//      audio outputs), 3-state Power Profile bar, and sliders (Volume,
 //      Microphone, Brightness).
 //   1. Monitor — Live on-demand hardware telemetry from `lomo-ctl` (CPU & GPU
 //      ring gauges with real temperatures, RAM & DISK linear bars), live
@@ -340,7 +340,7 @@ Item {
             }
             // Bento 2+1: 38 (UiTile Wi-Fi/BT row) + 6 + 38 (NordVPN) = 82
             const connH = 82;
-            const slidersH = brightnessAvailable ? 116 : 82;
+            const slidersH = brightnessAvailable ? 118 : 82;
             const footerH = 48;
             return chrome + headerBlock + connH + 8 + slidersH + 8 + footerH + 8 + hint;
         }

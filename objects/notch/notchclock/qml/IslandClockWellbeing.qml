@@ -67,7 +67,7 @@ Item {
 
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 6
 
         // ---- Timer card ----
         Rectangle {
@@ -134,11 +134,10 @@ Item {
                         }
                         Row {
                             spacing: 6
-                            NotchPill { theme: page.theme; label: "+1 min"; inCard: true; onClicked: wb.addMinute() }
-                            NotchPill {
+                            UiButton { theme: page.theme; text: "+1 min"; onClicked: wb.addMinute() }
+                            UiButton {
                                 theme: page.theme
-                                inCard: true
-                                label: wb.phase === "break" ? "Skip break" : "Stop"
+                                text: wb.phase === "break" ? "Skip break" : "Stop"
                                 danger: wb.phase === "focus"
                                 onClicked: wb.phase === "break" ? wb.skipBreak() : wb.stopFocus()
                             }
@@ -161,16 +160,12 @@ Item {
                         }
                         Row {
                             spacing: 6
-                            Repeater {
-                                model: page.presets
-                                NotchPill {
-                                    required property int modelData
-                                    theme: page.theme
-                                    label: modelData
-                                    active: wb.draftMinutes === modelData
-                                    inCard: wb.draftMinutes !== modelData
-                                    onClicked: wb.setDraftMinutes(modelData)
-                                }
+                            UiSegmented {
+                                theme: page.theme
+                                items: page.presets
+                                // A length set with the keys may match no preset: nothing is on.
+                                currentIndex: page.presets.indexOf(wb.draftMinutes)
+                                onItemSelected: index => wb.setDraftMinutes(page.presets[index])
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -200,7 +195,7 @@ Item {
                         }
                         Row {
                             spacing: 6
-                            NotchPill { theme: page.theme; label: "Skip break"; inCard: true; onClicked: wb.skipAwaitedBreak() }
+                            UiButton { theme: page.theme; text: "Skip break"; onClicked: wb.skipAwaitedBreak() }
                         }
                     }
 

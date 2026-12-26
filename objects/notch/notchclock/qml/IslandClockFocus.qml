@@ -23,7 +23,7 @@ Item {
     Binding {
         target: panel
         property: "wbBodyHeight"
-        value: Math.min(view.maxBody, panel.segmentHeight + 8 + view.contentHeight)
+        value: Math.min(view.maxBody, panel.tabHeight + 8 + view.contentHeight)
         when: view.shown
     }
 
@@ -59,7 +59,7 @@ Item {
         anchors.fill: parent
         spacing: 8
 
-        NotchSegmentedControl {
+        UiTabStrip {
             width: parent.width
             theme: view.theme
             tabs: ["History", "Rules"]
@@ -69,7 +69,7 @@ Item {
 
         Flickable {
             width: parent.width
-            height: parent.height - panel.segmentHeight - 8
+            height: parent.height - panel.tabHeight - 8
             contentHeight: view.contentHeight
             clip: true
             interactive: contentHeight > height
@@ -79,7 +79,7 @@ Item {
                 id: histColumn
                 visible: panel.focusSeg === 0
                 width: parent.width
-                spacing: 8
+                spacing: 6
 
                 Rectangle {
                     width: parent.width

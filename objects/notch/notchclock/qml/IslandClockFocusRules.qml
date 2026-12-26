@@ -87,18 +87,12 @@ Column {
         }
     }
 
-    // A number with arrows on both sides.
-    component Stepper: Row {
-        id: stepper
-        property string label: ""
-        property string value: ""
-        signal less()
-        signal more()
-        spacing: 6
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 74; text: stepper.label; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontCaption }
-        UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_left"; label: "Less"; onClicked: stepper.less() } // audit-ok: tooltip is the label of both arrows (the audit trips on the card widths)
-        Text { anchors.verticalCenter: parent.verticalCenter; width: 56; horizontalAlignment: Text.AlignHCenter; text: stepper.value; color: rules.theme.fg; font.family: rules.theme.uiFontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
-        UiIconButton { theme: rules.theme; anchors.verticalCenter: parent.verticalCenter; icon: "chevron_right"; label: "More"; onClicked: stepper.more() }
+    // A stepped amount (minutes, a count): the stepper with plain tooltips.
+    // audit-ok: the only icon buttons are UiTimeStepper's, each with its own tooltip.
+    component Amount: UiTimeStepper {
+        theme: rules.theme
+        lessTip: "Less"
+        moreTip: "More"
     }
 
     Rectangle {
@@ -167,9 +161,31 @@ Column {
                 onChosen: i => wb.setRule("autoStartFocus", i === 0)
             }
             Item { width: 1; height: 4 }
-            Stepper { label: "Break"; value: wb.rules.breakMinutes + " min"; onLess: rules.stepRule("breakMinutes", -1, 1, 60); onMore: rules.stepRule("breakMinutes", 1, 1, 60) }
-            Stepper { label: "Long break"; value: wb.rules.longBreakMinutes + " min"; onLess: rules.stepRule("longBreakMinutes", -5, 1, 90); onMore: rules.stepRule("longBreakMinutes", 5, 1, 90) }
-            Stepper { label: "Long every"; value: wb.rules.longBreakEvery + " focus"; onLess: rules.stepRule("longBreakEvery", -1, 2, 8); onMore: rules.stepRule("longBreakEvery", 1, 2, 8) }
+            Row {
+                spacing: 6
+                width: parent.width
+                Amount {
+                    width: (parent.width - 6) / 2
+                    label: "Break"
+                    step: 1
+                    value: wb.rules.breakMinutes + " min"
+                    onStepped: delta => rules.stepRule("breakMinutes", delta, 1, 60)
+                }
+                Amount {
+                    width: (parent.width - 6) / 2
+                    label: "Long break"
+                    step: 5
+                    value: wb.rules.longBreakMinutes + " min"
+                    onStepped: delta => rules.stepRule("longBreakMinutes", delta, 1, 90)
+                }
+            }
+            Amount {
+                width: (parent.width - 6) / 2
+                label: "Long every"
+                step: 1
+                value: wb.rules.longBreakEvery + " focus"
+                onStepped: delta => rules.stepRule("longBreakEvery", delta, 2, 8)
+            }
         }
     }
 
@@ -192,34 +208,37 @@ Column {
                 checked: wb.rules.schedule.enabled
                 onToggled: wb.setSchedule("enabled", !wb.rules.schedule.enabled)
             }
-            Stepper {
-                label: "At"
-                value: NotchDates.hhmm(wb.rules.schedule.minuteOfDay)
-                onLess: rules.stepSchedule("minuteOfDay", -5, 0, 1439)
-                onMore: rules.stepSchedule("minuteOfDay", 5, 0, 1439)
-            }
             Row {
-                spacing: 4
-                Text { anchors.verticalCenter: parent.verticalCenter; width: 74; text: "On"; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontCaption }
-                Repeater {
-                    model: ["M", "T", "W", "T", "F", "S", "S"]
-                    NotchPill {
-                        required property string modelData
-                        required property int index
-                        theme: rules.theme
-                        compact: true
-                        label: modelData
-                        active: wb.rules.schedule.days[index]
-                        inCard: !wb.rules.schedule.days[index]
-                        onClicked: rules.toggleDay(index)
-                    }
+                spacing: 6
+                width: parent.width
+                UiTimeStepper {
+                    width: (parent.width - 6) / 2
+                    theme: rules.theme
+                    label: "At"
+                    step: 5
+                    minutes: wb.rules.schedule.minuteOfDay
+                    onStepped: delta => rules.stepSchedule("minuteOfDay", delta, 0, 1439)
+                }
+                Amount {
+                    width: (parent.width - 6) / 2
+                    label: "Length"
+                    step: 5
+                    value: wb.rules.schedule.minutes + " min"
+                    onStepped: delta => rules.stepSchedule("minutes", delta, 5, 180)
                 }
             }
-            Stepper {
-                label: "Length"
-                value: wb.rules.schedule.minutes + " min"
-                onLess: rules.stepSchedule("minutes", -5, 5, 180)
-                onMore: rules.stepSchedule("minutes", 5, 5, 180)
+            Row {
+                width: parent.width
+                spacing: 4
+                Text { anchors.verticalCenter: parent.verticalCenter; width: 74; text: "On"; color: rules.theme.fgMuted; font.family: rules.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontCaption }
+                UiSegmented {
+                    width: parent.width - 78
+                    theme: rules.theme
+                    items: ["M", "T", "W", "T", "F", "S", "S"]
+                    multi: true
+                    selectedSet: wb.rules.schedule.days
+                    onItemToggled: index => rules.toggleDay(index)
+                }
             }
             Row {
                 spacing: 6

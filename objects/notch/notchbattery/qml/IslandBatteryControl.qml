@@ -237,10 +237,10 @@ NotchViewPane {
         }
     }
 
-    // Slim Sliders Soft-Fill Card (Volume, Microphone, optional Brightness)
+    // Sliders Soft-Fill Card (Volume, Microphone, optional Brightness)
     Rectangle {
         width: parent.width
-        height: host.brightnessAvailable ? 116 : 82
+        height: host.brightnessAvailable ? 118 : 82
         radius: 12
         color: (host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5) ? theme.softHover : theme.softCard
         Rectangle { visible: host.controlFocusIndex >= 3 && host.controlFocusIndex <= 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent; opacity: 0.35 }
@@ -253,7 +253,7 @@ NotchViewPane {
             anchors.bottomMargin: 8
             spacing: 6
 
-            NotchSlimSlider {
+            UiSlider {
                 width: parent.width
                 theme: host.theme
                 highlighted: host.controlFocusIndex === 3
@@ -271,7 +271,7 @@ NotchViewPane {
                 onDetailClicked: host.openSubView("audio")
             }
 
-            NotchSlimSlider {
+            UiSlider {
                 width: parent.width
                 theme: host.theme
                 highlighted: host.controlFocusIndex === 4
@@ -289,7 +289,7 @@ NotchViewPane {
                 onDetailClicked: host.openSubView("mic")
             }
 
-            NotchSlimSlider {
+            UiSlider {
                 visible: host.brightnessAvailable
                 width: parent.width
                 theme: host.theme

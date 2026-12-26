@@ -30,7 +30,7 @@ A tab switches between parallel views (the files of a folder, the notes of a vau
 ## Drift
 - Obsidian and Thunar still draw a 30 high tab (radius 10), with the `block-accent` fill for the selected tab; the sidebar and the notch header use a 30 x 30 icon tab with a 10 x 2 dash. Thunar draws a `block` pill on every tab at rest, which is no longer the look (pill only for the current item). Preferences in Thunar uses stock underlined tabs.
 - The strip is 46 in Obsidian (30 + 2 x 8) and must become 42; the items that share it (new tab, sidebar toggles, back and minimize buttons) are 30 and must follow to 26.
-- The code uses an icon of 15 in the tab (`icon.tab`) and 30 x 30 icon tabs: both change. The three view switches Focus, Calendar and Weather are segmented controls in the code and must become tabs.
+- The code uses an icon of 15 in the tab (`icon.tab`) and 30 x 30 icon tabs: both change. The view switches of Focus, Calendar and Weather are `UiTabStrip` (migrated 2026-12-26).
 
 - Pressed (entry `interaction-states`): the tab under the held mouse button gets the 10 percent layer and 0.98 (the close button and the new-tab button have no pressed look of their own yet).
 - Disabled (entry `interaction-states`): a tab with `disabled: true` is at 0.5 opacity, has no pill and no tooltip, does not react to a click and is skipped by the arrow keys; `enabled: false` does the same for the whole strip.

@@ -10,7 +10,7 @@ grounds = ["softCard"]
 ---
 # Progress bar: a `6px` linear bar (`radius: 3`) with `softTrack` background, flat fill, and `UiRingGauge`-matching semantic thresholds `< 70%` `accent`, `>= 70%` `warning`, `>= 85%` `danger` (adopted 2026-12-24, option C of the progress-bar prototype, research progress-bar.md).
 
-Used for inline RAM, Disk, and Battery charge telemetry. Shares its `6px` (`radius: 3`) thickness with `UiRingGauge` stroke and `UiScrubber` at rest.
+Used for inline RAM, Disk, and Battery charge telemetry; the flat fill also holds for the now-playing track of the island ticker (`semantic: false` in spirit, confirmed 2026-12-26). Shares its `6px` (`radius: 3`) thickness with `UiRingGauge` stroke and `UiScrubber` at rest.
 
 ## Follows
 - Spacing: `6px` height (`radius: 3`).

@@ -40,3 +40,7 @@ The user chose **A**: flat **`r4` bars** (`gap: 3`, `softAccent` base fill, `acc
 Created `data/entries/atoms/charts.md` (`adopted`), `qml/ui/UiCharts.qml`, and `qml/specimens/Charts.qml`. Removed `charts` from `data/backlog.md` and deleted the prototype (`data/prototypes/charts.md`) and its specimen (`qml/prototypes/ChartShapes.qml`).
 
 What it costs: slightly harder to read exact intermediate values without gridlines; relies on interactive scrubbing/labels for precision.
+
+## Round 3 (2026-12-26): decision, the halo of the chart cursor dot
+
+The backlog asked whether a data marker on a line may be a circle with a halo, and the halo's colour. Offered: A `bg` halo (the code), B halo in the card's colour (what `range-bar` does), C flat 6px dot, D no dot. The user chose **B**: 10px circle, 2px `softCard` halo, 6px `accent` core. No prototype. Cost: the chart must sit on `softCard`; on another ground the halo takes that ground's colour.

@@ -136,12 +136,14 @@ Rectangle {
 
             Rectangle {
                 visible: linePlot.pts.length > 0
-                x: linePlot.pts[linePlot.safeCursor].x - 3
-                y: linePlot.pts[linePlot.safeCursor].y - 3
-                width: 6
-                height: 6
-                radius: 3
+                x: linePlot.pts[linePlot.safeCursor].x - 5
+                y: linePlot.pts[linePlot.safeCursor].y - 5
+                width: 10
+                height: 10
+                radius: 5
                 color: charts.theme.accent
+                border.width: 2
+                border.color: charts.theme.softCard
             }
         }
     }

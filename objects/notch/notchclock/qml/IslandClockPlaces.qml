@@ -65,7 +65,7 @@ Item {
 
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 6
 
         // --- Saved places ---
         Rectangle {

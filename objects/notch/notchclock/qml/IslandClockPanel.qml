@@ -572,7 +572,7 @@ Item {
     // Timer card: setup 12 + ring 64 + 10 + field 38 + 12; running and the
     // Manual break wait have no field.
     readonly property int wellbeingCardHeight: wb.running || wb.awaiting === "break" ? 88 : 136
-    readonly property int wellbeingBodyHeight: wellbeingCardHeight + 8 + 88
+    readonly property int wellbeingBodyHeight: wellbeingCardHeight + 6 + 88
 
     // Move the keyboard focus on the main page (0 timer, 1 Focus, 2 Screen time).
     function wbMove(delta) {
@@ -623,17 +623,18 @@ Item {
     readonly property int heroHeight: 96
     readonly property int monthFooterHeight: 44
     readonly property int monthCardHeight: 10 + (24 + 4 + 14 + 4 + monthGrid.rows * 26) + 10 + monthFooterHeight
-    readonly property int segmentHeight: 32
+    readonly property int tabHeight: 26
+    readonly property int segmentHeight: 30
     // Weather
     readonly property int scrubCompactHeight: 10 + 42 + 4 + (6 + 40 + 8 + 12) + 6
-    readonly property int scrubLargeHeight: 10 + 42 + 6 + 24 + 4 + (6 + 92 + 8 + 12) + 6
+    readonly property int scrubLargeHeight: 10 + 42 + 6 + 30 + 4 + (6 + 92 + 8 + 12) + 6
     readonly property int tilesHeight: 12 + 3 * 40 + 2 * 6 + 12
     readonly property int dayListHeight: 12 + 14 + 7 * 26 + 10
     readonly property int weatherBodyHeight: {
         if (!forecast) return 150;
-        if (weatherSeg === 0) return segmentHeight + 8 + scrubCompactHeight + 8 + tilesHeight;
-        if (weatherSeg === 1) return segmentHeight + 8 + scrubLargeHeight + 8 + 40;
-        return segmentHeight + 8 + dayListHeight;
+        if (weatherSeg === 0) return tabHeight + 8 + scrubCompactHeight + 6 + tilesHeight;
+        if (weatherSeg === 1) return tabHeight + 8 + scrubLargeHeight + 6 + 40;
+        return tabHeight + 8 + dayListHeight;
     }
     // Calendar
     readonly property int agendaMaxHeight: 270
@@ -647,16 +648,16 @@ Item {
     readonly property var dayAllDay: dayEvents.filter(e => e.allDay)
     readonly property int allDayRowHeight: dayAllDay.length > 0 ? 34 + 8 : 0
     readonly property int calendarBodyHeight: {
-        if (calendarSeg === 0) return segmentHeight + 8 + 46 + (notice !== "" ? 20 : 0) + Math.min(agendaMaxHeight, agendaContentHeight);
-        if (calendarSeg === 1) return segmentHeight + 8 + 66 + 8 + allDayRowHeight + timelineHeight;
-        return segmentHeight + 8 + Math.min(agendaMaxHeight, tasksContentHeight);
+        if (calendarSeg === 0) return tabHeight + 8 + 46 + (notice !== "" ? 20 : 0) + Math.min(agendaMaxHeight, agendaContentHeight);
+        if (calendarSeg === 1) return tabHeight + 8 + 66 + 8 + allDayRowHeight + timelineHeight;
+        return tabHeight + 8 + Math.min(agendaMaxHeight, tasksContentHeight);
     }
     // Places
     readonly property int placeRows: Math.min(4, Math.max(1, places.length))
     readonly property int placesListHeight: places.length === 0 ? 96 : 12 + placeRows * 46 + (placeRows - 1) * 6 + 12
     readonly property int placesBodyHeight: placeQuery.trim().length >= 2
         ? 12 + 34 + 6 + Math.max(1, Math.min(4, searchResults.length)) * 40 + 12
-        : placesListHeight + 8 + (12 + 34 + 12)
+        : placesListHeight + 6 + (12 + 34 + 12)
     // New event
     readonly property int eventBodyHeight: 12 + 38 + 8 + 5 * 30 + 4 * 4 + 12
 

@@ -38,6 +38,15 @@ Item {
             setup: c => c.openSubView("wifi")
         },
         {
+            t: "Control Center › Devices › Wi-Fi › Enterprise form",
+            o: "battery",
+            tab: 0,
+            setup: c => {
+                c.openSubView("wifi");
+                c.wifiSubView.viewMode = "enterprise";
+            }
+        },
+        {
             t: "Control Center › Devices › Wi-Fi › Hidden network form",
             o: "battery",
             tab: 0,

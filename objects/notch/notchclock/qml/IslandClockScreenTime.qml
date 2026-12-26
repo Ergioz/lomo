@@ -171,12 +171,12 @@ Item {
         anchors.fill: parent
         spacing: 8
 
-        NotchSegmentedControl {
+        UiSegmented {
             width: parent.width
             theme: view.theme
-            tabs: ["Day", "Week"]
+            items: ["Day", "Week"]
             currentIndex: panel.screenSeg
-            onTabSelected: i => panel.screenSeg = i
+            onItemSelected: i => panel.screenSeg = i
         }
 
         Flickable {
@@ -192,7 +192,7 @@ Item {
                 id: dayColumn
                 visible: panel.screenSeg === 0
                 width: parent.width
-                spacing: 8
+                spacing: 6
 
                 Rectangle {
                     width: parent.width
@@ -285,7 +285,7 @@ Item {
                 id: weekColumn
                 visible: panel.screenSeg === 1
                 width: parent.width
-                spacing: 8
+                spacing: 6
 
                 Rectangle {
                     width: parent.width

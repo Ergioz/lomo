@@ -1,4 +1,4 @@
-// The decided slider (entry `slider`) as a real component: 26x26 r6 icon well with 16px `UiIcon`, label + tabular percentage readout, and a flat 10px capsule bar (`softTrack` + flat `accent` fill, no thumb).
+// The decided slider (entry `slider`) as a real component: 26x26 r6 icon well with 16px `UiIcon`, label + tabular percentage readout, and a flat 10px capsule bar (`softTrack` + flat `accent` fill, no thumb), with an optional device link after the label and the keyboard bar.
 import QtQuick
 
 Item {
@@ -17,8 +17,15 @@ Item {
     property string maxLabel: ""
     readonly property bool hasEnds: minLabel !== "" || maxLabel !== ""
 
+    // What the slider drives (an audio device), after the label behind a dot; a clickable one opens its picker.
+    property string detailText: ""
+    property bool detailClickable: false
+    // The row holds the keyboard: the 2px accent bar on the left, outside the row.
+    property bool highlighted: false
+
     signal valueEdited(real newValue)
     signal iconClicked()
+    signal detailClicked()
 
     readonly property real clamped: Math.min(1, Math.max(0, value))
 
@@ -28,7 +35,19 @@ Item {
     opacity: enabled ? 1.0 : 0.5
 
     Rectangle {
+        visible: slider.highlighted
+        x: -7
+        anchors.verticalCenter: parent.verticalCenter
+        width: 2
+        height: 14
+        radius: 1
+        color: slider.theme.accent
+    }
+
+    Rectangle {
         id: well
+        scale: iconMouse.pressed ? 0.98 : 1.0
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         x: 2
         width: 26
         height: 26
@@ -52,6 +71,26 @@ Item {
             enabled: slider.enabled && slider.canMute
             cursorShape: slider.canMute ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: slider.iconClicked()
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: iconMouse.pressed
+            color: Qt.rgba(slider.theme.fg.r, slider.theme.fg.g, slider.theme.fg.b, 0.10)
+        }
+
+        Timer {
+            id: tipDelay
+            interval: 500
+            running: iconMouse.containsMouse && slider.canMute
+        }
+        UiTooltip {
+            theme: slider.theme
+            shown: iconMouse.containsMouse && slider.canMute && !tipDelay.running
+            label: slider.muted ? "Unmute" : "Mute"
+            anchorW: well.width
+            anchorH: well.height
         }
     }
 
@@ -84,6 +123,7 @@ Item {
             height: 12
 
             Text {
+                id: mainLabel
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: slider.label
@@ -93,7 +133,62 @@ Item {
                 font.weight: Font.DemiBold
             }
 
+            Item {
+                id: detail
+                visible: slider.detailText !== ""
+                readonly property color tone: detailMouse.containsMouse ? slider.theme.fg : slider.theme.accent
+                readonly property real chevronRoom: slider.detailClickable ? 16 : 0
+                anchors.left: mainLabel.right
+                anchors.leftMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(dot.implicitWidth + 4 + detailLabel.implicitWidth + chevronRoom,
+                    parent.width - mainLabel.implicitWidth - readout.implicitWidth - 12)
+                height: 16
+
+                Text {
+                    id: dot
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "·"
+                    color: slider.theme.fgMuted
+                    font.family: slider.theme.uiFontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    id: detailLabel
+                    anchors.left: dot.right
+                    anchors.leftMargin: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, detail.width - dot.implicitWidth - 4 - detail.chevronRoom)
+                    text: slider.detailText
+                    color: detail.tone
+                    elide: Text.ElideRight
+                    font.family: slider.theme.uiFontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                }
+                UiIcon {
+                    visible: slider.detailClickable
+                    anchors.left: detailLabel.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    theme: slider.theme
+                    name: "chevron_right"
+                    color: detail.tone
+                    opacity: detailMouse.containsMouse || slider.highlighted ? 1.0 : 0.55
+                    Behavior on opacity { NumberAnimation { duration: 130 } }
+                }
+                MouseArea {
+                    id: detailMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: slider.enabled && slider.detailClickable
+                    cursorShape: slider.detailClickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: slider.detailClicked()
+                }
+            }
+
             Text {
+                id: readout
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: slider.muted ? "Muted" : slider.valueText !== "" ? slider.valueText : Math.round(slider.clamped * 100) + "%"

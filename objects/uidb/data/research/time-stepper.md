@@ -43,3 +43,7 @@ Feeds a future `time-stepper` entry. Nothing here is a rule until the user adopt
 The user chose A: the entry `time-stepper`, component `UiTimeStepper`. The prototype and its specimen are deleted.
 
 What it costs: no way to type a time, so a time off the quarter hours cannot be set here.
+
+## Extended to any stepped value (2026-12-26)
+
+The user chose to reuse the stepper for the numeric steppers of the Focus rules, two per line, over a stepper of their own. The atom keeps its name.

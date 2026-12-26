@@ -934,11 +934,10 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
-                    NotchPill {
-
+                    UiButton {
                         theme: view.theme
                         icon: "chevron_left"
-                        label: "Countries"
+                        text: "Countries"
                         onClicked: {
                             view.selectedCountryTarget = "";
                             view.selectedCountryLabel = "";
@@ -957,14 +956,13 @@ Item {
                     }
                 }
 
-                NotchPill {
-
+                UiButton {
                     theme: view.theme
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    label: "Fastest in " + view.selectedCountryLabel
-                    active: true
-                    enabledBtn: !view.vpnBusy
+                    text: "Fastest in " + view.selectedCountryLabel
+                    main: true
+                    enabled: !view.vpnBusy
                     onClicked: view.connectTarget(view.selectedCountryTarget)
                 }
             }

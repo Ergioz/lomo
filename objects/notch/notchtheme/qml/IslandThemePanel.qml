@@ -10,7 +10,7 @@
 //      live color previews, inline rename [R], file & folder import [I],
 //      per-polarity Dark/Light variant editor, true 2D 3x3 Matugen scheme grid,
 //      source seed (1..4), contrast level, and Save [S].
-//   2. Night & Paper — Night Mode [M] with Kelvin & Gamma slim sliders,
+//   2. Night & Paper — Night Mode [M] with Kelvin & Gamma sliders,
 //      interactive Auto Schedule (start/end time steppers + 24h timeline), and
 //      Paper / Reading Filter [P] (Sepia / E-Ink + intensity).
 import QtQuick

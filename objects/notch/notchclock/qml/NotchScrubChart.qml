@@ -89,7 +89,7 @@ Item {
         radius: 5
         color: chart.theme.accent
         border.width: 2
-        border.color: chart.theme.bg
+        border.color: chart.theme.softCard
     }
 
     Repeater {

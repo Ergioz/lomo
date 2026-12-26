@@ -719,7 +719,7 @@ Item {
                         }
                     }
 
-                    // --- Volume (shared slim slider; device link opens Output) ---
+                    // --- Volume (shared slider; device link opens Output) ---
                     // Soft-Fill slider card, same as the Control Center sliders.
                     Rectangle {
                         readonly property bool focused: panel.keyNav && panel.tabIndex === panel.tabNow
@@ -729,7 +729,7 @@ Item {
                         radius: 12
                         color: focused ? theme.softHover : theme.softCard
 
-                        NotchSlimSlider {
+                        UiSlider {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter

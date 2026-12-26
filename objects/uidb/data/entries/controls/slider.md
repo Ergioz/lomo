@@ -28,9 +28,8 @@ Used for volume, microphone, brightness, and Theme Night/Studio adjustments. Dro
 - Row focus uses the standard `2px` left `accent` bar (`radius: 1`), not `3px`, and does not tint the icon well `softAccent` (added 2026-12-24 during Control Center audit).
 
 ## Drift
-- `objects/uikit/qml/NotchSlimSlider.qml` still uses a `6px` `accent -> secondary` gradient track, a `12px` white circular thumb, an `r8` icon well, a `14px` glyph, `leftMargin: 10`, a `3px` focus bar (`softAccent` well tint), no pressed feedback on the icon well, and no `UiTooltip` on the `Volume`/`Microphone` mute buttons.
+- `NotchSlimSlider` is gone: the Control Center and Media use `UiSlider` (migrated 2026-12-26).
 - `IslandThemeNight.qml` uses `UiSlider` for all three sliders (migrated 2026-12-26); `IslandThemeStudio.qml` was not checked.
-- `UiSlider` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet
 ```qml

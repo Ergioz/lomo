@@ -69,7 +69,7 @@ These apply to every panel and are what makes new additions look native.
 | **NotchButton** | The rare action that needs a word | 32 high, `radius: 10`, content width + 28. `neutral`, `soft`, `primary` (see Layout rule 9) | shared (`NotchButton`) |
 | **Header tab button** | Switching a panel tab | 30×30, `radius: 10`, active `softAccent` + accent glyph (15px) lifted 1px + 10×2 gradient dash at `bottom: 3`, hover `softHover`, pressed `0.92` | shared (`NotchPanelHeader`) |
 | **Minimize / back button** | Collapsing the notch, leaving a sub-view | 30×30, `radius: 10`, `softCard`, hover `softHover`, 16px chevron | shared (`NotchPanelHeader`) |
-| **Icon well button** | Mute toggle on a slider, small icon with a state | 26×26, `radius: 8`, `softDeep`; muted `softDanger` + `danger` glyph; highlighted `softAccent` | shared (`NotchSlimSlider`) |
+| **Icon well button** | Mute toggle on a slider, small icon with a state | 26×26, `radius: 6`, `softDeep`; muted `softDanger` + `danger` glyph; highlighted `softAccent` | shared (`UiSlider`) |
 | **Hold-to-confirm tile** | Destructive or irreversible actions (Reboot, Shutdown) | 60 high, `radius: 14`, 750ms sweep fill (`softDangerFill`), border `danger` on focus; non-destructive instant actions use the same tile with `softAccentFill` | local (Power tab) |
 | **NotchPill** | Filter chips and compact text actions in sub-views | 24 high (22 compact), `radius: 8`, content width + 12, rest `softCard` (`softDeep` in a card), hover `softHover`, `active` soft-accent, `danger`, `success`, `focused` 1.5px accent, disabled 0.45 | shared (`NotchPill`) |
 
@@ -77,8 +77,8 @@ These apply to every panel and are what makes new additions look native.
 
 | Widget | Use it for | Spec | Status |
 | --- | --- | --- | --- |
-| **Slim slider** | Any 0–100 value that is edited in place (volume, mic, brightness, strength) | 28 high: 26×26 icon well, 10px `fgMuted` label + optional accent detail link with chevron, 10px tabular percent, 6px track (`softTrack`) with accent→secondary gradient fill, 12px `knob` thumb (hit area 18px, 4px below the slider). Keyboard: `←/→` ±5%, left 3px accent bar when highlighted. Always inside a **slider card** | shared (`NotchSlimSlider`) |
-| **Slider card** | Hosting 1–3 slim sliders | Card, margins 12/10, spacing 6; 1 slider = 48 high | pattern |
+| **Slider** | Any 0–100 value that is edited in place (volume, mic, brightness, strength) | UI database entry `slider`: 30 high, 26×26 icon well (`r6`, 16px glyph, tooltip and pressed when it mutes), 10px label + optional accent device link with chevron, 10px tabular readout, flat 10px `accent` bar, no thumb. Keyboard: `←/→` ±5%, 2px left accent bar when highlighted. Always inside a **slider card** | shared (`UiSlider`) |
+| **Slider card** | Hosting 1–3 sliders | Card, margins 12/10, spacing 6; 1 slider = 48 high | pattern |
 | **Scrubber** | Position in a track (media) | 18px hit area, 4px track (6px on hover/focus/drag, `softTrack`), gradient fill, 10px `knob` thumb on hover/focus, 10px tabular timestamps (40px wide) on both sides; keyboard focus adds a `1.5px accent` ring (`radius: 10`, 4px outside) | shared (`NotchScrubber`) |
 | **Toggle switch** | On/off setting | 34×20, `radius: 10`, `softTrack` → `accent`, 16px `knob` | shared (`NotchToggleSwitch`) |
 | **Segmented control** | 2–4 mutually exclusive modes of one setting | 32 high (28 in dense cards), `softDeep` track, 8px segments, active `softAccent` + accent label (11px bold), optional 12px icons, hover `softHover`, focus `1.5px accent` on the segment | shared (`NotchSegmentedControl`) |
@@ -168,7 +168,7 @@ Niri draws a fullscreen window over every Top-layer surface, so the notch and th
 
 | Piece | Spec | |
 | --- | --- | --- |
-| **Hang** | A notch silhouette hanging from the top edge: 38 high, body with bottom radius 16 between two concave ears of radius 12 (the geometry of `Island.qml` at rest, and its ear path: change one, change the other), the notch surface, the workspace strip's accent→secondary bar 3px high along the bottom; it sizes itself around the row of slots inside | shared (`NotchHang`) |
+| **Hang** | A notch silhouette hanging from the top edge: 38 high, body with bottom radius 16 between two concave ears of radius 12 (the geometry of `Island.qml` at rest, and its ear path: change one, change the other), the notch surface, the workspace strip's `accent` bar 3px high along the bottom; it sizes itself around the row of slots inside | shared (`NotchHang`) |
 | **Strip slot** | 30×22, `radius: 8`, `softClear` at rest and `softHover` under the pointer; a mark drawn as 2px strokes with round ends (`exit`, `close`, `expand`), `fg` by default, `accent` for close | shared (`NotchStripSlot`) |
 
 ### Tiled windows

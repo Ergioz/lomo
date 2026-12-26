@@ -694,19 +694,13 @@ Item {
                             width: 30
                         }
 
-                        Repeater {
-                            model: [
-                                { id: "peap", label: "PEAP" },
-                                { id: "ttls", label: "TTLS" },
-                                { id: "pwd",  label: "PWD" }
-                            ]
-                            delegate: NotchPill {
-                                theme: view.theme
-                                required property var modelData
-                                label: modelData.label
-                                active: view.eapMethod === modelData.id
-                                onClicked: view.eapMethod = modelData.id
-                            }
+                        UiSegmented {
+                            readonly property var ids: ["peap", "ttls", "pwd"]
+                            width: parent.width - 36
+                            theme: view.theme
+                            items: ["PEAP", "TTLS", "PWD"]
+                            currentIndex: ids.indexOf(view.eapMethod)
+                            onItemSelected: index => view.eapMethod = ids[index]
                         }
                     }
 
@@ -725,19 +719,13 @@ Item {
                             width: 30
                         }
 
-                        Repeater {
-                            model: [
-                                { id: "mschapv2", label: "MSCHAPv2" },
-                                { id: "pap",      label: "PAP" },
-                                { id: "gtc",      label: "GTC" }
-                            ]
-                            delegate: NotchPill {
-                                theme: view.theme
-                                required property var modelData
-                                label: modelData.label
-                                active: view.eapPhase2 === modelData.id
-                                onClicked: view.eapPhase2 = modelData.id
-                            }
+                        UiSegmented {
+                            readonly property var ids: ["mschapv2", "pap", "gtc"]
+                            width: parent.width - 36
+                            theme: view.theme
+                            items: ["MSCHAPv2", "PAP", "GTC"]
+                            currentIndex: ids.indexOf(view.eapPhase2)
+                            onItemSelected: index => view.eapPhase2 = ids[index]
                         }
                     }
 

@@ -102,7 +102,7 @@ Item {
         Row {
             width: parent.width
             spacing: 8
-            NotchSegmentedControl {
+            UiTabStrip {
                 width: parent.width - 38
                 theme: cal.theme
                 tabs: ["Agenda", "Day", "Tasks"]
@@ -132,7 +132,7 @@ Item {
 
         Item {
             width: parent.width
-            height: parent.height - panel.segmentHeight - 8
+            height: parent.height - panel.tabHeight - 8
 
             // ---------------- Agenda ----------------
             NotchViewPane {

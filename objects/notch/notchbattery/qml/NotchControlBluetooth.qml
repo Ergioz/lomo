@@ -66,8 +66,8 @@ Item {
     // Dynamic body height so empty/short device lists hug their content.
     readonly property real preferredBodyHeight: {
         if (detailDevice) return 26 + 8 + 50 + 8 + detailRows * 30 + 8 + 8 + 30;
-        if (sortedDevices.length === 0) return 26 + 8 + 64;
-        return Math.min(300, 26 + 8 + sortedDevices.length * 34 - 4 + 12);
+        if (sortedDevices.length === 0) return 72 + 8 + 26 + 8 + 64;
+        return Math.min(380, 72 + 8 + 26 + 8 + sortedDevices.length * 34 - 4 + 12);
     }
 
     function deviceName(d) { return d.name || d.deviceName || d.address; }
@@ -307,35 +307,42 @@ Item {
         anchors.fill: parent
         spacing: 8
 
-        // Top action bar: Power + Discoverable + Scan
-        Item {
+        // Adapter switches: power and visibility
+        Rectangle {
             width: parent.width
-            height: 26
+            height: 72
+            radius: 12
+            color: view.theme.cardFill
 
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
+            Column {
+                anchors.fill: parent
+                anchors.margins: 6
 
-                NotchPill {
-
+                UiListRow {
+                    property bool hovered: false
                     theme: view.theme
                     icon: "bluetooth"
-                    label: (view.btAdapter && view.btAdapter.enabled) ? "On" : "Off"
+                    title: "Bluetooth"
                     active: view.btAdapter !== null && view.btAdapter.enabled
-                    enabledBtn: view.btAdapter !== null
-                    onClicked: {
-                        if (view.btAdapter) view.btAdapter.enabled = !view.btAdapter.enabled;
-                    }
+                    enabled: view.btAdapter !== null
+                    current: hovered
+                    onPointerMoved: hovered = true
+                    onPointerLeft: hovered = false
+                    onClicked: if (view.btAdapter) view.btAdapter.enabled = !view.btAdapter.enabled
+                    UiSwitch { theme: view.theme; checked: !!(view.btAdapter && view.btAdapter.enabled) }
                 }
-
-                NotchPill {
-
+                UiListRow {
+                    property bool hovered: false
+                    id: visibleRow
+                    readonly property bool shown: !!(view.btAdapter && view.btAdapter.enabled && view.btAdapter.discoverable)
                     theme: view.theme
-                    icon: "broadcast"
-                    label: (view.btAdapter && view.btAdapter.discoverable) ? "Visible" : "Hidden"
-                    active: view.btAdapter !== null && view.btAdapter.enabled && view.btAdapter.discoverable
-                    enabledBtn: view.btAdapter !== null && view.btAdapter.enabled
+                    icon: "sensors"
+                    title: "Visible to other devices"
+                    active: shown
+                    enabled: view.btAdapter !== null && view.btAdapter.enabled
+                    current: hovered
+                    onPointerMoved: hovered = true
+                    onPointerLeft: hovered = false
                     onClicked: {
                         if (view.btAdapter) {
                             const next = !view.btAdapter.discoverable;
@@ -343,18 +350,32 @@ Item {
                             if (next) view.btAdapter.pairable = true;
                         }
                     }
+                    UiSwitch { theme: view.theme; checked: visibleRow.shown }
                 }
             }
+        }
 
-            NotchPill {
+        // Devices header with Scan
+        Item {
+            width: parent.width
+            height: 26
 
+            UiSectionLabel {
+                anchors.left: parent.left
+                anchors.leftMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                theme: view.theme
+                text: "Devices"
+            }
+
+            UiButton {
                 theme: view.theme
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "refresh"
-                label: (view.btAdapter && view.btAdapter.discovering) ? "Scanning" : "Scan"
-                active: view.btAdapter !== null && view.btAdapter.discovering
-                enabledBtn: view.btAdapter !== null && view.btAdapter.enabled
+                // Not `busy`: a second click stops the scan.
+                text: (view.btAdapter && view.btAdapter.discovering) ? "Scanning" : "Scan"
+                enabled: view.btAdapter !== null && view.btAdapter.enabled
                 onClicked: {
                     if (view.btAdapter && view.btAdapter.enabled) {
                         view.btAdapter.discovering = !view.btAdapter.discovering;
@@ -366,7 +387,7 @@ Item {
         // Scrollable device list
         Rectangle {
             width: parent.width
-            height: parent.height - 34
+            height: parent.height - 114
             radius: 12
             color: theme.cardFill
 
