@@ -10,6 +10,12 @@ Item {
     property real value: 0.5
     property bool muted: false
     property bool canMute: false
+    // A value in its own unit ("3800K"); "" shows the percentage.
+    property string valueText: ""
+    // Names of the two ends of a scale that a percentage cannot say (warm and daylight): both under the bar, row 42.
+    property string minLabel: ""
+    property string maxLabel: ""
+    readonly property bool hasEnds: minLabel !== "" || maxLabel !== ""
 
     signal valueEdited(real newValue)
     signal iconClicked()
@@ -17,8 +23,8 @@ Item {
     readonly property real clamped: Math.min(1, Math.max(0, value))
 
     implicitWidth: 280
-    implicitHeight: 30
-    height: 30
+    implicitHeight: hasEnds ? 42 : 30
+    height: implicitHeight
     opacity: enabled ? 1.0 : 0.5
 
     Rectangle {
@@ -27,7 +33,7 @@ Item {
         width: 26
         height: 26
         radius: 6
-        anchors.verticalCenter: parent.verticalCenter
+        y: 2
         color: slider.muted ? slider.theme.softDanger
              : (iconMouse.containsMouse && slider.canMute ? slider.theme.softHover : slider.theme.softDeep)
 
@@ -54,8 +60,22 @@ Item {
         anchors.leftMargin: 8
         anchors.right: parent.right
         anchors.rightMargin: 4
-        anchors.verticalCenter: parent.verticalCenter
+        y: 1
         height: 28
+
+        Repeater {
+            model: slider.hasEnds ? [slider.minLabel, slider.maxLabel] : []
+            Text {
+                required property string modelData
+                required property int index
+                x: index === 0 ? 0 : parent.width - width
+                y: 29
+                text: modelData
+                color: slider.theme.fgMuted
+                font.family: slider.theme.uiFontFamily
+                font.pixelSize: 10
+            }
+        }
 
         Item {
             anchors.left: parent.left
@@ -76,7 +96,7 @@ Item {
             Text {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: slider.muted ? "Muted" : Math.round(slider.clamped * 100) + "%"
+                text: slider.muted ? "Muted" : slider.valueText !== "" ? slider.valueText : Math.round(slider.clamped * 100) + "%"
                 color: slider.muted ? slider.theme.danger : slider.theme.fg
                 font.family: slider.theme.uiFontFamily
                 font.pixelSize: 10
@@ -117,7 +137,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 function apply(mx) {
                     var next = Math.min(1, Math.max(0, mx / Math.max(1, trackBg.width)));
-                    slider.value = next;
+                    // The owner holds the value: assigning it here would break its binding.
                     slider.valueEdited(next);
                 }
                 onPressed: mouse => apply(mouse.x)

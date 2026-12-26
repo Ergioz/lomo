@@ -1,4 +1,4 @@
-# The colour pairs whose WCAG contrast `lomo uidb contrast` measures on the real NotchTheme of every sample theme, in dark and light: `label | foreground | background`; a foreground may be a token, `token@alpha` (blended over the background) or `#hex`.
+# The colour pairs whose WCAG contrast `lomo uidb contrast` measures on the real NotchTheme of every sample theme, in dark and light: `label | foreground | background`; a foreground may be a token, `token@alpha` (blended over the background) or `#hex`, a background a token or `#hex` (a photo under a scrim).
 current item tone against the card | softHover | softCard
 current item tone against the track or button fill | softHover | softDeep
 selected segment, current item against selected | softAccentFill | softAccent
@@ -64,3 +64,43 @@ pill test on fg@0.18 against softAccent | fg@0.18 | softAccent
 pill test on fg@0.22 against softAccent | fg@0.22 | softAccent
 pill test on accent@0.35 against softAccent | accent@0.35 | softAccent
 pill test on accent@0.45 against softAccent | accent@0.45 | softAccent
+series accent against secondary (stacked bar neighbours) | accent | secondary
+series accent against success (stacked bar neighbours) | accent | success
+series secondary against success (stacked bar neighbours) | secondary | success
+series success against warning (stacked bar neighbours) | success | warning
+series secondary on the card | secondary | softCard
+series secondary on the track | secondary | softTrack
+series accent on the track | accent | softTrack
+series success on the track | success | softTrack
+series warning on the track | warning | softTrack
+series ramp accent at 0.72 on the track | accent@0.72 | softTrack
+series ramp accent at 0.52 on the track | accent@0.52 | softTrack
+series ramp accent at 0.36 on the track | accent@0.36 | softTrack
+series 1 against series 2 (stacked bar neighbours) | series1 | series2
+series 2 against series 3 (stacked bar neighbours) | series2 | series3
+series 3 against series 4 (stacked bar neighbours) | series3 | series4
+series 1 on the track | series1 | softTrack
+series 2 on the track | series2 | softTrack
+series 3 on the track | series3 | softTrack
+series 4 on the track | series4 | softTrack
+series 1 on the card | series1 | softCard
+series 2 on the card | series2 | softCard
+series 3 on the card | series3 | softCard
+series 4 on the card | series4 | softCard
+free pill (softTrack) on the card | softTrack | softCard
+scrim white title over white cover, flat 58 | #f9f9f9 | #6b6b6b
+scrim white artist 74 over white cover, flat 58 | #d9d9d9 | #6b6b6b
+media hero title on the live card | fg | softAccent
+media hero artist on the live card | fgMuted | softAccent
+waveform on today's pill over a white cover (dark) | accent | #737373
+waveform on today's pill over a black cover (light) | accent | #d1d1d1
+temperature cold on the track | tempCold | softTrack
+temperature cool on the track | tempCool | softTrack
+temperature mild on the track | tempMild | softTrack
+temperature warm on the track | tempWarm | softTrack
+temperature hot on the track | tempHot | softTrack
+night kelvin warm deep on the track | warmDeep | softTrack
+night kelvin warm mid on the track | warmMid | softTrack
+night kelvin warm soft on the track | warmSoft | softTrack
+night kelvin cool day on the track | coolDay | softTrack
+night window on the track | accent | softTrack

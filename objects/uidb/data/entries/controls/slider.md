@@ -22,12 +22,14 @@ Used for volume, microphone, brightness, and Theme Night/Studio adjustments. Dro
 ## Imposes
 - Track is `10px` high (`radius: 5`) with a flat `accent` fill on `softTrack`: no gradient and no floating thumb.
 - Percentage readout uses tabular numerals (`tnum: 1`), `10px` semibold.
+- A scale whose ends mean something a number does not say (colour temperature) names both ends under the bar (`minLabel`, `maxLabel`: `10px` `fgMuted`, left and right aligned with the bar) and shows the value in its unit (`valueText`); the row is then `42` (a chosen exception to the size scale: `30` + a `12` label line; decided 2026-12-26, research `night-temperature.md`). No gradient, no value-coloured fill. A plain percentage has no end labels.
 - Icon well is `r6` (not `r8`) with a `16px` glyph (not `14px`).
 - When `canMute` is true (interactive icon-only well), the well has a `UiTooltip` (`"Mute"` / `"Unmute"`, 500 ms pointer delay) and follows `interaction-states` pressed feedback (`0.98` scale + `10%` `fg` layer).
 - Row focus uses the standard `2px` left `accent` bar (`radius: 1`), not `3px`, and does not tint the icon well `softAccent` (added 2026-12-24 during Control Center audit).
 
 ## Drift
 - `objects/uikit/qml/NotchSlimSlider.qml` still uses a `6px` `accent -> secondary` gradient track, a `12px` white circular thumb, an `r8` icon well, a `14px` glyph, `leftMargin: 10`, a `3px` focus bar (`softAccent` well tint), no pressed feedback on the icon well, and no `UiTooltip` on the `Volume`/`Microphone` mute buttons.
+- `IslandThemeNight.qml` uses `UiSlider` for all three sliders (migrated 2026-12-26); `IslandThemeStudio.qml` was not checked.
 - `UiSlider` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet

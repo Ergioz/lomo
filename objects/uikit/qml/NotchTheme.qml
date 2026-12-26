@@ -70,6 +70,24 @@ QtObject {
     readonly property color secondary: isLight
         ? clampForLight(sourceTheme.secondary, 0.46)
         : liftForBlack(sourceTheme.secondary, 0.58)
+    // Categorical series (entry `series-palette`, chosen 2026-12-26 option D of the series-palette prototype): the accent's hue turned by 0, 90, 180 and 270 degrees, with the accent's saturation and lightness (HSL), for the segments of a stacked bar and the dots of its legend, in the order of the data. Not semantic: never a state.
+    function seriesColor(step) {
+        const h = accent.hslHue < 0 ? 0 : accent.hslHue;
+        return Qt.hsla((h + step * 0.25) % 1, accent.hslSaturation, accent.hslLightness, 1);
+    }
+    readonly property color series1: seriesColor(0)
+    readonly property color series2: seriesColor(1)
+    readonly property color series3: seriesColor(2)
+    readonly property color series4: seriesColor(3)
+    // Temperature scale (entry `range-bar`), cold to hot, fixed: the same temperature has the same colour in every week and theme.
+    readonly property color tempCold: isLight ? "#2563c9" : "#6ea8fe"
+    readonly property color tempCool: isLight ? "#0e8190" : "#5cd0d6"
+    readonly property color tempMild: isLight ? "#8a7100" : "#f2d45c"
+    readonly property color tempWarm: isLight ? "#c2590a" : "#ff9f52"
+    readonly property color tempHot: isLight ? "#c22f2f" : "#ff6b6b"
+    function temperatureColor(celsius) {
+        return celsius < 5 ? tempCold : celsius < 12 ? tempCool : celsius < 19 ? tempMild : celsius < 26 ? tempWarm : tempHot;
+    }
     readonly property color border: withAlpha(fg, isLight ? 0.12 : 0.16)
     readonly property color borderMuted: withAlpha(fg, isLight ? 0.18 : 0.24)
     readonly property color stroke: withAlpha(accent, isLight ? 0.22 : 0.18)

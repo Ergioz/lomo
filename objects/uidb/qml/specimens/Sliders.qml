@@ -42,6 +42,17 @@ Item {
             UiSlider {
                 width: parent.width
                 theme: root.theme
+                icon: "light_mode"
+                label: "Temperature"
+                value: 0.39
+                valueText: Math.round((2400 + clamped * 3600) / 100) * 100 + "K"
+                minLabel: "2400K Warm"
+                maxLabel: "6000K Daylight"
+            }
+
+            UiSlider {
+                width: parent.width
+                theme: root.theme
                 icon: "mic_off"
                 label: "Microphone"
                 value: 0.5

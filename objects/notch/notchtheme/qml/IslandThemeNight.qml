@@ -23,7 +23,7 @@ Item {
         // 1. Unified Night Mode + Auto Schedule Bento Card (Focus 0..4)
         Rectangle {
             width: parent.width
-            height: 230
+            height: 252
             radius: 12
             color: tab.nightLive ? host.softWarm : theme.softCard
 
@@ -120,13 +120,47 @@ Item {
                     }
                 }
 
-                // Focus 1: Kelvin spectrum slider (8-ray sun glyph)
+                // Focus 1: Kelvin slider (entry `slider` with named ends)
                 Item {
                     width: parent.width
-                    height: 28
+                    height: 42
 
                     Rectangle {
                         visible: host.keyNav && host.displayFocusIndex === 1
+                        anchors.left: parent.left
+                        anchors.leftMargin: -7
+                        y: 8
+                        width: 2
+                        height: 14
+                        radius: 1
+                        color: theme.accent
+                    }
+
+                    // UiSlider insets its well by 2 and its bar by 4: widen it to line up with the rows around it.
+                    UiSlider {
+                        x: -2
+                        width: parent.width + 6
+                        theme: host.theme
+                        icon: "light_mode"
+                        label: "Temperature"
+                        value: (host.nightKelvin - 2400) / 3600
+                        valueText: host.nightKelvin + "K"
+                        minLabel: "2400K Warm"
+                        maxLabel: "6000K Daylight"
+                        onValueEdited: v => {
+                            host.displayFocusIndex = 1;
+                            host.updateDisplayState({ nightKelvin: Math.round((2400 + v * 3600) / 100) * 100, nightMode: true });
+                        }
+                    }
+                }
+
+                // Focus 2: Gamma dimming slider
+                Item {
+                    width: parent.width
+                    height: 30
+
+                    Rectangle {
+                        visible: host.keyNav && host.displayFocusIndex === 2
                         anchors.left: parent.left
                         anchors.leftMargin: -7
                         anchors.verticalCenter: parent.verticalCenter
@@ -136,108 +170,18 @@ Item {
                         color: theme.accent
                     }
 
-                    Rectangle {
-                        id: kIcon
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 26
-                        height: 26
-                        radius: 6
-                        color: theme.softDeep
-
-                        UiIcon {
-                            anchors.centerIn: parent
-                            theme: host.theme
-                            name: "light_mode"
-                            color: theme.fg
-                            size: 16
+                    UiSlider {
+                        x: -2
+                        width: parent.width + 6
+                        theme: host.theme
+                        icon: "contrast"
+                        label: "Dimming (gamma)"
+                        value: (host.nightGamma - 0.60) / 0.40
+                        onValueEdited: v => {
+                            host.clearKeyNav();
+                            const g = Math.round((0.60 + v * 0.40) * 50) / 50;
+                            host.updateDisplayState({ nightGamma: g, nightMode: true });
                         }
-                    }
-
-                    Item {
-                        anchors.left: kIcon.right
-                        anchors.leftMargin: 8
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-
-                        Text {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            text: "Temperature"
-                            color: theme.fgMuted
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontCaption
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            text: host.nightKelvin + "K"
-                            color: theme.fg
-                            font.family: theme.uiFontFamily
-                            font.pixelSize: NotchMetrics.fontCaption
-                            font.weight: Font.DemiBold
-                            font.features: ({ "tnum": 1 })
-                        }
-
-                        Item {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            height: 14
-
-                            Rectangle {
-                                id: kTrack
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                height: 6
-                                radius: 3
-                                color: theme.warmMid
-                            }
-
-                            Rectangle {
-                                readonly property real norm: Math.min(1, Math.max(0, (host.nightKelvin - 2400) / 3600))
-                                width: 12
-                                height: 12
-                                radius: 6
-                                color: theme.knob
-                                border.width: theme.isLight ? 1 : 0 // audit-ok: knob ring
-                                border.color: theme.withAlpha(theme.fg, 0.4) // audit-ok: knob ring
-                                anchors.verticalCenter: kTrack.verticalCenter
-                                x: Math.min(Math.max(0, kTrack.width - width), Math.max(0, kTrack.width * norm - width / 2))
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.topMargin: -6
-                                cursorShape: Qt.PointingHandCursor
-                                function apply(mx) {
-                                    host.displayFocusIndex = 1;
-                                    const t = Math.min(1, Math.max(0, mx / Math.max(1, kTrack.width)));
-                                    const k = Math.round((2400 + t * 3600) / 100) * 100;
-                                    host.updateDisplayState({ nightKelvin: k, nightMode: true });
-                                }
-                                onPressed: mouse => apply(mouse.x)
-                                onPositionChanged: mouse => { if (pressed) apply(mouse.x); }
-                            }
-                        }
-                    }
-                }
-
-                // Focus 2: Gamma dimming slider (NotchSlimSlider with contrast glyph)
-                NotchSlimSlider {
-                    width: parent.width
-                    theme: host.theme
-                    highlighted: host.keyNav && host.displayFocusIndex === 2
-                    icon: "contrast"
-                    label: "Dimming (gamma)"
-                    value: Math.min(1, Math.max(0, (host.nightGamma - 0.60) / 0.40))
-                    onValueEdited: v => {
-                        host.clearKeyNav();
-                        const g = Math.round((0.60 + v * 0.40) * 50) / 50;
-                        host.updateDisplayState({ nightGamma: g, nightMode: true });
                     }
                 }
 
@@ -320,150 +264,41 @@ Item {
                     }
                 }
 
-                Item {
+                UiScheduleBar {
                     width: parent.width
-                    height: 12
-                    opacity: host.scheduleAuto ? 1.0 : 0.35
-
-                    Rectangle {
-                        id: tlTrack
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 6
-                        radius: 3
-                        color: theme.warmMid
-                    }
-
-                    Rectangle {
-                        width: 12
-                        height: 12
-                        radius: 6
-                        color: theme.knob
-                        border.width: 2 // audit-ok: knob ring
-                        border.color: theme.bg // audit-ok: knob ring
-                        anchors.verticalCenter: tlTrack.verticalCenter
-                        x: Math.min(Math.max(0, tlTrack.width - width), tlTrack.width * host.timeToFraction(host.scheduleStart) - width / 2)
-                    }
-
-                    Rectangle {
-                        width: 12
-                        height: 12
-                        radius: 6
-                        color: theme.knob
-                        border.width: 2 // audit-ok: knob ring
-                        border.color: theme.accent // audit-ok: knob ring
-                        anchors.verticalCenter: tlTrack.verticalCenter
-                        x: Math.min(Math.max(0, tlTrack.width - width), tlTrack.width * host.timeToFraction(host.scheduleEnd) - width / 2)
-                    }
+                    theme: host.theme
+                    start: Math.round(host.timeToFraction(host.scheduleStart) * 1440)
+                    end: Math.round(host.timeToFraction(host.scheduleEnd) * 1440)
+                    enabled: host.scheduleAuto
                 }
 
                 Row {
                     width: parent.width
                     spacing: 6
-                    opacity: host.scheduleAuto ? 1.0 : 0.45
 
                     Repeater {
                         model: [
-                            { key: "scheduleStart", label: "Start", value: host.scheduleStart, minusCol: 0, plusCol: 1 },
-                            { key: "scheduleEnd",   label: "End",   value: host.scheduleEnd,   minusCol: 2, plusCol: 3 }
+                            { key: "scheduleStart", label: "Start", minusCol: 0, plusCol: 1 },
+                            { key: "scheduleEnd",   label: "End",   minusCol: 2, plusCol: 3 }
                         ]
-                        delegate: Rectangle {
+                        delegate: UiTimeStepper {
+                            id: stepper
                             required property var modelData
-                            readonly property bool minusFocused: host.keyNav && host.displayFocusIndex === 4 && host.scheduleStepperCol === modelData.minusCol
-                            readonly property bool plusFocused: host.keyNav && host.displayFocusIndex === 4 && host.scheduleStepperCol === modelData.plusCol
-                            readonly property bool pillFocused: minusFocused || plusFocused
+                            readonly property bool keyed: host.keyNav && host.displayFocusIndex === 4
                             width: (parent.width - 6) / 2
-                            height: 30
-                            radius: 6
-                            color: theme.softDeep
-
-                            Text {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.label
-                                color: pillFocused ? theme.fg : theme.fgMuted
-                                font.family: theme.uiFontFamily
-                                font.pixelSize: NotchMetrics.fontCaption
-                                font.weight: Font.Medium
-                            }
-
-                            Row {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 4
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 4
-
-                                Rectangle {
-                                    width: 22
-                                    height: 22
-                                    radius: 4
-                                    color: (minusMouse.containsMouse || minusFocused) ? theme.softHover : theme.softClear
-                                    scale: minusMouse.pressed ? 0.98 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                    Rectangle { visible: minusFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 12; radius: 1; color: theme.accent }
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "−"
-                                        color: theme.fg
-                                        font.pixelSize: NotchMetrics.fontBody
-                                        font.weight: Font.Bold
-                                    }
-                                    MouseArea {
-                                        id: minusMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            host.clearKeyNav();
-                                            host.scheduleStepperCol = modelData.minusCol;
-                                            const patch = { scheduleAuto: true };
-                                            patch[modelData.key] = host.stepTime(modelData.value, -15);
-                                            host.updateDisplayState(patch);
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.value
-                                    color: theme.fg
-                                    font.family: theme.uiFontFamily
-                                    font.pixelSize: NotchMetrics.fontBody
-                                    font.weight: Font.Bold
-                                    font.features: ({ "tnum": 1 })
-                                }
-
-                                Rectangle {
-                                    width: 22
-                                    height: 22
-                                    radius: 4
-                                    color: (plusMouse.containsMouse || plusFocused) ? theme.softHover : theme.softClear
-                                    scale: plusMouse.pressed ? 0.98 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                    Rectangle { visible: plusFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 12; radius: 1; color: theme.accent }
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "+"
-                                        color: theme.fg
-                                        font.pixelSize: NotchMetrics.fontBody
-                                        font.weight: Font.Bold
-                                    }
-                                    MouseArea {
-                                        id: plusMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            host.clearKeyNav();
-                                            host.scheduleStepperCol = modelData.plusCol;
-                                            const patch = { scheduleAuto: true };
-                                            patch[modelData.key] = host.stepTime(modelData.value, 15);
-                                            host.updateDisplayState(patch);
-                                        }
-                                    }
-                                }
+                            theme: host.theme
+                            label: modelData.label
+                            // Stepping a time turns the schedule on, so the buttons stay usable while it is off.
+                            dimmed: !host.scheduleAuto
+                            minutes: Math.round(host.timeToFraction(host[modelData.key]) * 1440)
+                            earlierCurrent: keyed && host.scheduleStepperCol === modelData.minusCol
+                            laterCurrent: keyed && host.scheduleStepperCol === modelData.plusCol
+                            onStepped: delta => {
+                                host.clearKeyNav();
+                                host.scheduleStepperCol = delta < 0 ? stepper.modelData.minusCol : stepper.modelData.plusCol;
+                                const patch = { scheduleAuto: true };
+                                patch[stepper.modelData.key] = host.stepTime(host[stepper.modelData.key], delta);
+                                host.updateDisplayState(patch);
                             }
                         }
                     }
@@ -474,7 +309,7 @@ Item {
         // 2. Paper / Reading Filter Card (Focus 5=Toggle, 6=Sepia/E-Ink, 7=Strength)
         Rectangle {
             width: parent.width
-            height: 126
+            height: 128
             radius: 12
             color: host.paperMode ? host.softPaper : theme.softCard
 
@@ -587,18 +422,34 @@ Item {
                     }
                 }
 
-                // Focus 7: Dedicated Paper Strength slider row (matching Night Mode sliders)
-                NotchSlimSlider {
+                // Focus 7: Paper strength slider
+                Item {
                     width: parent.width
-                    theme: host.theme
-                    highlighted: host.keyNav && host.displayFocusIndex === 7
-                    icon: "sliders"
-                    label: "Paper Strength"
-                    value: Math.min(1, Math.max(0, (host.paperStrength - 0.20) / 0.80))
-                    onValueEdited: v => {
-                        host.clearKeyNav();
-                        const s = Math.round((0.20 + v * 0.80) * 20) / 20;
-                        host.updateDisplayState({ paperStrength: s, paperMode: true });
+                    height: 30
+
+                    Rectangle {
+                        visible: host.keyNav && host.displayFocusIndex === 7
+                        anchors.left: parent.left
+                        anchors.leftMargin: -7
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2
+                        height: 14
+                        radius: 1
+                        color: theme.accent
+                    }
+
+                    UiSlider {
+                        x: -2
+                        width: parent.width + 6
+                        theme: host.theme
+                        icon: "tune"
+                        label: "Paper Strength"
+                        value: (host.paperStrength - 0.20) / 0.80
+                        onValueEdited: v => {
+                            host.clearKeyNav();
+                            const s = Math.round((0.20 + v * 0.80) * 20) / 20;
+                            host.updateDisplayState({ paperStrength: s, paperMode: true });
+                        }
                     }
                 }
             }

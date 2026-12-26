@@ -358,8 +358,8 @@ Item {
         if (tabIndex === tabStudio) {
             return chrome + headerBlock + 362 + 6 + hint2;
         }
-        // 230 (unified Night Mode + Auto Schedule) + 8 + 126 (Paper Filter + dedicated strength slider) + 8 + hint2
-        return chrome + headerBlock + 364 + 8 + hint2;
+        // 252 (unified Night Mode + Auto Schedule) + 8 + 128 (Paper Filter + dedicated strength slider) + 8 + hint2
+        return chrome + headerBlock + 388 + 8 + hint2;
     }
 
     readonly property real contentHeight: preferredHeight - 66

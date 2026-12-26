@@ -34,7 +34,7 @@ ShellRoot {
                     const src = Object.assign({ name: t.id, mode: mode }, t[mode]);
                     const th = themeComponent.createObject(root, { sourceTheme: src, withAlpha: UiDbState.withAlpha });
                     for (const r of rows) {
-                        const bg = th[r[2]];
+                        const bg = r[2].startsWith("#") ? Qt.color(r[2]) : th[r[2]];
                         const fg = root.paint(th, r[1], bg);
                         console.log("CONTRAST|" + t.id + "|" + mode + "|" + r[0] + "|" + root.ratio(fg, bg).toFixed(2));
                     }

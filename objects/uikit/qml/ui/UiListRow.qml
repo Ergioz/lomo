@@ -23,7 +23,15 @@ Item {
     // Busy (waiting for an action to finish, entry `list-row`, chosen 2026-12-23 option C): trailing 10px `fgMuted` label + rotating 16px `accent` spinner at full opacity; clicks are blocked.
     property bool busy: false
     property string busyText: ""
+    // Drillable (entry `list-row`, decided 2026-12-26 option A of the chevron prototype): the row opens a detail page. A bare 16 `chevron_right` at the right edge (8 from it), quiet at rest, and a 22 x 22 pill (radius 4, `fg` at 16 percent) only while the pointer is on the chevron's own 30 wide target; the tooltip `Details` with the key `↵` follows the entry `tooltip`. The click on the row keeps its own action.
+    // Two-line (entry `list-row`, decided 2026-12-26 option B of the settings-row prototype): a setting with a switch whose one-line description must be read at rest. The row is 38 high (the size scale's large step, like the tile) with the title over the description (10px `fgMuted`, cut with an ellipsis). The `detail` after the title is not drawn on such a row.
+    property string subtitle: ""
+    property bool drillable: false
+    property string drillLabel: "Details"
+    readonly property bool chevronHot: enabled && drillable && chevron.containsMouse
     default property alias trailing: slot.data
+
+    signal drilldown()
 
     // The pointer moved over the row (the owner makes it current), the pointer left it; the row was clicked.
     signal pointerMoved()
@@ -35,7 +43,7 @@ Item {
     opacity: enabled ? 1 : 0.5
     readonly property bool keyLit: keyboardFocused && enabled
     readonly property bool lit: (current || keyboardFocused) && enabled
-    height: 30
+    height: subtitle !== "" ? 38 : 30
 
     Rectangle {
         anchors.fill: parent
@@ -81,10 +89,21 @@ Item {
     Item {
         anchors.left: well.right
         anchors.leftMargin: 8
-        anchors.right: row.busy ? busyRow.left : (row.selected ? selectedMark.left : (slot.children.length > 0 ? slot.left : parent.right))
+        anchors.right: row.busy ? busyRow.left : (row.selected ? selectedMark.left : (slot.children.length > 0 ? slot.left : edge.right))
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        height: titleText.implicitHeight
+        height: titleText.implicitHeight + (row.subtitle !== "" ? subText.implicitHeight : 0)
+        Text {
+            id: subText
+            visible: row.subtitle !== ""
+            anchors.top: titleText.bottom
+            width: parent.width
+            text: row.subtitle
+            elide: Text.ElideRight
+            color: row.theme.fgMuted
+            font.family: row.theme.uiFontFamily
+            font.pixelSize: 10
+        }
         Text {
             id: titleText
             width: Math.min(implicitWidth, parent.width)
@@ -96,7 +115,7 @@ Item {
             font.weight: row.selected ? Font.DemiBold : Font.Medium
         }
         Text {
-            visible: row.lit && row.detail !== ""
+            visible: row.lit && row.detail !== "" && row.subtitle === ""
             anchors.left: titleText.right
             anchors.right: parent.right
             anchors.baseline: titleText.baseline
@@ -108,10 +127,19 @@ Item {
         }
     }
 
+    // The right edge of the trailing content: the row's edge, or the chevron's left side when the row is drillable.
+    Item {
+        id: edge
+        anchors.right: parent.right
+        anchors.rightMargin: row.drillable ? 24 : 0
+        width: 0
+        height: 0
+    }
+
     UiIcon {
         id: selectedMark
         visible: row.selected && !row.busy
-        anchors.right: parent.right
+        anchors.right: edge.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         theme: row.theme
@@ -122,7 +150,7 @@ Item {
     Row {
         id: slot
         visible: !row.busy
-        anchors.right: row.selected ? selectedMark.left : parent.right
+        anchors.right: row.selected ? selectedMark.left : edge.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
@@ -130,7 +158,7 @@ Item {
     Row {
         id: busyRow
         visible: row.busy
-        anchors.right: parent.right
+        anchors.right: edge.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4
@@ -170,5 +198,60 @@ Item {
         onPositionChanged: row.pointerMoved()
         onExited: row.pointerLeft()
         onClicked: if (!row.busy) row.clicked()
+    }
+
+    // The drill chevron: the pill lights only under the pointer on the chevron, never the row; the glyph is `fg` while the row is lit.
+    Rectangle {
+        visible: row.chevronHot
+        x: row.width - 8 - 16 - 3
+        anchors.verticalCenter: parent.verticalCenter
+        width: 22
+        height: 22
+        radius: 4
+        color: Qt.rgba(row.theme.fg.r, row.theme.fg.g, row.theme.fg.b, 0.16)
+    }
+    UiIcon {
+        visible: row.drillable
+        x: row.width - 8 - 16
+        anchors.verticalCenter: parent.verticalCenter
+        theme: row.theme
+        name: "chevron_right"
+        size: 16
+        color: (row.lit || row.chevronHot) ? row.theme.fg : row.theme.fgMuted
+    }
+    // Its own target: 30 wide at the right edge, above the row's click.
+    MouseArea {
+        id: chevron
+        visible: row.drillable
+        enabled: row.drillable && row.enabled
+        x: row.width - 30
+        width: 30
+        height: parent.height
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: row.drilldown()
+        onExited: tipWait.stop()
+        onContainsMouseChanged: {
+            tipWait.stop();
+            tipShown = false;
+            if (containsMouse) tipWait.start();
+        }
+    }
+    // The tooltip (entry `tooltip`): 500 ms for the pointer.
+    property bool tipShown: false
+    Timer {
+        id: tipWait
+        interval: 500
+        onTriggered: row.tipShown = chevron.containsMouse
+    }
+    UiTooltip {
+        theme: row.theme
+        shown: row.tipShown && row.chevronHot
+        label: row.drillLabel
+        keys: "↵"
+        anchorX: row.width - 30
+        anchorY: 0
+        anchorW: 30
+        anchorH: row.height
     }
 }

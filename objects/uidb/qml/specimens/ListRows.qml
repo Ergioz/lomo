@@ -45,6 +45,13 @@ Rectangle {
             }
             UiListRow {
                 theme: spec.theme
+                icon: "bluetooth"
+                title: "MX Keys"
+                drillable: true
+                UiNotice { theme: spec.theme; text: "Paired · 64%" }
+            }
+            UiListRow {
+                theme: spec.theme
                 icon: "notifications_off"
                 title: "Do not disturb"
                 enabled: false
@@ -64,6 +71,25 @@ Rectangle {
                     selected: index === 1
                     current: index === 2
                 }
+            }
+        }
+        // The two-line settings row: the description under the title, a switch at the right.
+        Column {
+            width: parent.width
+            UiListRow {
+                theme: spec.theme
+                icon: "shield"
+                title: "Kill Switch"
+                subtitle: "Block traffic if VPN drops"
+                UiSwitch { theme: spec.theme; checked: true }
+            }
+            UiListRow {
+                theme: spec.theme
+                icon: "lan"
+                title: "LAN Discovery"
+                subtitle: "Allow local network devices"
+                current: true
+                UiSwitch { theme: spec.theme; checked: false }
             }
         }
     }

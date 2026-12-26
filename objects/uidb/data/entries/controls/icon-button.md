@@ -15,14 +15,14 @@ An icon button runs an action that a glyph names well enough (refresh, add, sear
 ## Follows
 - Size scale: a square 26 (small) in dense places and in a card, 30 (medium) otherwise.
 - Corner radius: 6 in a notch card, 4 in a window, like the text button.
-- Interaction states: the current item (pointer or keys, one look) is the soft tone with the glyph in `fg`, no line; pressed is a 10 percent layer and 0.98; disabled is 0.5 and takes the pointer and the keys away.
+- Interaction states: the current item (pointer or keys, one look) is the soft tone with the glyph in `fg`; the keys add the 2px accent line on the left edge (entry `interaction-states`); pressed is a 10 percent layer and 0.98; disabled is 0.5 and takes the pointer and the keys away.
 - Icon style: an outlined glyph, 16 (the small icon size).
 - Tooltip: the name shows below it after 500 ms (at once with the keys).
 - Button: the same rest look, a `softDeep` fill.
 
 ## Imposes
 - A `softDeep` fill at rest (chosen by the user over no fill and over a filled main action), the glyph in `fgMuted`; no outline, no gradient, no ring.
-- Current item: the `softHover` tone and the glyph in `fg`.
+- Current item: the `softHover` tone and the glyph in `fg`; reached with the keys it also has the 2px `accent` line on the left edge, the pointer never draws it (entry `interaction-states`).
 - A `label` always: the accessible name and the tooltip text. An icon button without one is not allowed.
 - Tones (chosen 2026-12-22, option C of the tones prototype: the glyph colour only, nothing filled): `muted` (default), `accent` for the main action of a view and for a highlighted one, `danger` for a destructive action, `success` for a start. A tone changes the glyph colour and nothing else: the fill at rest is always `softDeep`, there is no accent fill and no gradient. The main action is therefore an accent glyph (4.29:1 on the fill in light, a glyph needs 3:1), no stronger than a highlighted secondary. The `fg` tone and `emphasis` of today go.
 - On (the on state of a view switch: the sidebar open, a list grouped, a radio on; chosen 2026-12-22 as option D of the on-state prototype, then the line removed the same day, so the look is option A): a `softAccent` fill and the glyph in accent, no line. It is told from the accent tone (the main action: a glyph in accent on the neutral fill) by the fill. The current item (hover or keys) shows the `softHover` tone but keeps the accent glyph. `UiIconButton` does it with `on: true`; the owner sets it. It is a state, not a choice: one button can be on while others are off.
