@@ -72,32 +72,34 @@ NotchViewPane {
             spacing: 6
 
             // 1. Wi-Fi
-            NotchTile {
+            UiTile {
+                width: (parent.width - 6) / 2
                 theme: host.theme
                 icon: "wifi"
                 title: "Wi-Fi"
                 active: Networking.wifiEnabled
-                available: host.wifiDevice !== null
-                kbdFocused: host.controlFocusIndex === 0
-                statusText: {
+                enabled: host.wifiDevice !== null
+                current: host.controlFocusIndex === 0
+                status: {
                     if (!host.wifiDevice) return "N/A";
                     if (!Networking.wifiEnabled) return "Off";
                     return host.activeWifiNetwork ? host.activeWifiNetwork.name : "Not connected";
                 }
                 onToggled: RuntimeMode.toggleWifi()
-                onDrilldownClicked: host.openSubView("wifi")
+                onDrilldown: host.openSubView("wifi")
             }
 
             // 2. Bluetooth
-            NotchTile {
+            UiTile {
+                width: (parent.width - 6) / 2
                 theme: host.theme
                 icon: "bluetooth"
                 title: "Bluetooth"
                 readonly property bool btOn: host.btAdapter !== null && host.btAdapter.enabled
                 active: btOn
-                available: host.btAdapter !== null
-                kbdFocused: host.controlFocusIndex === 1
-                statusText: {
+                enabled: host.btAdapter !== null
+                current: host.controlFocusIndex === 1
+                status: {
                     if (!host.btAdapter) return "N/A";
                     if (!btOn) return "Off";
                     const devs = host.connectedBtDevices;
@@ -114,7 +116,7 @@ NotchViewPane {
                 onToggled: {
                     if (host.btAdapter) host.btAdapter.enabled = !host.btAdapter.enabled;
                 }
-                onDrilldownClicked: host.openSubView("bluetooth")
+                onDrilldown: host.openSubView("bluetooth")
             }
         }
 

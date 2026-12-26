@@ -5,6 +5,7 @@
 // owner decides what happens (select, open the calendar).
 import QtQuick
 import "../../../uikit/qml"
+import "../../../uikit/qml/ui"
 
 Item {
     id: grid
@@ -63,8 +64,8 @@ Item {
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            NotchIconButton { theme: grid.theme; icon: "chevron_left"; size: 24; onClicked: grid.monthStep(-1) }
-            NotchIconButton { theme: grid.theme; icon: "chevron_right"; size: 24; onClicked: grid.monthStep(1) }
+            UiIconButton { theme: grid.theme; icon: "chevron_left"; onClicked: grid.monthStep(-1) }
+            UiIconButton { theme: grid.theme; icon: "chevron_right"; onClicked: grid.monthStep(1) }
         }
     }
 
@@ -130,7 +131,7 @@ Item {
                     anchors.centerIn: parent
                     width: 30
                     height: grid.cellHeight - 2
-                    radius: 8
+                    radius: 6
                     color: cell.isToday ? grid.theme.accent
                         : cell.isSelected ? grid.theme.softAccent
                         : cellMouse.containsMouse ? grid.theme.currentFill(cell) : grid.theme.softClear

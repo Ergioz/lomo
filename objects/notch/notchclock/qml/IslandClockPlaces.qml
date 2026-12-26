@@ -122,7 +122,7 @@ Item {
                             required property int index
                             readonly property bool selected: modelData.id === panel.selectedPlace
                             readonly property bool focused: panel.placesKeyNav && panel.listFocus === index
-                            readonly property bool rowHovered: rowMouse.containsMouse || trashBtn.hovered
+                            readonly property bool rowHovered: rowMouse.containsMouse || trashBtn.hot
                             readonly property var cur: places.tempOf(modelData.id)
                             readonly property var offset: places.offsetOf(modelData.id)
                             width: placeColumn.width
@@ -241,7 +241,7 @@ Item {
                                     font.pixelSize: NotchMetrics.fontCaption
                                 }
                             }
-                            NotchIconButton {
+                            UiIconButton {
                                 id: trashBtn
                                 visible: row.focused || row.rowHovered
                                 anchors.right: parent.right
@@ -251,7 +251,6 @@ Item {
                                 icon: "delete"
                                 label: "Remove place"
                                 tone: "danger"
-                                size: 26
                                 onClicked: {
                                     panel.placesKeyNav = false;
                                     panel.removePlace(row.modelData.id);
@@ -359,7 +358,7 @@ Item {
                                 elide: Text.ElideRight
                             }
                         }
-                        NotchIconButton {
+                        UiIconButton {
                             anchors.right: parent.right
                             anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
@@ -367,8 +366,6 @@ Item {
                             icon: "plus"
                             label: "Add place"
                             tone: "accent"
-                            size: 26
-                            emphasis: result.focused
                             onClicked: panel.addPlace(result.modelData)
                         }
                     }

@@ -490,10 +490,9 @@ Item {
                             onClicked: appRow.triggerOpen()
                         }
 
-                        NotchIconButton {
+                        UiIconButton {
                             visible: appRow.modelData.hasMenu
                             theme: view.theme
-                            size: 26
                             icon: "menu"
                             label: "Menu"
                             keys: "M"
@@ -506,9 +505,8 @@ Item {
                             }
                         }
 
-                        NotchIconButton {
+                        UiIconButton {
                             theme: view.theme
-                            size: 26
                             icon: "close"
                             label: appRow.quitArmed ? "Confirm quit" : "Quit"
                             keys: "K"

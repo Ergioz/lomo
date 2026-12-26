@@ -13,6 +13,7 @@ import Quickshell
 import Quickshell.Io
 import "uigallery/qml"
 import "uikit/qml"
+import "uikit/qml/ui"
 
 ShellRoot {
     id: root
@@ -75,15 +76,15 @@ ShellRoot {
         color: UiKitState.chrome.mixColors(UiKitState.chrome.bg, UiKitState.chrome.fg, 0.16)
 
         // Shows and hides the side menu.
-        NotchIconButton {
+        UiIconButton {
+            dense: false
             id: menuButton
             x: 20
             y: 12
             visible: !UiKitState.bare
             theme: UiKitState.chrome
             icon: "menu"
-            size: 28
-            toggled: UiKitState.sidebarOpen
+            on: UiKitState.sidebarOpen
             onClicked: UiKitState.sidebarOpen = !UiKitState.sidebarOpen
         }
 

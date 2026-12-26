@@ -33,7 +33,7 @@ slot {
   padding: 6px 0;
 }
 
-/* Opened, a group is one icon bar: a 38px well with the buttons in a row, like `NotchIconBar`. */
+/* Opened, a group is one icon bar: a 38px well with the buttons in a row, like `UiIconBar`. */
 :host([expanded]) .lomo-group {
   flex-direction: row;
   justify-content: center;

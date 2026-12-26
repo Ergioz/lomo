@@ -2,7 +2,7 @@
 //   - Live throughput hero card (down/up rates + session totals + flat Shapes sparkline).
 //   - 2-column Bento row: Wi-Fi link (SSID, dBm, band/channel, link rate) and
 //     Route & Ping (local IP copyable via wl-copy, gateway, clickable Ping pill).
-//   - UiTextField search + Interfaces / Apps NotchIconButtons + scrollable list with UiScrollbar.
+//   - UiTextField search + Interfaces / Apps UiIconButtons + scrollable list with UiScrollbar.
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
@@ -496,25 +496,23 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "lan"
                     label: "Interfaces"
                     keys: "1"
-                    toggled: view.netTab === "interfaces"
+                    on: view.netTab === "interfaces"
                     onClicked: {
                         view.clearKeyNav();
                         view.netTab = "interfaces";
                     }
                 }
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "apps"
                     label: "Active apps"
                     keys: "2"
-                    toggled: view.netTab === "apps"
+                    on: view.netTab === "apps"
                     onClicked: {
                         view.clearKeyNav();
                         view.netTab = "apps";

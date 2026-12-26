@@ -1,7 +1,7 @@
 // Proportional Breakdown Bar Monitor detail view for Disk:
 //   - Strictly normalized top-4 proportional segmented bar (never overflows)
 //     + bounded 3-column dot legend.
-//   - UiTextField search + Dirs / Files pills + Refresh NotchIconButton.
+//   - UiTextField search + Dirs / Files pills + Refresh UiIconButton.
 //   - Scrollable table with recursive folder drill-down, UiScrollbar, and hover Thunar open.
 import QtQuick
 import Quickshell
@@ -311,33 +311,30 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "folder"
                     label: "Folders"
                     keys: "1"
-                    toggled: view.diskTab === "folders"
+                    on: view.diskTab === "folders"
                     onClicked: {
                         view.clearKeyNav();
                         view.diskTab = "folders";
                     }
                 }
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "description"
                     label: "Files"
                     keys: "2"
-                    toggled: view.diskTab === "files"
+                    on: view.diskTab === "files"
                     onClicked: {
                         view.clearKeyNav();
                         view.diskTab = "files";
                     }
                 }
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "refresh"
                     label: "Refresh"
                     keys: "R"

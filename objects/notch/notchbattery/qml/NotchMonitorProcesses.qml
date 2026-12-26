@@ -411,21 +411,19 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
-                NotchIconButton {
+                UiIconButton {
                     visible: view.metric === "cpu" || view.metric === "ram"
                     theme: view.theme
-                    size: 26
                     icon: "menu"
                     label: view.grouped ? "Show individual PIDs" : "Group by name"
                     keys: "G"
                     tone: "accent"
-                    toggled: view.grouped
+                    on: view.grouped
                     onClicked: view.groupedToggled(!view.grouped)
                 }
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "refresh"
                     label: "Refresh"
                     keys: "R"

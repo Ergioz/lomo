@@ -106,12 +106,11 @@ Item {
                         }
                     }
 
-                    NotchToggleSwitch {
+                    UiSwitch {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         theme: host.theme
                         checked: host.nightMode
-                        onColor: tab.nightLive ? theme.warning : theme.fgMuted
                     }
 
                     MouseArea {
@@ -250,12 +249,11 @@ Item {
                         }
                     }
 
-                    NotchToggleSwitch {
+                    UiSwitch {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         theme: host.theme
                         checked: host.scheduleAuto
-                        onColor: theme.accent
                     }
 
                     MouseArea {
@@ -392,12 +390,11 @@ Item {
                         }
                     }
 
-                    NotchToggleSwitch {
+                    UiSwitch {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         theme: host.theme
                         checked: host.paperMode
-                        onColor: host.paperColor
                     }
 
                     MouseArea {
@@ -408,17 +405,17 @@ Item {
                 }
 
                 // Focus 6: Sepia / E-Ink style selector (←/→ moves focus, Enter/Space selects)
-                NotchSegmentedControl {
+                UiSegmented {
                     id: styleSeg
                     width: parent.width
                     height: 28
                     theme: host.theme
-                    tabs: ["Sepia", "E-Ink"]
+                    items: ["Sepia", "E-Ink"]
                     activeColor: host.softPaper
                     activeTextColor: host.paperColor
                     currentIndex: host.paperStyle === "eink" ? 1 : 0
                     focusedIndex: (host.keyNav && host.displayFocusIndex === 6) ? host.paperStyleFocusCol : -1
-                    onTabSelected: idx => {
+                    onItemSelected: idx => {
                         host.clearKeyNav();
                         host.paperStyleFocusCol = idx;
                         host.updateDisplayState({ paperStyle: idx === 0 ? "warm" : "eink", paperMode: true });

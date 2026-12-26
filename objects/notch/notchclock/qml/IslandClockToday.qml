@@ -203,13 +203,13 @@ Item {
                         font.pixelSize: NotchMetrics.fontCaption
                     }
                 }
-                NotchIconButton {
+                UiIconButton {
+                    dense: false
                     anchors.verticalCenter: parent.verticalCenter
                     theme: today.theme
                     icon: "plus"
                     label: "Add a place"
                     tone: "accent"
-                    emphasis: true
                     onClicked: panel.pushView("places")
                 }
             }
@@ -238,7 +238,8 @@ Item {
                         width: 180
                     }
                 }
-                NotchIconButton {
+                UiIconButton {
+                    dense: false
                     anchors.verticalCenter: parent.verticalCenter
                     theme: today.theme
                     icon: "refresh"
@@ -299,7 +300,8 @@ Item {
                     onClicked: panel.pushView("calendar")
                 }
 
-                NotchIconButton {
+                UiIconButton {
+                    dense: false
                     id: openCalendar
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
@@ -308,7 +310,6 @@ Item {
                     icon: "chevron_right"
                     label: "Open calendar"
                     tone: "accent"
-                    size: 30
                     onClicked: panel.pushView("calendar")
                 }
 
@@ -340,7 +341,7 @@ Item {
                     }
                 }
 
-                NotchIconButton {
+                UiIconButton {
                     id: addEvent
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -348,7 +349,6 @@ Item {
                     theme: today.theme
                     icon: "plus"
                     label: "Add event"
-                    size: 26
                     onClicked: {
                         if (panel.selectedDay === "") panel.selectedDay = panel.todayKey;
                         panel.pushView("event");

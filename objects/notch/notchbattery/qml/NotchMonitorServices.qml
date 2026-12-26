@@ -1,8 +1,8 @@
 // Systemd Services Inspector detail view for the Monitor tab:
 //   - Hero summary card (active/total count + UiNotice + total RSS + UiSegmented All/On/Off filters).
-//   - UiTextField spotlight search + Refresh NotchIconButton.
+//   - UiTextField spotlight search + Refresh UiIconButton.
 //   - Expandable service rows showing scope, RSS, uptime, PID, unit name,
-//     description, and Start / Stop / Restart NotchIconButtons with tooltips.
+//     description, and Start / Stop / Restart UiIconButtons with tooltips.
 import QtQuick
 import "../../../uikit/qml"
 import "../../../uikit/qml/ui"
@@ -314,12 +314,11 @@ Item {
                 }
             }
 
-            NotchIconButton {
+            UiIconButton {
                 id: svcRefBtn
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 theme: view.theme
-                size: 26
                 icon: "refresh"
                 label: "Refresh"
                 keys: "R"
@@ -563,10 +562,9 @@ Item {
                             spacing: 4
 
                             // Stop and restart take two clicks; the first arms the button.
-                            NotchIconButton {
+                            UiIconButton {
                                 visible: sRow.modelData.active
                                 theme: view.theme
-                                size: 26
                                 icon: "refresh"
                                 label: armAction.isArmed(sRow.modelData.unit, "restart") ? "Confirm restart" : "Restart"
                                 keys: "R"
@@ -574,10 +572,9 @@ Item {
                                 armed: armAction.isArmed(sRow.modelData.unit, "restart")
                                 onClicked: view.requestAction(sRow.modelData, "restart", true)
                             }
-                            NotchIconButton {
+                            UiIconButton {
                                 visible: sRow.modelData.active
                                 theme: view.theme
-                                size: 26
                                 icon: "stop"
                                 label: armAction.isArmed(sRow.modelData.unit, "stop") ? "Confirm stop" : "Stop"
                                 keys: "S"
@@ -585,10 +582,9 @@ Item {
                                 armed: armAction.isArmed(sRow.modelData.unit, "stop")
                                 onClicked: view.requestAction(sRow.modelData, "stop", true)
                             }
-                            NotchIconButton {
+                            UiIconButton {
                                 visible: !sRow.modelData.active
                                 theme: view.theme
-                                size: 26
                                 icon: "play_arrow"
                                 label: "Start"
                                 keys: "S"

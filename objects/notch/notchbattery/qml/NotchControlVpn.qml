@@ -816,7 +816,8 @@ Item {
                 }
             }
 
-            NotchIconButton {
+            UiIconButton {
+                dense: false
                 id: vpnActionBtn
                 anchors.right: parent.right
                 anchors.rightMargin: 12
@@ -826,8 +827,7 @@ Item {
                 label: view.vpnConnected ? "Disconnect" : "Quick connect"
                 keys: "Q"
                 tone: view.vpnConnected ? "danger" : "accent"
-                emphasis: !view.vpnConnected
-                available: view.vpnAvailable && !view.vpnBusy
+                enabled: view.vpnAvailable && !view.vpnBusy
                 onClicked: view.toggleVpn()
             }
         }

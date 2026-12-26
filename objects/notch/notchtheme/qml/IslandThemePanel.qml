@@ -1244,30 +1244,30 @@ Item {
                         height: 32
                         spacing: 6
 
-                        NotchSegmentedControl {
+                        UiSegmented {
                             width: parent.width - newBtn.width - 6
                             theme: panel.theme
-                            tabs: ["Dark", "Light"]
+                            items: ["Dark", "Light"]
                             icons: ["moon", "sun"]
                             currentIndex: theme.mode === "light" ? 1 : 0
                             focusedIndex: panel.keyNav && panel.themesFocusZone === 1 && panel.themesActionCol < 2
                                 ? panel.themesActionCol : -1
-                            onTabSelected: idx => {
+                            onItemSelected: idx => {
                                 panel.clearKeyNav();
                                 panel.applyPolarity(idx === 0 ? "dark" : "light");
                             }
                         }
 
                         // External + New [N] button (col 2)
-                        NotchIconButton {
+                        UiIconButton {
+                            dense: false
                             id: newBtn
                             theme: panel.theme
                             tone: "accent"
-                            emphasis: true
                             icon: "plus"
                             label: "New theme"
                             keys: "N"
-                            focused: panel.keyNav && panel.themesFocusZone === 1 && panel.themesActionCol === 2
+                            current: panel.keyNav && panel.themesFocusZone === 1 && panel.themesActionCol === 2
                             onClicked: {
                                 panel.clearKeyNav();
                                 panel.startNewTheme();

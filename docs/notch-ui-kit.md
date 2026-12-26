@@ -12,29 +12,37 @@ Status per widget: **shared** = lives in a `Notch*.qml` file, **local** = lives 
 
 | Item | Spec |
 | --- | --- |
-| Width | `preferredWidth: 392` (inner 348: Island adds 22px side margins) |
-| Height | `preferredHeight = 66 (Island chrome) + 52 (header 42 + gap 10; gap 8 in Media and Theme) + body + 8 + footer`, computed from data (counts, constants), never from a child's `implicitHeight` |
-| Vertical rhythm | 10 header → body, 8 between cards, 6 between tiles of one group |
-| Tabs | 2 to 3 tabs in the header; `Tab`/`Shift+Tab`/`1…4` handled by `Island.qml` through `cycleTab`/`selectTab` |
+| Width | `preferredWidth: 436` with a rail (all the pages of that panel): 392 plus the 44 of the rail and its spacing. Island adds 22px side margins |
+| Height | `preferredHeight = 66 (Island chrome) + card height + 10 + footer`, computed from data (counts, constants), never from a child's `implicitHeight` |
+| Structure | One page card (`UiPageCard`) holding the header, the view switch and recessed sections (`UiSection`); one footer under the card (`y: card.height + 10`) |
+| Vertical rhythm | 6 from the card's edge to header and sections, 10 between card and footer |
+| Tabs | Main tabs are the card's rail (`railItems`); `Tab`/`Shift+Tab`/`1…4` handled by `Island.qml` through `cycleTab`/`selectTab`. A sub-page has `showBack` and no rail |
 | Transitions | content lives in `NotchViewPane` (fade + slide + 0.985 scale); `slideDirection` follows tab order |
 | Keyboard entry points | `handleKeyPressed(event)`, `handleEscape()`, `onClosed()`, `inSubView` |
 
 ## Containers
 
+Panels are built from the UI database components (`objects/uikit/qml/ui/Ui*.qml`, one entry each); a `Notch*` widget below is used where no `Ui*` one covers the case yet. The rules are in the entry `surfaces`.
+
+| Component | What it is |
+| --- | --- |
+| `UiPageCard` | The one card of a page: radius 12, `softCard`, with `UiPanelHeader` (42 high) and, on main pages, `UiRail`. The panel puts its body at `contentX`, `contentY`, `contentWidth`. It sits in a plain `Item`, not a positioner |
+| `UiRail` | Main tabs at the left of the card: 26px icon items 6 apart, the selected one in accent with a 2px bar |
+| `UiTabStrip { folder: true }` | The view switch of a page: the selected tab runs into the one section below (`squareStart` on the section when the first tab is selected); its groups are told apart by space |
+| `UiSection` | One group of content cut into the card: `theme.sectionFill`, radius 6, padding 6 (loose content 6 more). No section inside a section, no other resting fill inside one. `NotchControlAudioList` draws itself as one with `asSection: true` |
+
+Fills and states inside the card:
+
+- **Controls and empty tracks** take `theme.controlFill(item)` and `theme.trackFill(item)`: `softDeep` / `softTrack`, white in a light section. Under the pointer a control takes `theme.hoverFill(item)`. They find the section through `uiSection: true`.
+- **Current row or cell**: `theme.sectionCurrent` for a section's own row, `theme.currentFill(item)` for a row or cell that may sit in or out of one; the 2px `accent` bar for the keys (and for the pointer, on the sections' own rows).
+- **`uiCurrent: true`** on a current row, so that its controls keep `softDeep` on its white.
+- **A whole section that is current** (Today hero and month, Monitor cards, Power tiles, Media volume, Network address, saved themes): `theme.sectionActive`.
+
 ### Card (`softCard`)
-The default surface for any group of controls or a list. **pattern**.
-- `radius: 12`, flat `theme.cardFill` (`softCard`), no outline.
-- Inner padding 12 (10 vertical for slider cards), spacing 6 between rows.
-- Keyboard focus on the whole card: border becomes `1.5px theme.accent` (no scale, no dim of the others).
-- Hover: not hoverable by itself; only interactive children react.
+The page card above is the only one on a panel.
 
 ### Tile
-A card that is itself a button (Wi-Fi, Bluetooth). **shared** (`NotchTile`).
-- 64px high, `radius: 14`, two per row with 6px gap, or one full width (44px).
-- Rest `softCard`, no outline; hover `softHover`; active `softAccent` with no border; unavailable `opacity: 0.45`.
-- Pressed: `scale 0.98`. Focus: `1.5px accent` border.
-- Icon badge 26×26, `radius: 8`, `softIconWell` at rest, filled `accent` with `accentFg` glyph when active.
-- Optional drill-down chevron: 30×30 hit area in the top-right, 14px glyph.
+A card that is itself a toggle: `UiTile` (entry `tile`), 38 high on one line.
 
 ### Attached block (hero + card)
 A hero image fused with a card below it. **pattern** (Media).
@@ -49,14 +57,14 @@ Centered glyph + one sentence + (optional) one action. Reuse the hero (Media) or
 
 These apply to every panel and are what makes new additions look native.
 
-1. **One filled level** (UI database entry `surfaces`). A panel is the notch body plus cards: a card is `softCard` (`theme.cardFill`), radius 12, one block per purpose. Nothing inside a card has a resting fill to say it is a group: tiles, rows and groups are told apart by space, and `softHover` marks only the current item. Controls (buttons, fields, segmented tracks, icon wells, bars) keep their own fill. No gradient, no 1px outline. Do not put loose controls directly on the panel.
-2. **Groups live in a block.** Any set of two or more related controls (variant + scheme grid + seed + contrast; the three sliders; Paper filter toggle + style + strength) sits inside one L1 card. A single self-contained bar (a segmented control, an icon bar) may stand alone between blocks.
-3. **Blocks adapt to their content.** A card is exactly as tall as its rows (capped, then it scrolls) and the panel height follows from data (`preferredHeight`); never leave a fixed-height block with empty space under few items (System Tray, lists).
-4. **Icon actions are quiet.** Actions that have a clear icon use `NotchIconButton` (no fill, tinted glyph, soft hover); the relevant action of a block (save, add, quick connect) uses `emphasis` (light accent gradient). Labelled `NotchButton`s are for the rare action that needs a word.
+1. **One card per page** (UI database entry `surfaces`): no second card beside it and no loose controls on the panel. No gradient, no 1px outline.
+2. **Groups are sections.** Any set of two or more related controls sits in one `UiSection`; what a folder tab switches is one section.
+3. **Blocks adapt to their content.** A section is exactly as tall as its rows (capped, then it scrolls) and the panel height follows from data (`preferredHeight`); never leave a fixed-height block with empty space under few items (System Tray, lists).
+4. **Icon actions are quiet.** Actions that have a clear icon use an icon button; labelled buttons are for the rare action that needs a word.
 5. **Buttons hug their content.** A labelled button is as wide as its icon, label and padding, never stretched; the container places it left, right or centered.
-6. **Controls inside a card use the deeper fill.** On a card surface, chips, tracks and wells use `softDeep` at rest, `softHover` on hover, `softAccent` when selected.
-7. **One corner-radius scale**: **14** for cards, tiles and hero blocks; **10** for buttons, rows, tabs, chips and segmented tracks; **8** for icon wells, inner segments and small buttons. Circles and micro shapes (tracks 3, keycaps 5/6, dashes) are exempt. So is the window box (see "Window box"): its radii are geometry shared with the screen frame (window 12, ring and band 16), not widget radii.
-8. **Icon wells are 26×26 radius 8**; a 30×30 radius 10 well is allowed for large rows only.
+6. **Controls in a section ask the theme for their fill** (`controlFill`, `trackFill`), never a literal token: `softDeep` is invisible in a light section.
+7. **Radii follow the entry `radius`** (inner = outer - padding, floor 4): island 24, page card 12, section and control 6, inner step 4. A few leftovers of the old scale remain (`NotchTextField` 10, `NotchTooltip`, the month grid and a Power icon well 8). The window box is geometry shared with the screen frame and exempt.
+8. **Icon wells** are 22 in a `UiListRow` and 26×26 elsewhere.
 9. **One filled-accent button per view**, always the primary action. A button on an image uses dark glass (`Qt.rgba(0,0,0,.58)` + 1px white 16%) and fills with accent only on keyboard focus.
 10. **One indicator per row.** A list row shows a value once: a heat band behind the row *or* a bar under it, never both.
 
@@ -64,14 +72,8 @@ These apply to every panel and are what makes new additions look native.
 
 | Widget | Use it for | Spec | Status |
 | --- | --- | --- | --- |
-| **NotchIconButton** | Any action with a clear icon (image, folder, restart, stop, play) | 32 (or 24/26 in dense rows), `radius: 10` (8 below 30px), no fill at rest, glyph tinted by `tone` (`muted`, `accent`, `fg`, `danger`, `success`), hover `softHover` (`softDanger`/`softSuccess` for those tones), `toggled` softAccent, `focused` 1.5px accent, `available: false` 0.38. `emphasis`: light horizontal gradient `accent .26 → secondary .14` for the relevant action of a block | shared (`NotchIconButton`) |
-| **NotchIconBar** | A set of related icon actions as one unit (media transport) | One `softDeep` track (38 high, `radius: 10`), 44×32 segments `radius: 8`; the highlighted segment is soft-accent with an accent glyph (play/pause); toggled segments get an accent glyph; unavailable 0.38; focus 1.5px accent on the segment | shared (`NotchIconBar`) |
-| **NotchButton** | The rare action that needs a word | 32 high, `radius: 10`, content width + 28. `neutral`, `soft`, `primary` (see Layout rule 9) | shared (`NotchButton`) |
-| **Header tab button** | Switching a panel tab | 30×30, `radius: 10`, active `softAccent` + accent glyph (15px) lifted 1px + 10×2 gradient dash at `bottom: 3`, hover `softHover`, pressed `0.92` | shared (`NotchPanelHeader`) |
-| **Minimize / back button** | Collapsing the notch, leaving a sub-view | 30×30, `radius: 10`, `softCard`, hover `softHover`, 16px chevron | shared (`NotchPanelHeader`) |
 | **Icon well button** | Mute toggle on a slider, small icon with a state | 26×26, `radius: 6`, `softDeep`; muted `softDanger` + `danger` glyph; highlighted `softAccent` | shared (`UiSlider`) |
-| **Hold-to-confirm tile** | Destructive or irreversible actions (Reboot, Shutdown) | 60 high, `radius: 14`, 750ms sweep fill (`softDangerFill`), border `danger` on focus; non-destructive instant actions use the same tile with `softAccentFill` | local (Power tab) |
-| **NotchPill** | Filter chips and compact text actions in sub-views | 24 high (22 compact), `radius: 8`, content width + 12, rest `softCard` (`softDeep` in a card), hover `softHover`, `active` soft-accent, `danger`, `success`, `focused` 1.5px accent, disabled 0.45 | shared (`NotchPill`) |
+| **Hold-to-confirm tile** | Destructive or irreversible actions (Reboot, Shutdown) | `UiTile` (entry `tile`), no chevron, the status says how it runs; 750ms sweep fill (`softDangerFill`, `softAccentFill` for the others), red glyph and status for danger | shared (`UiTile`) |
 
 ## Controls
 
@@ -80,13 +82,7 @@ These apply to every panel and are what makes new additions look native.
 | **Slider** | Any 0–100 value that is edited in place (volume, mic, brightness, strength) | UI database entry `slider`: 30 high, 26×26 icon well (`r6`, 16px glyph, tooltip and pressed when it mutes), 10px label + optional accent device link with chevron, 10px tabular readout, flat 10px `accent` bar, no thumb. Keyboard: `←/→` ±5%, 2px left accent bar when highlighted. Always inside a **slider card** | shared (`UiSlider`) |
 | **Slider card** | Hosting 1–3 sliders | Card, margins 12/10, spacing 6; 1 slider = 48 high | pattern |
 | **Scrubber** | Position in a track (media) | 18px hit area, 4px track (6px on hover/focus/drag, `softTrack`), gradient fill, 10px `knob` thumb on hover/focus, 10px tabular timestamps (40px wide) on both sides; keyboard focus adds a `1.5px accent` ring (`radius: 10`, 4px outside) | shared (`NotchScrubber`) |
-| **Toggle switch** | On/off setting | 34×20, `radius: 10`, `softTrack` → `accent`, 16px `knob` | shared (`NotchToggleSwitch`) |
-| **Segmented control** | 2–4 mutually exclusive modes of one setting | 32 high (28 in dense cards), `softDeep` track, 8px segments, active `softAccent` + accent label (11px bold), optional 12px icons, hover `softHover`, focus `1.5px accent` on the segment | shared (`NotchSegmentedControl`) |
-| **Ring gauge** | A live 0–100 metric (CPU, GPU), or with `plain` a countdown (Focus) | 52 diameter, 5px stroke (Focus: 64, 6px). `plain` drops the percent and the red above 85%: it shows `label` and is `tint`-coloured (accent for focus, secondary for breaks) | shared (`NotchRingGauge`) |
 | **Band chart** | One series against a baseline (screen time per hour or day, focus per day) | Bars of `chartHeight` (56 / 64 / 40) with 3–8px gaps. Shared part `softAccent`, excess a solid band of `moreColor`, shortfall a 45% `lessColor` fill; the owner picks the colours: screen time `warning` for more and `success` for less, focus the opposite. Optional accent underlines (`focusBands`), outlined `selected` slot, 9px labels, legend row (`showLegend`); `compare: false` draws plain bars; reports `slotClicked` | shared (`NotchBandChart`) |
-| **List row** | An icon well, a title and detail, and a trailing control (Wellbeing: sub-view rows with a chevron, Focus rules with a switch and a value pill, session history with a duration) | Well 26 (22 in dense lists) `radius: 8` `softIconWell`, 11px `fg` title, 9px `fgMuted` detail, trailing slot (children go there) with 8px spacing; `clickable` adds a `softHover` hover and `focused` the 1.5px accent ring; owner sets the height (34 to 42) | shared (`NotchListRow`) |
-| **Section label** | A caption over a group of rows or cards | 9px bold, 1.0 letter spacing, `fgMuted`, uppercase text written by the owner | shared (`NotchSectionLabel`) |
-| **Card** | Any L1 container in a panel | `radius: 12`, flat `cardFill` (`softCard`), no outline; the owner sets the height | shared (`NotchCard`) |
 
 | **Scrub chart** | One series over time that the user can scrub (weather 24h) | Filled curve (accent, 2px stroke, 14% fill) over `plotHeight` (40 compact, 92 large), 1px cursor line + 10px dot, 9px `fgMuted` axis labels centred under their index. Hover or drag moves the cursor and emits `indexMoved`; the owner derives readouts and tiles from `index`, so the page follows. Keys (owner): `←/→` ±1h, `⇧+←/→` ±6h, `Home` = now | shared (`NotchScrubChart`) |
 | **Month grid** | A month of days with markers (Today) | Title + month arrows (24px icon buttons), 9px weekday letters, 5 or 6 rows of 26px; day chip 30 wide `radius: 8`: today `accent` fill, selected `softAccent` + accent number, keyboard focus `1.5px accent`; up to 3 3px marker dots, Sundays and holidays in `warning`, optional quiet ISO week gutter (20px). It reports `daySelected` and `monthStep`; the owner owns the selection | shared (`NotchMonthGrid`) |
@@ -97,16 +93,15 @@ These apply to every panel and are what makes new additions look native.
 | Widget | Use it for | Spec | Status |
 | --- | --- | --- | --- |
 | **Drill-down row** | Opening a sub-view or another tab | Card or tile content + **14px `chevron_right`**, `opacity 0.55` at rest, `1.0` + `theme.fg` on hover or keyboard focus. Stacking: row `MouseArea` first, inline buttons after | pattern |
-| **App card / row** | An app with its cover in the Launcher tab | Grid card 126 high, `radius: 14`: cover 48 (`radius: 14`), name 12 bold, window count 9 muted, the two `NotchIconButton`s under the text on hover or focus. List row 60 high like a Power pill: cover 38 (`radius: 10`), name 13 bold and status 9 muted, the two buttons stacked on the right. App covers are app art, so they are exempt from the 26/30 icon-well sizes; the grid card and list row keep the Power pill's `radius: 14` by design. Selected = `softAccent` + 1.5px accent outline; a green dot on the cover marks a running app | local (`IslandClockLauncher.qml`) |
-| **Window card** | One open window of the selected app | 46 high, `radius: 10` `softDeep`, 30×30 glyph well (`radius: 10`), title 11 and workspace 9 muted; the focused window is marked. Sits in a `NotchCard` titled by a `NotchSectionLabel` | local (`IslandClockLauncher.qml`) |
+| **App card / row** | An app with its cover in the Launcher tab | Grid card 126 high, `radius: 14`: cover 48 (`radius: 14`), name 12 bold, window count 9 muted, the two `UiIconButton`s under the text on hover or focus. List row 60 high like a Power pill: cover 38 (`radius: 10`), name 13 bold and status 9 muted, the two buttons stacked on the right. App covers are app art, so they are exempt from the 26/30 icon-well sizes; the grid card and list row keep the Power pill's `radius: 14` by design. Selected = `softAccent` + 1.5px accent outline; a green dot on the cover marks a running app | local (`IslandClockLauncher.qml`) |
+| **Window card** | One open window of the selected app | 46 high, `radius: 10` `softDeep`, 30×30 glyph well (`radius: 10`), title 11 and workspace 9 muted; the focused window is marked. Sits in a section titled by a `UiSectionLabel` | local (`IslandClockLauncher.qml`) |
 | **Picker list** | Choosing one item from a set (audio sinks, MPRIS players) | Card, rows 34 high on a 38 pitch (4 spacing), padding 6, row `radius: 10`; selected row `softAccent` + `check` glyph; hover `softHover`; focus `1.5px accent`; empty text 11px `fgMuted`; optional 9px bold uppercase section title above | shared (`NotchControlAudioList`) |
-| **Section label** | Naming a group when a card has no heading | 9px bold, `letterSpacing: 1.0`, uppercase, `fgMuted`, 2px left inset | pattern |
 
 ## Chrome
 
 | Widget | Spec | Status |
 | --- | --- | --- |
-| **Header** | 42 high; title 14 bold `fg`, subtitle 10 medium `fgMuted` (dynamic: state, not a label); tabs + minimize on the right; back button replaces the tabs in a sub-view | shared (`NotchPanelHeader`) |
+| **Header** | `UiPanelHeader` inside `UiPageCard`: 42 high; title 14 bold `fg`, subtitle 10 medium `fgMuted` (dynamic: state, not a label); close at the right, back at the left in a sub-view. | shared (`UiPanelHeader`) |
 | **Hint footer** | One per panel at the bottom; collapsed 22px (`?` keycap + "Shortcuts"), expanded adds 16px per row; 1–2 rows of 4 `{key, label}` entries | shared (`NotchHintFooter`) |
 | **Keycap** | 16/18 high, `radius: 5/6`, `softDeep` fill; variants `onAccent`, `onDark` | shared (`NotchKeycap`) |
 | **Tooltip** | One line: label (`fontBody`) + a compact `NotchKeycap` per key. The notch surface (`theme.bg`), `radius: 8`, 22 high, 8px side padding, no outline, no shadow. Hover tips on notch controls and strips use it; the owner positions it and sets `shown`. Apps' own tooltips (Obsidian `.tooltip`) are written to the same spec (`--lomo-bg` fill, radius 8, body text, no arrow) in `obsidian_notch.css` | shared (`NotchTooltip`) |
@@ -134,14 +129,14 @@ One file sets the text and icon sizes of everything themed so far: the notch, th
 
 | Role | px | Where the notch uses it |
 | --- | --- | --- |
-| `text.title` | 14 | `NotchPanelHeader` title |
-| `text.body` | 11 | `NotchListRow` title, `NotchButton`, `NotchSegmentedControl`, `NotchTile` title, picker rows |
-| `text.caption` | 10 | header subtitle, `NotchPill`, `NotchTile` status |
-| `text.micro` | 9 | `NotchListRow` detail, `NotchSectionLabel` |
+| `text.title` | 14 | `UiPanelHeader` title |
+| `text.body` | 11 | `UiSegmented`, tile title, picker rows |
+| `text.caption` | 10 | header subtitle, tile status |
+| `text.micro` | 9 | row details and section labels |
 | `text.field` | 12 | `NotchTextField` |
 | `icon.large` / `tab` | 16 / 15 | header buttons / header tabs |
 | `icon.medium` / `button` / `small` / `tiny` | 14 / 13 / 12 / 11 | tiles, rows and fields / buttons / segments / pills |
-| `icon.bar` / `barActive` | 18 / 20 | `NotchIconBar` |
+| `icon.bar` / `barActive` | 18 / 20 | `UiIconBar` |
 | `terminal.fontSize` | 12 pt | Ghostty |
 
 New widgets take their sizes from `NotchMetrics`, never a literal. Only the shared `Notch*` widgets above read it so far; the panels' own local sizes are still literals.
@@ -158,7 +153,7 @@ A third-party app dressed in the same structure, as a CSS snippet generated by `
 | L2 well, radius 10 / 14 | `well` | code blocks, inline code (8), inputs, icon-bar tracks |
 | L3 control, radius 10 | `*-hover`, `*-accent` | tabs (30 high, active = `block-accent` + accent label, sidebar tabs get the 10×2 dash), explorer rows, icon buttons, buttons, switches 34×20 |
 
-Geometry: header rows are 46px (8px padding, 30px items on one centre line), everything inside a block is inset 8px, and a view's actions are an icon bar (`NotchIconBar`: a well 38 high with 44×32 segments of radius 8) under the header, in both sidebars. Radii are 16 / 14 / 10 / 8 only. Named colours (`--color-red` … `--color-pink`): red is `error`, the rest are OKLCH with the accent's lightness and chroma. Chrome icons are Material Symbols Rounded (a system font), not Lucide.
+Geometry: header rows are 46px (8px padding, 30px items on one centre line), everything inside a block is inset 8px, and a view's actions are an icon bar (`UiIconBar`: a well 38 high with 44×32 segments of radius 8) under the header, in both sidebars. Radii are 16 / 14 / 10 / 8 only. Named colours (`--color-red` … `--color-pink`): red is `error`, the rest are OKLCH with the accent's lightness and chroma. Chrome icons are Material Symbols Rounded (a system font), not Lucide.
 
 Chosen for Obsidian, not part of the kit: the status bar shows only on hover, the inline title is hidden (the tab carries the name), properties are one wrapping line inside their card.
 
@@ -185,10 +180,10 @@ The air between the notch and the windows is `barClearance` (10px) in `shell.qml
 
 | State | Rule |
 | --- | --- |
-| Rest | `softCard` (cards) or `softClear` (ghost buttons). Animate colors with `softClear`, never `"transparent"` |
-| Hover | `softHover`, no outline, no scale jump |
+| Rest | `softCard` (the page card), `sectionFill` (a section), `softClear` (rows and ghost buttons). Animate colors with `softClear`, never `"transparent"` |
+| Hover | the current tone (`currentFill(item)`, `sectionCurrent`, `sectionActive` for a whole section; `hoverFill(item)` on a control), no outline, no scale jump |
 | Pressed | scale `0.98` (tiles, cards), `0.92` (icon buttons), `0.9` (round transport buttons); 110–140ms `OutCubic` |
-| Keyboard focus | `1.5px theme.accent` outline (`theme.danger` on destructive); sliders get the 3px left accent bar; never dim the unfocused siblings |
+| Keyboard focus | The current tone plus the 2px left `accent` bar on rows and sections (entry `interaction-states`); the `Notch*` widgets still draw a `1.5px theme.accent` outline (`theme.danger` on destructive); sliders get the left accent bar; never dim the unfocused siblings |
 | Active / selected | `softAccent` background + accent glyph; filled `accent` only for the primary action or an active tile badge |
 | Disabled / unavailable | `opacity` 0.38 (buttons) to 0.45 (tiles); no hover, no click |
 | Danger | `softDanger` rest, `danger` text/border, always hold-to-confirm when irreversible |
@@ -209,17 +204,17 @@ The air between the notch and the windows is `barClearance` (10px) in `shell.qml
 
 ## Clock panel structure
 
-Tabs **Today · Wellbeing · Launcher** (`IslandClockPanel.qml`, with `IslandClock{Today,Weather,Calendar,Places,Event,Launcher}.qml` as local views). Today is a weather hero plus a month card whose footer (arrow on the left) opens Calendar; the hero opens Weather. Depth is at most three levels (Today → Weather → Places, Today → Calendar → New event) and `Esc` goes up one level. Date helpers live in the `NotchDates` singleton (day keys `YYYY-MM-DD`, ISO weeks, Italian holidays, place wall clocks, quick-add parsing). Actions in this panel are `NotchIconButton`s, never labelled buttons.
+Tabs **Today · Wellbeing · Launcher** (`IslandClockPanel.qml`, with `IslandClock{Today,Weather,Calendar,Places,Event,Launcher}.qml` as local views). Today is a weather hero plus a month card whose footer (arrow on the left) opens Calendar; the hero opens Weather. Depth is at most three levels (Today → Weather → Places, Today → Calendar → New event) and `Esc` goes up one level. Date helpers live in the `NotchDates` singleton (day keys `YYYY-MM-DD`, ISO weeks, Italian holidays, place wall clocks, quick-add parsing). Actions in this panel are `UiIconButton`s, never labelled buttons.
 
 **Wellbeing tab.** The main page is the Focus timer, three states of one card: setup (a session name is required, a length, the play button), running (countdown, the name, only `+1 min` and `Stop`, or `Skip break` during a break) and the Manual wait (one start button). Two rows open the sub-views. **Focus** has the segments *History* (stats, a banded 7-day chart against the previous week, sessions grouped by day with their names) and *Rules* (rows that say what happens and when, Auto/Manual timer ends, break lengths, a schedule ending in a "Next: ..." line). **Screen time** has *Day* (banded hours against yesterday, focus sessions underlined, click an hour to filter the apps) and *Week* (the chosen week always against the current one, arrows and an 8-week strip). State lives in `IslandWellbeing.qml` (timer, rules, idle pause, schedule, mute while focusing, look-away reminders), grouping helpers in the `NotchWellbeing` singleton, views in `IslandClock{Wellbeing,Focus,FocusRules,ScreenTime}.qml`. Focus time is the time the timer ran (idle pauses are not counted); while a focus runs, notifications are held and summarised when it ends. The daemon owns the data (`focusLog`, `focusHistory`, `wellbeingRulesGet/Set`, `screenTimeGet`) and records the focused app from Niri; the shell only reports idleness (`wellbeingIdle`).
 
-**Launcher tab.** The daemon's app search (`search` / `searchResults`) shown as **Grid** (two large cards: cover, name, window count, the two action icons under the text) or **List** (rows shaped like the Power pills: cover left, name and status centre, the two action icons stacked on the right). An icon-only segmented switch next to the field picks the view and the choice is remembered in `$XDG_CACHE_HOME/lomo/launcher-view.json` (the gallery never writes it). The hovered or keyboard-selected item shows its actions as `NotchIconButton`s, never labelled buttons: **Focus** (or **Open** when the app is not running) and **New window**. Under the list, only when the app has windows, a strip shows one card per open window (title, workspace; the focused one is marked) to focus a precise window. Previews of the windows are not possible: Niri 26.04 does not expose window capture to Quickshell 0.3.0 (`ScreencopyView` reports a non-capturable source) and `screenshot-window` would overwrite the clipboard. An app runs when a compositor window's app id equals its desktop entry id (or resolves to it through `DesktopEntries.heuristicLookup`); with nothing typed, running apps are listed first. Hover selects only when the pointer actually moves, so results that reflow under a resting pointer never steal the keyboard selection. Super+Space (`lomo-ctl launcher toggle`, the runtime trigger file) opens this tab, and the old hex popout is gone. Keyboard focus follows one rule: the search field has it on open and while typing; arrows, `⇥` or hovering a card hand it to the island (`navMode`), so the shortcut keys and `?` (the hint footer) work from the keyboard alone, and typing a character or `⌫` returns to the field. `Esc` goes up one level (window strip, list, field), then clears the field, then closes. Keys: `↵` Focus / Open (the app's most recent window), `⇧+↵` New window (the daemon's `launch`), `⇥` into the window strip (`←→` pick, `↵` focus, `⇥`/`Esc` back), arrows move, `⌃+G` Grid / List. The hint footer lists them all. `NotchTextField.keyPressed` gives an owner the key before the field's own handling.
+**Launcher tab.** The daemon's app search (`search` / `searchResults`) shown as **Grid** (two large cards: cover, name, window count, the two action icons under the text) or **List** (rows shaped like the Power pills: cover left, name and status centre, the two action icons stacked on the right). An icon-only segmented switch next to the field picks the view and the choice is remembered in `$XDG_CACHE_HOME/lomo/launcher-view.json` (the gallery never writes it). The hovered or keyboard-selected item shows its actions as `UiIconButton`s, never labelled buttons: **Focus** (or **Open** when the app is not running) and **New window**. Under the list, only when the app has windows, a strip shows one card per open window (title, workspace; the focused one is marked) to focus a precise window. Previews of the windows are not possible: Niri 26.04 does not expose window capture to Quickshell 0.3.0 (`ScreencopyView` reports a non-capturable source) and `screenshot-window` would overwrite the clipboard. An app runs when a compositor window's app id equals its desktop entry id (or resolves to it through `DesktopEntries.heuristicLookup`); with nothing typed, running apps are listed first. Hover selects only when the pointer actually moves, so results that reflow under a resting pointer never steal the keyboard selection. Super+Space (`lomo-ctl launcher toggle`, the runtime trigger file) opens this tab, and the old hex popout is gone. Keyboard focus follows one rule: the search field has it on open and while typing; arrows, `⇥` or hovering a card hand it to the island (`navMode`), so the shortcut keys and `?` (the hint footer) work from the keyboard alone, and typing a character or `⌫` returns to the field. `Esc` goes up one level (window strip, list, field), then clears the field, then closes. Keys: `↵` Focus / Open (the app's most recent window), `⇧+↵` New window (the daemon's `launch`), `⇥` into the window strip (`←→` pick, `↵` focus, `⇥`/`Esc` back), arrows move, `⌃+G` Grid / List. The hint footer lists them all. `NotchTextField.keyPressed` gives an owner the key before the field's own handling.
 
 ## Decisions applied
 
 Taken from the review of the first gallery (all applied in code):
 
-1. **Segmented control**: one shared `NotchSegmentedControl` in the Theme-panel look (32px `softDeep` track, 8px segments, `softAccent` active, optional icons, `focusedIndex`, tint override for Paper). Used by Clock tabs, Theme polarity, Studio variant/contrast, Paper style.
+1. **Segmented control**: one shared `UiSegmented` in the Theme-panel look (32px `softDeep` track, 8px segments, `softAccent` active, optional icons, `focusedIndex`, tint override for Paper). Used by Clock tabs, Theme polarity, Studio variant/contrast, Paper style.
 2. **Radii**: 14 / 10 / 8 scale (see Layout rules); the former 13, 12, 11, 9 and 7 were mapped onto it.
 3. **Icon wells**: 26×26 radius 8 (the former 24 and 28 wells were resized).
 4. **Components extracted**: `NotchTile` (was `BentoConnTile`), `NotchIconBar` (media transport) and `NotchIconButton`. The Power hold-to-confirm tile is still local.
@@ -228,13 +223,13 @@ Taken from the review of the first gallery (all applied in code):
 7. **Buttons hug their content** (`NotchButton`); **groups live in blocks** (Studio now has one Style card).
 8. **Transport**: one `NotchIconBar` track. **Studio**: image, folder and save are icon buttons in the name bar (no bottom action row). **"ENTER TO APPLY"** pill removed (the footer hint says Enter applies). **Services** actions are icon buttons. **CPU rows** show only the heat band. **System Tray** card adapts to the number of apps.
 9. **Button system**: quiet `NotchIconButton`s everywhere an action has a clear icon (Wi-Fi toolbar, NordVPN quick connect or disconnect, CPU group and refresh, Theme "New" as an emphasised plus); labelled buttons only when a word is needed.
-10. **Container hierarchy B**: L0 notch body → L1 cards → L2 groups → L3 controls; implemented in `NotchTheme` and applied to every card and group in the panels (fills flat since decision 13). Superseded 2026-12-26 by rule 1 above (one filled level).
+10. **Container hierarchy B**: L0 notch body → L1 cards → L2 groups → L3 controls; implemented in `NotchTheme` and applied to every card and group in the panels (fills flat since decision 13). Superseded 2026-12-26 by rule 1 above (one card per page).
 
 11. **Clock panel, Today tab**: weather hero + month with an attached footer; Weather (Now · Hourly · 7 days, scrubbable chart), Calendar (Agenda · Day · Tasks, quick add) and Places as sub-views at most two levels deep (`maxViewDepth`); one `NotchTextField` for every input; no labelled buttons. The Wellbeing tab is built (see Clock panel structure); the Launcher tab is built (see Clock panel structure). The idle notch clock stays on local time (the system clock); the place's clock lives in the hero. Events use the user's own zone, so "next event" and the day-timeline marker run on local time while the month "today" follows the place. Holidays are the Italian national ones (hardcoded in `NotchDates`).
 
 12. **Window box**: a ring (Niri border) plus a 16px band with three lines (resize, fullscreen, close), outside the window, in the notch surface colour; the band hides the moment Super is held or a line is clicked, and while any window is moving, opening or closing or a workspace switches; it comes back after a quick check of where the tile really is. The ring never hides.
 
-13. **Flat cards (picked in Open issues: option C).** The L1 card is a flat `softHover` (`NotchTheme.cardFill`), the L2 group a flat `softDeep` (`groupFill`), and `softBorder` is fully transparent: no gradient and no 1px outline anywhere in the shell. The vertical gradient plus translucent hairline was the recipe of a glass surface. `cardGradient` / `groupGradient` remain as flat `Gradient`s so the existing `gradient:` sites follow without edits; widgets that still set `border.width: 1` draw nothing. A level is told apart by its tone, focus by the 1.5px accent ring. Superseded 2026-12-26 by rule 1 above (one filled level).
+13. **Flat cards (picked in Open issues: option C).** The L1 card is a flat `softHover` (`NotchTheme.cardFill`), the L2 group a flat `softDeep` (`groupFill`), and `softBorder` is fully transparent: no gradient and no 1px outline anywhere in the shell. The vertical gradient plus translucent hairline was the recipe of a glass surface. `cardGradient` / `groupGradient` remain as flat `Gradient`s so the existing `gradient:` sites follow without edits; widgets that still set `border.width: 1` draw nothing. A level is told apart by its tone, focus by the 1.5px accent ring. Superseded 2026-12-26 by rule 1 above (one card per page).
 
 ## Adding or changing a widget
 

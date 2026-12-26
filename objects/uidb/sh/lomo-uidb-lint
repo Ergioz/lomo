@@ -2,7 +2,7 @@
 # `lomo uidb lint`: the rules of the UI database that a script can check, so that nobody has to remember them (the checklist of docs/agents/ui-database.md, "The database uses what it decides").
 #   1. Every adopted or draft entry outside the foundations declares `component = "UiX"` in its front matter, that component exists in `objects/uikit/qml/ui/`, and the entry's specimen uses it.
 #   2. The window's own files (UiDb.qml, qml/UiDb*.qml, uikit/qml/ui/*.qml) use for spacing, margins and paddings only the steps of the `spacing` entry (read from its tokens); a line with `lint-ok` is skipped.
-#   3. The window's own files use none of the superseded kit atoms (NotchPill, NotchSegmentedControl, NotchButton, NotchGlyph): their replacements are in objects/uikit/qml/ui/.
+#   3. The window's own files use none of the superseded kit atoms (NotchPill, NotchSegmentedControl, NotchGlyph): their replacements are in objects/uikit/qml/ui/.
 # One summary line on success, the offending lines on failure.
 set -euo pipefail
 
@@ -43,7 +43,7 @@ done
 
 # 3. Superseded atoms in the window's own files.
 for f in "${files[@]}"; do
-  hits="$(grep -nE '\b(NotchPill|NotchSegmentedControl|NotchButton|NotchGlyph)\b' "$f" | grep -vE '^[0-9]+: *//' || true)"
+  hits="$(grep -nE '\b(NotchPill|NotchSegmentedControl|NotchGlyph)\b' "$f" | grep -vE '^[0-9]+: *//' || true)"
   [ -z "$hits" ] && continue
   while IFS= read -r l; do
     report "${f#"$repo"/}:${l%%:*}: uses a superseded kit atom ($(printf '%s' "$l" | grep -oE 'Notch(Pill|SegmentedControl|Button|Glyph)' | head -1)): use the component of objects/uikit/qml/ui/"

@@ -278,13 +278,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
 
-                NotchIconButton {
+                UiIconButton {
                     theme: host.theme
-                    size: 26
                     icon: "image"
                     label: "Add image"
                     keys: "I"
-                    focused: host.keyNav && host.studioFocusRow === 1 && host.studioNameCol === 1
+                    current: host.keyNav && host.studioFocusRow === 1 && host.studioNameCol === 1
                     onClicked: {
                         host.clearKeyNav();
                         host.studioNameCol = 1;
@@ -292,12 +291,11 @@ Item {
                     }
                 }
 
-                NotchIconButton {
+                UiIconButton {
                     theme: host.theme
-                    size: 26
                     icon: "folder"
                     label: "Pick folder"
-                    focused: host.keyNav && host.studioFocusRow === 1 && host.studioNameCol === 2
+                    current: host.keyNav && host.studioFocusRow === 1 && host.studioNameCol === 2
                     onClicked: {
                         host.clearKeyNav();
                         host.studioNameCol = 2;
@@ -305,16 +303,14 @@ Item {
                     }
                 }
 
-                NotchIconButton {
+                UiIconButton {
                     theme: host.theme
-                    size: 26
                     icon: "check"
                     tone: "accent"
-                    emphasis: true
                     label: "Save theme"
                     keys: "S"
-                    available: !host.savingBusy
-                    focused: host.keyNav && host.studioFocusRow === 1 && host.studioNameCol === 3
+                    enabled: !host.savingBusy
+                    current: host.keyNav && host.studioFocusRow === 1 && host.studioNameCol === 3
                     onClicked: {
                         host.clearKeyNav();
                         host.studioNameCol = 3;
@@ -349,15 +345,15 @@ Item {
                 spacing: 8
 
                 // Row 2: Variant selector (configure Dark and Light independently!)
-                NotchSegmentedControl {
+                UiSegmented {
                     id: variantSeg
                     width: parent.width
                     theme: host.theme
-                    tabs: ["Edit Dark", "Edit Light"]
+                    items: ["Edit Dark", "Edit Light"]
                     icons: ["moon", "sun"]
                     currentIndex: host.draftEditPolarity === "light" ? 1 : 0
                     focusedIndex: (host.keyNav && host.studioFocusRow === 2) ? host.studioVariantCol : -1
-                    onTabSelected: idx => {
+                    onItemSelected: idx => {
                         host.clearKeyNav();
                         host.studioVariantCol = idx;
                         host.draftEditPolarity = idx === 0 ? "dark" : "light";
@@ -543,14 +539,14 @@ Item {
                         }
                     }
 
-                    NotchSegmentedControl {
+                    UiSegmented {
                         id: contrastSeg
                         readonly property var contrastValues: [-0.35, 0.0, 0.5]
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 160
                         theme: host.theme
-                        tabs: ["Soft", "Std", "High"]
+                        items: ["Soft", "Std", "High"]
                         currentIndex: {
                             for (let i = 0; i < contrastValues.length; i++) {
                                 if (Math.abs(host.currentDraftContrast - contrastValues[i]) < 0.12) return i;
@@ -559,7 +555,7 @@ Item {
                         }
                         focusedIndex: (host.keyNav && host.studioFocusRow === 4 && host.studioSeedContrastCol >= 4)
                             ? host.studioSeedContrastCol - 4 : -1
-                        onTabSelected: idx => {
+                        onItemSelected: idx => {
                             host.clearKeyNav();
                             host.studioSeedContrastCol = 4 + idx;
                             host.setCurrentDraftContrast(contrastValues[idx]);

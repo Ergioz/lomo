@@ -66,7 +66,7 @@ Rectangle {
     }
 
     implicitHeight: 38
-    radius: 10
+    radius: 6
     color: theme.controlFill(field)
     border.width: input.activeFocus ? 1.5 : 1
     border.color: input.activeFocus ? theme.accent : theme.softBorder

@@ -13,7 +13,7 @@ Singleton {
     readonly property string path: Quickshell.env("LOMO_METRICS_FILE")
         || ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/lomo/metrics.json")
 
-    // Height of `NotchPanelHeader` (entry `panel-header`): panels add it to their `preferredHeight`.
+    // Height of `UiPanelHeader` (entry `panel-header`): panels add it to their `preferredHeight`.
     readonly property int panelHeaderHeight: 42
 
     // Text roles (px): panel title, row / button / tab text, secondary line, details and section labels, text fields.

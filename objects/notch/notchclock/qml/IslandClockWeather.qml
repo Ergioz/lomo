@@ -283,13 +283,13 @@ Item {
                 font.family: theme.uiFontFamily
                 font.pixelSize: NotchMetrics.fontCaption
             }
-            NotchIconButton {
+            UiIconButton {
+                dense: false
                 anchors.horizontalCenter: parent.horizontalCenter
                 theme: weather.theme
                 icon: panel.places.length === 0 ? "plus" : "refresh"
                 label: panel.places.length === 0 ? "Add a place" : "Retry"
                 tone: "accent"
-                emphasis: true
                 onClicked: panel.places.length === 0 ? panel.pushView("places") : panel.requestWeather(true)
             }
         }

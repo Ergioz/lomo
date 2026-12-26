@@ -121,7 +121,7 @@ const group = (name, ids, problem) => {
   return g;
 };
 
-// The two views of the sidebar, one visible at a time, like the header tabs of `NotchPanelHeader`: "Tabs" (the tab list, the
+// The two views of the sidebar, one visible at a time, like the main tabs of a panel: "Tabs" (the tab list, the
 // main view) and "Bookmarks" (the bookmarks tree, built below from `PlacesUtils`). The choice lives on the `sidebar-main` host as
 // `lomo-view`, so a hot reload of this file keeps it; `shadow.css` shows the matching view.
 const views = doc.createElementNS(XHTML, "div");

@@ -232,7 +232,7 @@ Item {
                                                 required property var modelData
                                                 required property int index
                                                 readonly property bool focused: panel.calendarKeyNav && panel.listFocus === dayCard.firstFlat + index
-                                                readonly property bool rowHovered: rowMouse.containsMouse || eventTrashBtn.hovered
+                                                readonly property bool rowHovered: rowMouse.containsMouse || eventTrashBtn.hot
                                                 width: parent.width
                                                 height: 40
                                                 radius: 6
@@ -317,7 +317,7 @@ Item {
                                                         elide: Text.ElideRight
                                                     }
                                                 }
-                                                NotchIconButton {
+                                                UiIconButton {
                                                     id: eventTrashBtn
                                                     visible: (row.focused || row.rowHovered) && row.modelData.event.removable
                                                     anchors.right: parent.right
@@ -327,7 +327,6 @@ Item {
                                                     icon: "delete"
                                                     label: "Delete event"
                                                     tone: "danger"
-                                                    size: 26
                                                     onClicked: panel.deleteEvent(row.modelData.event.uid)
                                                 }
                                             }

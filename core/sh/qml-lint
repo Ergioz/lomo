@@ -258,12 +258,10 @@ if [ -f "$root/objects/lomo-ctl/rs/src/palette.rs" ]; then
   done
 fi
 
-# Ratchet: L1 cards go through NotchCard. A hand-built card (a `cardGradient`
-# fill outside NotchCard/NotchTheme) only goes down; baseline = what exists.
-# shellcheck disable=SC2046,SC2010
-handCards=$(cat $root/objects/**/qml/Island*.qml $(ls $root/objects/**/qml/Notch*.qml | grep -v -e NotchCard.qml -e NotchTheme.qml) | sed 's|//.*||' | grep -cE 'gradient: *[A-Za-z.]*cardGradient' || true)
-if [ "$handCards" -gt 43 ]; then
-  echo "qml-lint: $handCards hand-built cards (cardGradient outside NotchCard, baseline 43): use NotchCard" >&2
+# A panel is one `UiPageCard` with `UiSection`s (entry `surfaces`): no hand-built gradient card.
+# shellcheck disable=SC2086
+if cat $root/objects/**/qml/Island*.qml $root/objects/**/qml/Notch*.qml | sed 's|//.*||' | grep -E 'gradient: *[A-Za-z.]*cardGradient' >&2; then
+  echo "qml-lint: a hand-built card (cardGradient): use UiPageCard and UiSection" >&2
   status=1
 fi
 # Kit decision 13: flat fills only, no inline Gradient {} blocks on notch cards or bars.

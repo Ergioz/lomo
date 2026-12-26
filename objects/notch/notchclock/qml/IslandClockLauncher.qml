@@ -350,13 +350,13 @@ Item {
                 onKeyPressed: event => view.onKey(event)
             }
 
-            NotchSegmentedControl {
+            UiSegmented {
                 width: 84
                 theme: view.theme
-                tabs: ["", ""]
+                items: ["", ""]
                 icons: ["grid", "list"]
                 currentIndex: view.gridMode ? 0 : 1
-                onTabSelected: i => {
+                onItemSelected: i => {
                     panel.setLauncherView(i === 0 ? "grid" : "list");
                     field.focusField();
                 }

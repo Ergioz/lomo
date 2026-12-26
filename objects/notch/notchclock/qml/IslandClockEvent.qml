@@ -218,7 +218,7 @@ Item {
                 FormRow {
                     label: "Date"
                     focused: form.keyNav && form.focusRow === 0
-                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; label: "Previous day"; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, -1) }
+                    UiIconButton { theme: form.theme; icon: "chevron_left"; label: "Previous day"; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, -1) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 96
@@ -229,13 +229,13 @@ Item {
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
-                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; label: "Next day"; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, 1) }
+                    UiIconButton { theme: form.theme; icon: "chevron_right"; label: "Next day"; onClicked: form.dateKey = NotchDates.addDays(form.dateKey, 1) }
                 }
                 FormRow {
                     label: "From"
                     focused: form.keyNav && form.focusRow === 1
                     dimmed: form.allDay
-                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; label: "Earlier"; available: !form.allDay; onClicked: form.stepStart(-15) }
+                    UiIconButton { theme: form.theme; icon: "chevron_left"; label: "Earlier"; enabled: !form.allDay; onClicked: form.stepStart(-15) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: form.allDay ? 0.5 : 1.0
@@ -247,13 +247,13 @@ Item {
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
-                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; label: "Later"; available: !form.allDay; onClicked: form.stepStart(15) }
+                    UiIconButton { theme: form.theme; icon: "chevron_right"; label: "Later"; enabled: !form.allDay; onClicked: form.stepStart(15) }
                 }
                 FormRow {
                     label: "To"
                     focused: form.keyNav && form.focusRow === 2
                     dimmed: form.allDay
-                    NotchIconButton { theme: form.theme; icon: "chevron_left"; size: 26; label: "Earlier"; available: !form.allDay; onClicked: form.stepEnd(-15) }
+                    UiIconButton { theme: form.theme; icon: "chevron_left"; label: "Earlier"; enabled: !form.allDay; onClicked: form.stepEnd(-15) }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: form.allDay ? 0.5 : 1.0
@@ -265,7 +265,7 @@ Item {
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
-                    NotchIconButton { theme: form.theme; icon: "chevron_right"; size: 26; label: "Later"; available: !form.allDay; onClicked: form.stepEnd(15) }
+                    UiIconButton { theme: form.theme; icon: "chevron_right"; label: "Later"; enabled: !form.allDay; onClicked: form.stepEnd(15) }
                 }
                 FormRow {
                     label: "All day"

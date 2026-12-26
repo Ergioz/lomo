@@ -366,25 +366,23 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "wifi"
                     label: Networking.wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on"
                     keys: "P"
                     tone: "accent"
-                    toggled: Networking.wifiEnabled
-                    available: view.wifiDevice !== null
+                    on: Networking.wifiEnabled
+                    enabled: view.wifiDevice !== null
                     onClicked: RuntimeMode.toggleWifi()
                 }
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "plus"
                     label: "Hidden network"
                     keys: "H"
-                    available: view.wifiDevice !== null && Networking.wifiEnabled
+                    enabled: view.wifiDevice !== null && Networking.wifiEnabled
                     onClicked: {
                         view.pendingPskNetwork = null;
                         hiddenSsidInput.text = "";
@@ -401,15 +399,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "refresh"
                     label: (view.wifiDevice && view.wifiDevice.scannerEnabled) ? "Stop scan" : "Scan networks"
                     keys: "R"
                     tone: "accent"
-                    toggled: view.wifiDevice !== null && view.wifiDevice.scannerEnabled
-                    available: view.wifiDevice !== null && Networking.wifiEnabled
+                    on: view.wifiDevice !== null && view.wifiDevice.scannerEnabled
+                    enabled: view.wifiDevice !== null && Networking.wifiEnabled
                     onClicked: {
                         if (view.wifiDevice) {
                             view.wifiDevice.scannerEnabled = !view.wifiDevice.scannerEnabled;
@@ -417,9 +414,8 @@ Item {
                     }
                 }
 
-                NotchIconButton {
+                UiIconButton {
                     theme: view.theme
-                    size: 26
                     icon: "terminal"
                     label: "Open nmtui"
                     keys: "T"
@@ -524,12 +520,11 @@ Item {
                     }
                 }
 
-                NotchPill {
-
+                UiButton {
                     theme: view.theme
                     id: pskEapBtn
                     anchors.verticalCenter: parent.verticalCenter
-                    label: "EAP"
+                    text: "EAP"
                     onClicked: {
                         const nm = view.pendingPskNetwork ? view.pendingPskNetwork.name : "";
                         view.openEnterpriseFor(nm, false);
