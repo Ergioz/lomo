@@ -1,4 +1,4 @@
-// The decided launcher grid card (entry `launcher-grid-card`) as a real component: compact 60px horizontal `softCard` (r12, `softHover` when selected/hovered), `38x38` `UiMediaArt`, name + status, and a trailing dense 26px `UiIconButton` (`tone: "accent"`) when selected.
+// The decided launcher grid card (entry `launcher-grid-card`) as a real component: compact 60px horizontal row of a section (r4, no resting fill, `sectionCurrent` when selected/hovered), `38x38` `UiMediaArt`, name + status, and a trailing dense 26px `UiIconButton` (`tone: "accent"`) when selected.
 import QtQuick
 
 Rectangle {
@@ -19,8 +19,8 @@ Rectangle {
     implicitHeight: 60
     width: implicitWidth
     height: 60
-    radius: 12
-    color: selected || cardMouse.containsMouse ? theme.softHover : theme.softCard
+    radius: 4
+    color: selected || cardMouse.containsMouse ? theme.sectionCurrent : Qt.alpha(theme.sectionCurrent, 0)
 
     Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
 

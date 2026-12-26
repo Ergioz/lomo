@@ -128,7 +128,8 @@ Item {
                             width: placeColumn.width
                             height: 46
                             radius: 6
-                            color: selected ? theme.softAccent : (focused || rowHovered) ? theme.sectionCurrent : theme.sectionFill
+                            readonly property bool uiCurrent: !selected && (focused || rowHovered)
+                            color: selected ? theme.softAccent : uiCurrent ? theme.sectionCurrent : theme.sectionFill
                             scale: rowMouse.pressed ? 0.98 : 1.0
                             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
@@ -276,8 +277,6 @@ Item {
                     width: parent.width
                     height: 34
                     theme: places.theme
-                    // The well turns white in a light section (entry `surfaces`).
-                    color: places.theme.controlFill(searchInput)
                     icon: "search"
                     placeholder: "Add a city…"
                     text: panel.placeQuery
@@ -311,7 +310,8 @@ Item {
                         width: parent.width
                         height: 40
                         radius: 6
-                        color: (focused || resultMouse.containsMouse) ? theme.sectionCurrent : theme.sectionFill
+                        readonly property bool uiCurrent: focused || resultMouse.containsMouse
+                        color: uiCurrent ? theme.sectionCurrent : theme.sectionFill
                         scale: resultMouse.pressed ? 0.98 : 1.0
                         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 

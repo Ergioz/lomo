@@ -1,4 +1,4 @@
-// The decided detail page (entry `detail-page`) as a real component: what a drillable list row opens, replacing the list. A 26 high title line in accent, a 50 high summary card, a card of `UiListRow`s (the owner adds them), and two buttons of equal width at the bottom (the main action and a danger one that arms first); blocks 8 apart. Back is the shared panel header (the same path as Esc), never a button of the page.
+// The decided detail page (entry `detail-page`) as a real component: what a drillable list row opens, replacing the list. A 26 high title line in accent, a 50 high summary section, a section of `UiListRow`s (the owner adds them), and two buttons of equal width at the bottom (the main action and a danger one that arms first); blocks 6 apart. Back is the shared panel header (the same path as Esc), never a button of the page.
 import QtQuick
 
 Column {
@@ -24,7 +24,7 @@ Column {
     signal dangerLeft()
 
     width: parent ? parent.width : 264
-    spacing: 8
+    spacing: 6
 
     Item {
         width: parent.width
@@ -45,8 +45,9 @@ Column {
     Rectangle {
         width: parent.width
         height: 50
-        radius: 12
-        color: page.theme.softCard
+        radius: 6
+        color: page.theme.sectionFill
+        readonly property bool uiSection: true
         Column {
             anchors.fill: parent
             anchors.margins: 8
@@ -75,14 +76,15 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: rowsCol.height + 8
-        radius: 12
-        color: page.theme.softCard
+        height: rowsCol.height + 12
+        radius: 6
+        color: page.theme.sectionFill
+        readonly property bool uiSection: true
         Column {
             id: rowsCol
-            x: 4
-            y: 4
-            width: parent.width - 8
+            x: 6
+            y: 6
+            width: parent.width - 12
         }
     }
 

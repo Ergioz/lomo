@@ -364,7 +364,8 @@ Item {
                     radius: 6
                     clip: true
                     scale: sRowMouse.pressed ? 0.98 : 1.0
-                    color: (expanded || kbdFocused || sRowMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
+                    readonly property bool uiCurrent: expanded || kbdFocused || sRowMouse.containsMouse
+                    color: uiCurrent ? theme.sectionCurrent : theme.softClear
 
                     Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }

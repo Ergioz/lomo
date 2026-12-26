@@ -16,8 +16,8 @@ Item {
     // Keyboard focus state: `softHover` tone + 2px left `accent` bar (entry `interaction-states`).
     property bool keyboardFocused: false
     property bool clickable: true
-    // The tone of the current row; a row in a section takes `theme.sectionCurrent`.
-    property color currentFill: theme.softHover
+    // The tone of the current row: white in a light section, `softHover` elsewhere.
+    property color currentFill: theme.currentFill(row)
     // Selected (a row of a choose-one list, entry `list-row`): the well turns `softAccent` with the icon in accent, the title is semibold, and a check in accent sits at the right edge, after the state slot.
     property bool selected: false
     // Active (the thing the row stands for is on: a connected network, a switch that is on, a running rule): the icon turns accent; the well and the title do not change. Not the same as `selected`, which marks the chosen row of a choose-one list.
@@ -45,6 +45,8 @@ Item {
     opacity: enabled ? 1 : 0.5
     readonly property bool keyLit: keyboardFocused && enabled
     readonly property bool lit: (current || keyboardFocused) && enabled
+    // Its controls take `softDeep`: the current row is white in a light section.
+    readonly property bool uiCurrent: lit
     height: subtitle !== "" ? 38 : 30
 
     Rectangle {

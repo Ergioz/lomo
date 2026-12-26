@@ -17,6 +17,7 @@ Item {
     signal removed()
 
     readonly property bool hot: keyboardFocused || area.containsMouse || trash.hot
+    readonly property bool uiCurrent: hot
 
     implicitWidth: 280
     implicitHeight: 38
@@ -27,7 +28,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 4
-        color: row.hot ? row.theme.softHover : "transparent"
+        color: row.hot ? row.theme.currentFill(row) : "transparent"
     }
     Rectangle {
         anchors.fill: parent

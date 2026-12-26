@@ -44,7 +44,7 @@ NotchViewPane {
             height: 74
             radius: 6
             scale: cpuCardMouse.pressed ? 0.98 : 1.0
-            color: (cpuCardMouse.containsMouse || host.monitorFocusIndex === 0) ? theme.sectionCurrent : theme.sectionFill
+            color: (cpuCardMouse.containsMouse || host.monitorFocusIndex === 0) ? theme.sectionActive : theme.sectionFill
             readonly property bool uiSection: true
             Rectangle {
                 anchors.fill: parent
@@ -150,7 +150,7 @@ NotchViewPane {
             height: 74
             radius: 6
             scale: gpuCardMouse.pressed ? 0.98 : 1.0
-            color: (gpuCardMouse.containsMouse || host.monitorFocusIndex === 1) ? theme.sectionCurrent : theme.sectionFill
+            color: (gpuCardMouse.containsMouse || host.monitorFocusIndex === 1) ? theme.sectionActive : theme.sectionFill
             readonly property bool uiSection: true
             Rectangle {
                 anchors.fill: parent
@@ -277,7 +277,7 @@ NotchViewPane {
             height: 58
             radius: 6
             scale: mcardMouse.pressed ? 0.98 : 1.0
-            color: (mcardMouse.containsMouse || kbdFocused) ? theme.sectionCurrent : theme.sectionFill
+            color: (mcardMouse.containsMouse || kbdFocused) ? theme.sectionActive : theme.sectionFill
             readonly property bool uiSection: true
             Rectangle {
                 anchors.fill: parent
@@ -403,7 +403,7 @@ NotchViewPane {
         height: 54
         radius: 6
         scale: netCardMouse.pressed ? 0.98 : 1.0
-        color: (netCardMouse.containsMouse || host.monitorFocusIndex === 4) ? theme.sectionCurrent : theme.sectionFill
+        color: (netCardMouse.containsMouse || host.monitorFocusIndex === 4) ? theme.sectionActive : theme.sectionFill
             readonly property bool uiSection: true
         Rectangle {
             anchors.fill: parent
@@ -519,7 +519,7 @@ NotchViewPane {
         height: 56
         radius: 6
         scale: svcCardMouse.pressed ? 0.98 : 1.0
-        color: (svcCardMouse.containsMouse || host.monitorFocusIndex === 5) ? theme.sectionCurrent : theme.sectionFill
+        color: (svcCardMouse.containsMouse || host.monitorFocusIndex === 5) ? theme.sectionActive : theme.sectionFill
             readonly property bool uiSection: true
         Rectangle {
             anchors.fill: parent
@@ -590,7 +590,7 @@ NotchViewPane {
         height: 42
         radius: 6
         scale: trayCardMouse.pressed ? 0.98 : 1.0
-        color: (trayCardMouse.containsMouse || host.monitorFocusIndex === 6) ? theme.sectionCurrent : theme.sectionFill
+        color: (trayCardMouse.containsMouse || host.monitorFocusIndex === 6) ? theme.sectionActive : theme.sectionFill
             readonly property bool uiSection: true
         Rectangle {
             anchors.fill: parent

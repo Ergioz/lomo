@@ -3,8 +3,8 @@
 //
 // Two views of the same list, chosen with the icon switch next to the field
 // (remembered): Grid (two columns of `UiLauncherCard`) and List (one column of
-// the same card). The hovered or selected card is `softHover`; the selected
-// one, which the keys act on, also has the 2px accent bar and shows its
+// the same card), in one section. The hovered or selected card is
+// `sectionCurrent`; the selected one, which the keys act on, also has the 2px accent bar and shows its
 // action (Focus or Open) as an icon button; below the list, a strip with one
 // card per open window of that app, to focus one precisely. Shift+click opens a
 // new window.
@@ -284,7 +284,7 @@ Item {
 
     // ---- Parts ----
 
-    // One app as the adopted launcher card (`UiLauncherCard`): `softHover` when
+    // One app as the adopted launcher card (`UiLauncherCard`): `sectionCurrent` when
     // selected or hovered, the Focus or Open icon on the selected one. The click
     // focuses or opens, Shift+click opens a new window; the pointer moving over
     // it selects it.
@@ -331,7 +331,7 @@ Item {
     // ---- Layout ----
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 6
 
         Row {
             width: parent.width
@@ -364,17 +364,23 @@ Item {
         }
 
         // The app list.
-        // The cards sit straight on the panel (`UiLauncherCard` is a card of its
-        // own); the 12px above and below are the room the panel still reserves.
+        // The cards are rows of one section, 6 from its edges. The section is a
+        // sibling, not their parent: the action on the current row keeps `softDeep`.
         Item {
             width: parent.width
-            height: 12 + view.listHeight + 12
+            height: view.listHeight + 12
+
+            UiSection {
+                anchors.fill: parent
+                theme: view.theme
+            }
 
             GridView {
                 id: gridView
                 visible: view.gridMode
-                y: 12
-                width: parent.width + view.gridGap
+                x: 6
+                y: 6
+                width: parent.width - 12 + view.gridGap
                 height: view.listHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -402,8 +408,9 @@ Item {
             ListView {
                 id: listView
                 visible: !view.gridMode
-                y: 12
-                width: parent.width
+                x: 6
+                y: 6
+                width: parent.width - 12
                 height: view.listHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds

@@ -413,7 +413,6 @@ Item {
                     width: parent.width
                     height: 28
                     theme: host.theme
-                    color: theme.controlFill(styleSeg)
                     tabs: ["Sepia", "E-Ink"]
                     activeColor: host.softPaper
                     activeTextColor: host.paperColor

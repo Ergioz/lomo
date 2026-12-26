@@ -18,7 +18,13 @@ Item {
     readonly property bool shown: panel.tabIndex === panel.tabWellbeing && panel.view === "focus"
     readonly property real nowSecs: Math.floor(panel.nowMs / 1000)
     readonly property int maxBody: 372
-    readonly property real contentHeight: panel.focusSeg === 0 ? histColumn.implicitHeight : rulesView.implicitHeight
+    // Sizes come from data, never from `implicitHeight` (CODING_STANDARDS). History: the four
+    // numbers (30), 8, the chart with its labels and legend (76), 12, then the days.
+    readonly property int historyHeight: 30 + 8 + 76 + 12 + sessionsHeight
+    // A day is its label (18, plus 6 above from the second on) and 30 per session, days 3 apart.
+    readonly property int sessionsHeight: groups.length === 0 ? 70
+        : groups.reduce((sum, g, i) => sum + (i > 0 ? 24 : 18) + 30 * g.sessions.length, 0) + 3 * (groups.length - 1)
+    readonly property int contentHeight: panel.focusSeg === 0 ? historyHeight : rulesView.dataHeight
 
     Binding {
         target: panel

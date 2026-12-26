@@ -64,17 +64,17 @@ Item {
 
     Column {
         anchors.fill: parent
-        spacing: 8
+        spacing: 6
 
         // --- Weather hero ---
-        // A clickable section: `sectionCurrent` while it is the current block (entry `surfaces`).
+        // A clickable section: `sectionActive` while it is the current block (entry `surfaces`).
         Rectangle {
             id: hero
             readonly property bool uiSection: true
             width: parent.width
             height: panel.heroHeight
             radius: 6
-            color: ((panel.todayKeyNav && panel.todayFocus === 0) || heroMouse.containsMouse) ? theme.sectionCurrent : theme.sectionFill
+            color: ((panel.todayKeyNav && panel.todayFocus === 0) || heroMouse.containsMouse) ? theme.sectionActive : theme.sectionFill
             scale: heroMouse.pressed ? 0.98 : 1.0
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             Rectangle {
@@ -255,7 +255,7 @@ Item {
             width: parent.width
             height: panel.monthCardHeight
             radius: 6
-            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.sectionCurrent : theme.sectionFill
+            color: panel.todayKeyNav && panel.todayFocus === 1 ? theme.sectionActive : theme.sectionFill
             Rectangle {
                 visible: panel.todayKeyNav && panel.todayFocus === 1
                 x: 0
@@ -292,12 +292,6 @@ Item {
                 y: parent.height - panel.monthFooterHeight
                 width: parent.width - 24
                 height: panel.monthFooterHeight
-
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: theme.softTrack
-                }
 
                 MouseArea {
                     anchors.fill: parent

@@ -131,6 +131,7 @@ Item {
         id: fr
         property string label: ""
         property bool focused: false
+        readonly property bool uiCurrent: focused
         // Disabled row (All day on): half opacity, the controls inside are unavailable.
         property bool dimmed: false
         default property alias content: slot.data

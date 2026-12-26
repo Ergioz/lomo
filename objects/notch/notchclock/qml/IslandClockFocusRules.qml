@@ -19,6 +19,8 @@ Column {
 
     // The three groups sit in the one section of the page and are told apart by space.
     spacing: 12
+    // Every row has a fixed height, so the three groups are constants (the panel is sized from this).
+    readonly property int dataHeight: 117 + 12 + 173 + 12 + 194
 
     function stepRule(key, delta, lo, hi) {
         wb.setRule(key, Math.max(lo, Math.min(hi, wb.rules[key] + delta)));

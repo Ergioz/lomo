@@ -404,7 +404,7 @@ Item {
                                 font.pixelSize: NotchMetrics.fontMicro
                             }
                             Text {
-                                x: 226
+                                x: parent.width - 58
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "Max"
                                 color: theme.fgMuted
@@ -451,6 +451,8 @@ Item {
                                     font.pixelSize: NotchMetrics.fontBody
                                 }
                                 UiRangeBar {
+                                    // The bar takes what the other columns leave: day, icon, the two values, the rain and the gaps.
+                                    width: dayRow.parent.width - 174
                                     anchors.verticalCenter: parent.verticalCenter
                                     theme: weather.theme
                                     min: dayRow.modelData.min
@@ -461,6 +463,7 @@ Item {
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: 24
                                     text: panel.degrees(dayRow.modelData.max)
                                     color: theme.fg
                                     font.family: theme.uiFontFamily

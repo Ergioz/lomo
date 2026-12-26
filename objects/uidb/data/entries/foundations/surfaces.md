@@ -24,6 +24,9 @@ Three surfaces: the panel, the one card of the page, and the sections cut into t
 - The current row of a section is `theme.sectionCurrent` (`softHover` in dark, 1.27 on the section; white in light, 1.23) plus the 2px `accent` bar, for the pointer and for the keys.
 - No section inside a section, and no block with a resting fill inside one. Controls (button, field, segmented track, icon well, bar, tile) keep the fill of their own entry.
 - In light a section is `softDeep`, the usual control fill: a control inside a section is filled `softCard` (white) instead (`theme.controlFill(item)`, chosen 2026-12-26, option A of the captures on Weather). A section is `UiSection`.
+- The current row is white in light too, so a control on it keeps `softDeep`: the row says so with `uiCurrent: true` (2026-12-26, option A of the captures on Services).
+- A row or a cell inside a section takes the same current tone under the pointer (`theme.currentFill(item)`); a small control on the current row hovers in `softDeep` (2026-12-26, option A of the hover captures).
+- A whole section that is current (the Today hero and month, the Monitor cards, the Power tiles, the Media volume, the Network address, the saved themes) takes `theme.sectionActive`: `softHover` in dark, `softDeep` darkened by 6 percent `fg` in light, where white would merge it with the card (2026-12-26, option A of the captures). The bar stays.
 
 ## Drift
 - Migrated: Weather, and the three main pages of the Control Center (Controls, Monitor, Power), with the rail (2026-12-26). Every other panel still draws several cards on the panel, with the title outside them.

@@ -3,17 +3,17 @@ id = "cover-plate"
 name = "Cover plate"
 tier = "atoms"
 status = "adopted"
-tokens = ["color.softCard", "color.fg", "color.fgMuted", "space.6", "space.12", "radius.control"]
+tokens = ["color.softCard", "color.fg", "color.fgMuted", "space.6", "space.12", "radius.inner"]
 component = "UiCoverPlate"
 specimen = "CoverPlates"
 grounds = ["softCard"]
 ---
-# Cover plate: title and detail over a photo sit on an opaque `softCard` plate (`r6`) 6 from the edges, with the waveform inside it, never on a scrim; a long title scrolls once, then elides (adopted 2026-12-26, options B of cover-scrim and cover-pill and D of cover-marquee, research cover-scrim.md).
+# Cover plate: title and detail over a photo sit on an opaque `softCard` plate (`r4`) 6 from the edges, with the waveform inside it, never on a scrim; a long title scrolls once, then elides (adopted 2026-12-26, options B of cover-scrim and cover-pill and D of cover-marquee, research cover-scrim.md).
 
 Text read over a picture the theme does not control, such as the title and artist on the media hero cover.
 
 ## Follows
-- Radius: concentric `6` inside the hero (`r12`, inset 6).
+- Radius: `4` (the floor) inside the hero (`r6`, inset 6); the hero takes the section radius `6` inside the card (`r12`, padding 6) (2026-12-26, option A of the captures).
 - Spacing: 6 from the cover's left and bottom edges; padding 6 vertical and 12 horizontal; 3 between the two lines, 12 between the text and the waveform.
 - Waveform: entry `waveform`, at the right of the plate, centred on its height.
 - Flat surfaces: no gradient (kit decision 13 has no exception for photos) and no translucency.

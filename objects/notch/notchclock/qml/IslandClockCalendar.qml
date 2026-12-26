@@ -236,7 +236,8 @@ Item {
                                                 width: parent.width
                                                 height: 40
                                                 radius: 6
-                                                color: (focused || rowHovered) ? theme.sectionCurrent : theme.sectionFill
+                                                readonly property bool uiCurrent: focused || rowHovered
+                                                color: uiCurrent ? theme.sectionCurrent : theme.sectionFill
                                                 scale: rowMouse.pressed ? 0.98 : 1.0
                                                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 

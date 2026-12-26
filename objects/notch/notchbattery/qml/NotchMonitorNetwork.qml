@@ -342,7 +342,7 @@ Item {
                 height: 62
                 radius: 6
                 scale: ipMouse.pressed ? 0.98 : 1.0
-                color: ipMouse.containsMouse ? theme.sectionCurrent : theme.sectionFill
+                color: ipMouse.containsMouse ? theme.sectionActive : theme.sectionFill
                 readonly property bool uiSection: true
                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
@@ -551,7 +551,8 @@ Item {
                     height: 30
                     radius: 6
                     scale: (canCopy && nRowMouse.pressed) ? 0.98 : 1.0
-                    color: (kbdFocused || nRowMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
+                    readonly property bool uiCurrent: kbdFocused || nRowMouse.containsMouse
+                    color: uiCurrent ? theme.sectionCurrent : theme.softClear
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Rectangle {

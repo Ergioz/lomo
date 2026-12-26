@@ -672,8 +672,8 @@ Item {
     // Exact fit for 2 Grid rows (2*126+6=258) or 4 List rows (4*60+3*4=252).
     readonly property int launcherListHeight: launcherView === "grid" ? 258 : 252
     readonly property int launcherStripHeight: 12 + 14 + 6 + 46 + 12
-    readonly property int launcherBodyHeight: 32 + 8 + (12 + launcherListHeight + 12)
-        + (launcherHandler && launcherHandler.stripVisible ? 8 + launcherStripHeight : 0)
+    readonly property int launcherBodyHeight: 32 + 6 + (launcherListHeight + 12)
+        + (launcherHandler && launcherHandler.stripVisible ? 6 + launcherStripHeight : 0)
 
     readonly property int bodyHeight: {
         if (tabIndex === tabWellbeing) return view === "" ? wellbeingBodyHeight : wbBodyHeight;
@@ -683,7 +683,7 @@ Item {
         if (view === "calendar") return calendarBodyHeight;
         if (view === "places") return placesBodyHeight;
         if (view === "event") return eventBodyHeight;
-        return heroHeight + 8 + monthCardHeight;
+        return heroHeight + 6 + monthCardHeight;
     }
     readonly property int hintHeight: NotchFormat.hintFooterHeight(hintRows.length, hintsExpanded)
 

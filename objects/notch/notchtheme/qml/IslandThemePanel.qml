@@ -350,8 +350,8 @@ Item {
     // 392 plus the 44 the rail takes with its spacing, for all three pages.
     readonly property real preferredWidth: 436
     readonly property real pageBodyHeight: {
-        // 130 (hero) + 8 + 32 (Dark/Light + New bar) + 8 + 86 (rail)
-        if (tabIndex === tabThemes) return 264;
+        // 130 (hero) + 6 + 32 (Dark/Light + New bar) + 6 + 86 (rail)
+        if (tabIndex === tabThemes) return 260;
         // 112 (carousel) + 6 + 38 (name bar) + 6 + 200 (style)
         if (tabIndex === tabStudio) return 362;
         // 252 (Night Mode + Auto Schedule) + 8 + 128 (Paper Filter)
@@ -1060,14 +1060,14 @@ Item {
 
                 Column {
                     anchors.fill: parent
-                    spacing: 8
+                    spacing: 6
 
                     // Zone 0: Hero Card of currently browsed / active saved theme
                     Rectangle {
                         id: heroCard
                         width: parent.width
                         height: 130
-                        radius: 12
+                        radius: 6
                         clip: true
                         color: (panel.keyNav && panel.themesFocusZone === 0) ? theme.softHover : theme.softCard
                         Rectangle { visible: panel.keyNav && panel.themesFocusZone === 0; z: 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent }
@@ -1077,7 +1077,7 @@ Item {
 
                         NotchMediaArt {
                             anchors.fill: parent
-                            radius: 12
+                            radius: 6
                             source: heroCard.pal && heroCard.pal.wallpaperPath ? panel.fileUrl(heroCard.pal.wallpaperPath) : ""
                         }
 
@@ -1088,8 +1088,8 @@ Item {
                             anchors.top: heroBottomRow.top
                             anchors.topMargin: -8
                             anchors.bottom: parent.bottom
-                            bottomLeftRadius: 12
-                            bottomRightRadius: 12
+                            bottomLeftRadius: 6
+                            bottomRightRadius: 6
                             color: Qt.rgba(0, 0, 0, 0.56)
                         }
 
@@ -1307,7 +1307,7 @@ Item {
                                     clip: true
                                     readonly property bool uiSection: true
                                     color: isApplied ? theme.softAccent
-                                        : (railMouse.containsMouse || kbdFocused) ? theme.sectionCurrent
+                                        : (railMouse.containsMouse || kbdFocused) ? theme.sectionActive
                                         : theme.sectionFill
                                     Rectangle { visible: kbdFocused; z: 5; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: Math.max(12, parent.height - 24); radius: 1; color: theme.accent }
                                     scale: railMouse.pressed ? 0.98 : 1.0

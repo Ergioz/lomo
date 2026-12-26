@@ -1,4 +1,4 @@
-// Shared single-line text field: `softDeep` well, 1px border that becomes a
+// Shared single-line text field: `theme.controlFill` well, 1px border that becomes a
 // 1.5px accent outline while focused, optional leading icon and a placeholder.
 // Escape is always handled: the owner decides what it does through `escaped`
 // (clear the text, go back, release focus).
@@ -67,7 +67,7 @@ Rectangle {
 
     implicitHeight: 38
     radius: 10
-    color: theme.softDeep
+    color: theme.controlFill(field)
     border.width: input.activeFocus ? 1.5 : 1
     border.color: input.activeFocus ? theme.accent : theme.softBorder
 

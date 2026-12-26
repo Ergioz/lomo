@@ -393,6 +393,7 @@ Item {
                     readonly property bool isFolder: view.diskTab === "folders" && !!modelData.isDir
                     readonly property bool kbdFocused: view.keyNav && view.selectedIndex === index
                     readonly property bool rowHovered: dRowMouse.containsMouse || openBtnMouse.containsMouse || kbdFocused
+                    readonly property bool uiCurrent: rowHovered
 
                     width: ListView.view.width
                     height: 30

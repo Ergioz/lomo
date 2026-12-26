@@ -1,4 +1,4 @@
-// The decided text surface over a cover (entry `cover-plate`) as a real component: an opaque `softCard` plate (`r6`) with title and detail and the waveform beside them, so they read the same on any photo; a title too wide scrolls once, then elides. No gradient, no translucency.
+// The decided text surface over a cover (entry `cover-plate`) as a real component: an opaque `softCard` plate (`r4`) with title and detail and the waveform beside them, so they read the same on any photo; a title too wide scrolls once, then elides. No gradient, no translucency.
 import QtQuick
 import ".."
 
@@ -27,7 +27,7 @@ Rectangle {
     height: col.height + 12
     implicitWidth: width
     implicitHeight: height
-    radius: 6
+    radius: 4
     color: theme.softCard
 
     // One pass of the title, if it does not fit: when it appears, and again on the pointer over the plate.

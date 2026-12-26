@@ -22,7 +22,7 @@ Rectangle {
 
     height: 30
     radius: 6
-    color: theme.softDeep
+    color: theme.controlFill(control)
 
     readonly property int gap: 3
     readonly property real segW: tabs.length > 0
@@ -46,7 +46,9 @@ Rectangle {
                 height: parent.height
                 radius: 4
                 color: active ? control.activeColor
-                    : (segMouse.containsMouse || control.focusedIndex === index) ? theme.softHover
+                    // On a white track (a light section) the hover is `softDeep`.
+                    : (segMouse.containsMouse || control.focusedIndex === index)
+                        ? (theme.whiteInSection(control) ? theme.softDeep : theme.softHover)
                     : theme.softClear
 
                 Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutQuad } }

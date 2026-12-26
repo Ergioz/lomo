@@ -353,7 +353,6 @@ Item {
                     id: variantSeg
                     width: parent.width
                     theme: host.theme
-                    color: theme.controlFill(variantSeg)
                     tabs: ["Edit Dark", "Edit Light"]
                     icons: ["moon", "sun"]
                     currentIndex: host.draftEditPolarity === "light" ? 1 : 0
@@ -551,7 +550,6 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 160
                         theme: host.theme
-                        color: theme.controlFill(contrastSeg)
                         tabs: ["Soft", "Std", "High"]
                         currentIndex: {
                             for (let i = 0; i < contrastValues.length; i++) {

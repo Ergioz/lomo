@@ -19,7 +19,17 @@ Item {
 
     readonly property bool shown: panel.tabIndex === panel.tabWellbeing && panel.view === "screentime"
     readonly property int maxBody: 372
-    readonly property real contentHeight: panel.screenSeg === 0 ? dayColumn.implicitHeight : weekColumn.implicitHeight
+    // Sizes come from data, never from `implicitHeight` (CODING_STANDARDS). Blocks are 8 apart;
+    // an app row is 28. Day: total (23), chart with labels and legend (92), the focus line (13)
+    // when there is one, the apps or the 40 high empty text.
+    readonly property int dayHeight: 23 + 8 + 92 + (selectedHour < 0 && focusLine !== "" ? 8 + 13 : 0)
+        + 8 + (dayApps.length === 0 ? 40 : 28 * dayApps.length)
+    // Week: the week switch (36), the chart (100, or 80 without the legend of this week), the
+    // label (14), the eight weeks (48) and the apps, if any.
+    readonly property int weekAppCount: NotchWellbeing.topApps(chosen.apps, 4).length
+    readonly property int weekHeight: 36 + 8 + (weekShift !== 0 ? 100 : 80) + 8 + 14 + 8 + 48
+        + (weekAppCount > 0 ? 8 + 28 * weekAppCount : 0)
+    readonly property int contentHeight: panel.screenSeg === 0 ? dayHeight : weekHeight
 
     Binding {
         target: panel

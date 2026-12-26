@@ -469,6 +469,7 @@ Item {
                     width: ListView.view.width
                     height: 38
                     radius: 6
+                    readonly property bool uiCurrent: rowHovered
                     color: rowHovered ? theme.sectionCurrent : theme.softClear
                     Behavior on color { ColorAnimation { duration: 120 } }
 

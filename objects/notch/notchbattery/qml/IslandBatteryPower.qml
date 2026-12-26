@@ -51,7 +51,7 @@ NotchViewPane {
 
             height: 64
             radius: 6
-            color: hot ? tab.theme.sectionCurrent : tab.theme.sectionFill
+            color: hot ? tab.theme.sectionActive : tab.theme.sectionFill
             readonly property bool uiSection: true
             scale: ptMouse.pressed ? 0.98 : 1.0
             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }

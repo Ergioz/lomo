@@ -497,8 +497,9 @@ Item {
                     radius: 6
                     scale: nordSvcMouse.pressed ? 0.98 : 1.0
                     color: view.vpnConnected ? theme.softAccent
-                        : (nordSvcMouse.containsMouse || view.keyNav) ? theme.sectionCurrent
+                        : uiCurrent ? theme.sectionCurrent
                         : theme.softClear
+                    readonly property bool uiCurrent: !view.vpnConnected && (nordSvcMouse.containsMouse || view.keyNav)
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
@@ -1009,7 +1010,7 @@ Item {
                         height: 30
                         radius: 6
                         color: isCurrent ? theme.softAccent
-                            : (kbdFocused || cRowMouse.containsMouse) ? theme.sectionCurrent
+                            : (kbdFocused || cRowMouse.containsMouse || cCitiesMouse.containsMouse) ? theme.sectionCurrent
                             : theme.softClear
                         Rectangle { visible: cRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
@@ -1068,7 +1069,8 @@ Item {
                                 width: 22
                                 height: 22
                                 radius: 6
-                                color: cCitiesMouse.containsMouse ? theme.softHover : theme.softClear
+                                // On the current row, which is white in light.
+                                color: cCitiesMouse.containsMouse ? theme.softDeep : theme.softClear
 
                                 UiIcon {
                                     anchors.centerIn: parent
@@ -1246,7 +1248,8 @@ Item {
                     width: ListView.view.width
                     height: 30
                     radius: 6
-                    color: (kbdFocused || grpMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
+                    readonly property bool uiCurrent: kbdFocused || grpMouse.containsMouse
+                    color: uiCurrent ? theme.sectionCurrent : theme.softClear
                     Rectangle { visible: grpRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                     Row {

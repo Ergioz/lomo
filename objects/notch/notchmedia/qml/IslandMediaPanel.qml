@@ -133,7 +133,7 @@ Item {
     readonly property real nowBodyHeight: heroHeight + (mediaPresent ? controlsHeight : 0) + 8 + volumeHeight
     readonly property real sinkListHeight: sinkList.contentHeight
     readonly property real playerListHeight: playerList.contentHeight
-    readonly property real outputBodyHeight: sinkListHeight + 8 + playerListHeight
+    readonly property real outputBodyHeight: sinkListHeight + 6 + playerListHeight
     readonly property real bodyHeight: tabIndex === tabNow ? nowBodyHeight : outputBodyHeight
     // Card: 6 + header + body + 6 (what `UiPageCard` computes from `bodyHeight`).
     readonly property real pageCardHeight: 6 + NotchMetrics.panelHeaderHeight + bodyHeight + 6
@@ -548,7 +548,7 @@ Item {
                             Rectangle {
                                 width: parent.width
                                 height: panel.heroHeight + (panel.mediaPresent ? 12 : 0)
-                                radius: 12
+                                radius: 6
                                 color: panel.mediaPresent ? theme.softAccent : theme.sectionFill
                             }
 
@@ -577,7 +577,7 @@ Item {
                                 id: heroArt
                                 width: parent.width
                                 height: panel.heroHeight + 12
-                                radius: 12
+                                radius: 6
                                 // Decoded only while the panel is open.
                                 source: panel.mediaPresent && panel.isOpen ? panel.artUrl : ""
                                 opacity: panel.playing ? 1.0 : 0.62
@@ -748,7 +748,7 @@ Item {
                         theme: panel.theme
                         width: parent.width
                         height: panel.volumeHeight
-                        color: focused ? theme.sectionCurrent : theme.sectionFill
+                        color: focused ? theme.sectionActive : theme.sectionFill
 
                         UiSlider {
                             anchors.left: parent.left
@@ -806,7 +806,7 @@ Item {
                 id: playerList
                 anchors.left: parent.left
                 anchors.right: parent.right
-                y: sinkList.contentHeight + 8
+                y: sinkList.contentHeight + 6
                 height: contentHeight
                 theme: panel.theme
                 title: "Players"

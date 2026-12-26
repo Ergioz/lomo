@@ -37,7 +37,8 @@ NotchViewPane {
 
     // 30px UiListRow + 4px gap, plus 6px top/bottom inset (30*n + 4*(n-1) + 12 = 34*n + 8).
     readonly property real listHeight: Math.min(Math.max(devices.length, 1), maxRows) * 34 + 8
-    readonly property real contentHeight: (title !== "" ? sectionLbl.implicitHeight + 4 : 0) + listHeight
+    readonly property real titleHeight: title !== "" ? sectionLbl.implicitHeight + 4 : 0
+    readonly property real contentHeight: titleHeight + listHeight
     readonly property alias listView: deviceList
     // Footer rows: a single row, only the keys that act on this list.
     readonly property var hintRows: [
@@ -55,27 +56,29 @@ NotchViewPane {
         anchors.fill: parent
         spacing: 4
 
-        UiSectionLabel {
-            id: sectionLbl
-            visible: view.title !== ""
-            width: parent.width
-            leftPadding: 4
-            theme: view.theme
-            text: view.title
-        }
-
         Rectangle {
             width: parent.width
-            height: view.listHeight
+            height: view.contentHeight
             // On a page card (entry `surfaces`) the list is a section; on a panel that is not on the structure yet it stays a card.
             radius: view.asSection ? 6 : 12
             color: view.asSection ? view.theme.sectionFill : view.theme.cardFill
             readonly property bool uiSection: view.asSection
 
+            // The title sits inside the block it names.
+            UiSectionLabel {
+                id: sectionLbl
+                visible: view.title !== ""
+                x: 12
+                y: 8
+                theme: view.theme
+                text: view.title
+            }
+
             ListView {
                 id: deviceList
                 anchors.fill: parent
                 anchors.margins: 6
+                anchors.topMargin: 6 + view.titleHeight
                 model: view.devices
                 clip: true
                 spacing: 4
@@ -87,7 +90,6 @@ NotchViewPane {
                     required property int index
                     width: ListView.view.width
                     theme: view.theme
-                    currentFill: view.asSection ? view.theme.sectionCurrent : view.theme.softHover
                     icon: view.iconName
                     title: view.labelOf(modelData)
                     selected: view.defaultDevice !== null && view.sameDevice(modelData, view.defaultDevice)

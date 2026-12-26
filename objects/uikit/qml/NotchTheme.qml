@@ -145,15 +145,24 @@ QtObject {
     // A section cut into the page card and its current row (entry `surfaces`): in light the section is darker than the panel and the current row is white, because `softHover` on `bg` is 1.04 there.
     readonly property color sectionFill: isLight ? softDeep : bg
     readonly property color sectionCurrent: isLight ? softCard : softHover
+    // A whole section that is current: white would merge it with the card in light, so it darkens there.
+    readonly property color sectionActive: isLight ? Qt.tint(softDeep, withAlpha(fg, 0.06)) : softHover
     // The resting fill of a control (button, segmented track, field, icon well): `softDeep`, but white in a light section, which is `softDeep` itself. A section says so with `uiSection: true`.
     function whiteInSection(item) {
         if (isLight)
-            for (let p = item.parent; p; p = p.parent)
+            for (let p = item.parent; p; p = p.parent) {
+                // A current row is white: what sits on it keeps the usual fill.
+                if (p.uiCurrent === true) return false;
                 if (p.uiSection === true) return true;
+            }
         return false;
     }
     function controlFill(item) {
         return whiteInSection(item) ? softCard : softDeep;
+    }
+    // The hover or current tone of a row or a cell, on whatever it sits: white in a light section, `softHover` elsewhere.
+    function currentFill(item) {
+        return whiteInSection(item) ? softCard : softHover;
     }
     // The empty track of a bar follows the same rule.
     function trackFill(item) {

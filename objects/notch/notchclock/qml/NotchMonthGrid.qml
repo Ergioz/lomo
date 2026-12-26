@@ -133,7 +133,7 @@ Item {
                     radius: 8
                     color: cell.isToday ? grid.theme.accent
                         : cell.isSelected ? grid.theme.softAccent
-                        : cellMouse.containsMouse ? grid.theme.softHover : grid.theme.softClear
+                        : cellMouse.containsMouse ? grid.theme.currentFill(cell) : grid.theme.softClear
                     border.width: grid.focusedKey === cell.modelData.key ? 1.5 : 0
                     border.color: grid.theme.accent
 

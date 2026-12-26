@@ -21,7 +21,7 @@ Column {
             required property var modelData
             width: spec.width
             height: 96
-            radius: 12
+            radius: 6
             color: modelData.ground
 
             Rectangle { x: parent.width - 96; y: 12; width: 64; height: 64; radius: 32; color: parent.modelData.mark }

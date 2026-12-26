@@ -321,7 +321,8 @@ Item {
                     height: 46
                     radius: 6
                     scale: appRowMouse.pressed ? 0.98 : 1.0
-                    color: (kbdFocused || appRowMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
+                    readonly property bool uiCurrent: kbdFocused || appRowMouse.containsMouse
+                    color: uiCurrent ? theme.sectionCurrent : theme.softClear
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     // Pressed overlay (entry `interaction-states`).
@@ -568,6 +569,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool kbdFocused: view.menuKeyNav && view.menuSelectedIndex === index
+                    readonly property bool uiCurrent: kbdFocused || (mEntryMouse.containsMouse && modelData.enabled)
                     width: ListView.view.width
                     height: modelData.isSeparator ? 9 : 30
 

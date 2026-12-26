@@ -15,6 +15,11 @@ Item {
         radius: 16
         color: root.theme.bg
 
+        UiSection {
+            anchors.fill: parent
+            theme: root.theme
+        }
+
         Row {
             id: row
             x: 6
