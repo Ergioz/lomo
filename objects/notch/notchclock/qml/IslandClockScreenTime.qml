@@ -1,8 +1,8 @@
 // Screen time sub-view of the Wellbeing tab, two segments:
-//   - Day: today's hourly bars against yesterday as banded bars (amber = more
-//     screen time in that hour, green = less), focus sessions as accent
-//     underlines, top apps with their change since yesterday. Clicking an hour
-//     filters the apps to it.
+//   - Day: today's hourly bars against yesterday as banded bars (entry
+//     `band-chart`), today's focus in words, top apps with their change since
+//     yesterday. A click, or Left and Right, chooses an hour and filters the
+//     apps to it; Esc clears it.
 //   - Week: the chosen week against the current week (always), moved with the
 //     arrows or the 8-week strip, with the top apps of that week.
 // Data is the daemon's hour buckets (`wb.buckets`), grouped here by local day.
@@ -28,16 +28,34 @@ Item {
         when: view.shown
     }
 
-    // Screen time: more is bad (warning), less is good (success).
-    readonly property color moreColor: theme.warning
-    readonly property color lessColor: theme.success
+    // A delta follows the band chart: accent when up, muted when down.
+    function deltaColor(d) {
+        return d > 0 ? theme.accent : theme.fgMuted;
+    }
 
     // ---- Day ----
-    property int selectedHour: -1
+    // Owned by the panel, which handles the keys.
+    readonly property int selectedHour: panel.screenHour
     readonly property var dayHours: wb.usageToday.hours.map(s => s / 60)
     // Hours after the current one have nothing to compare yet.
     readonly property var yesterdayHours: wb.usageYesterday.hours.map((s, i) => i > wb.nowHour ? wb.usageToday.hours[i] / 60 : s / 60)
-    readonly property var focusBands: wb.todaySessions.map(s => [(s.start - wb.today0) / 3600, (s.end - wb.today0) / 3600])
+    // Today's focus in words: the times up to two sessions, then their number.
+    readonly property string focusLine: {
+        const all = wb.todaySessions;
+        if (all.length === 0) return "";
+        const at = secs => NotchDates.hhmm(Math.floor((secs - wb.today0) / 60));
+        const sorted = all.slice().sort((a, b) => a.start - b.start);
+        return "Focus " + NotchWellbeing.span(wb.todayFocusSecs) + " · "
+            + (all.length > 2 ? all.length + " sessions" : sorted.map(s => at(s.start) + "-" + at(s.end)).join(", "));
+    }
+    // Seconds of focus inside the chosen hour.
+    readonly property real hourFocus: {
+        if (selectedHour < 0) return 0;
+        const from = wb.today0 + selectedHour * 3600;
+        let t = 0;
+        for (const s of wb.todaySessions) t += Math.max(0, Math.min(s.end, from + 3600) - Math.max(s.start, from));
+        return t;
+    }
     readonly property var shownApps: selectedHour >= 0
         ? NotchWellbeing.hourApps(wb.buckets, wb.today0, selectedHour)
         : wb.usageToday.apps
@@ -72,7 +90,6 @@ Item {
         for (let i = -7; i <= 0; i++) out.push(NotchWellbeing.weekUsage(wb.buckets, NotchWellbeing.weekStart(wb.nowSecs, i)).total);
         return out;
     }
-    readonly property real weekMax: Math.max(1, ...weekTotals)
 
     function sumTo(days, last) {
         let t = 0;
@@ -144,7 +161,7 @@ Item {
             horizontalAlignment: Text.AlignRight
             visible: Math.abs(appRow.delta) >= 60
             text: (appRow.delta > 0 ? "▲ " : "▼ ") + NotchWellbeing.span(Math.abs(appRow.delta))
-            color: appRow.delta > 0 ? view.moreColor : view.lessColor
+            color: view.deltaColor(appRow.delta)
             font.family: view.theme.uiFontFamily
             font.pixelSize: NotchMetrics.fontMicro
         }
@@ -201,17 +218,17 @@ Item {
                             Text {
                                 anchors.bottom: parent.bottom
                                 text: view.selectedHour >= 0
-                                    ? "of " + NotchDates.hhmm(view.selectedHour * 60) + "-" + NotchDates.hhmm((view.selectedHour + 1) * 60) + " · click again to clear"
+                                    ? "of " + NotchDates.hhmm(view.selectedHour * 60) + "-" + NotchDates.hhmm((view.selectedHour + 1) * 60)
+                                        + (view.hourFocus > 0 ? " · " + NotchWellbeing.span(view.hourFocus) + " of focus" : "")
                                     : (Math.abs(wb.deltaVsYesterday) < 60 ? "same as yesterday so far"
                                         : (wb.deltaVsYesterday > 0 ? "▲ " : "▼ ") + NotchWellbeing.span(Math.abs(wb.deltaVsYesterday)) + " vs yesterday so far")
-                                color: view.selectedHour >= 0 || Math.abs(wb.deltaVsYesterday) < 60 ? view.theme.fgMuted
-                                    : (wb.deltaVsYesterday > 0 ? view.moreColor : view.lessColor)
+                                color: view.selectedHour >= 0 || Math.abs(wb.deltaVsYesterday) < 60 ? view.theme.fgMuted : view.deltaColor(wb.deltaVsYesterday)
                                 font.family: view.theme.uiFontFamily
                                 font.pixelSize: NotchMetrics.fontCaption
                             }
                         }
 
-                        NotchBandChart {
+                        UiBandChart {
                             width: parent.width
                             theme: view.theme
                             cur: view.dayHours
@@ -219,12 +236,19 @@ Item {
                             chartHeight: 56
                             labels: ["00", "06", "12", "18"]
                             selected: view.selectedHour
-                            focusBands: view.focusBands
-                            moreColor: view.moreColor
-                            lessColor: view.lessColor
                             showLegend: true
-                            legendNote: "vs yesterday · focus underlined"
-                            onSlotClicked: i => view.selectedHour = view.selectedHour === i ? -1 : i
+                            versus: "yesterday"
+                            onSlotClicked: i => panel.screenHour = view.selectedHour === i ? -1 : i
+                        }
+
+                        Text {
+                            width: parent.width
+                            visible: view.selectedHour < 0 && view.focusLine !== ""
+                            text: view.focusLine
+                            elide: Text.ElideRight
+                            color: view.theme.fgMuted
+                            font.family: view.theme.uiFontFamily
+                            font.pixelSize: NotchMetrics.fontCaption
                         }
 
                         Column {
@@ -304,7 +328,7 @@ Item {
                                     horizontalAlignment: Text.AlignHCenter
                                     text: view.weekShift === 0 ? "This week · " + view.weekLabel()
                                         : (Math.abs(d) < 60 ? "same as this week so far" : (d > 0 ? "▲ " : "▼ ") + NotchWellbeing.span(Math.abs(d)) + " vs this week so far")
-                                    color: view.weekShift === 0 || Math.abs(d) < 60 ? view.theme.fgMuted : (d > 0 ? view.moreColor : view.lessColor)
+                                    color: view.weekShift === 0 || Math.abs(d) < 60 ? view.theme.fgMuted : view.deltaColor(d)
                                     font.family: view.theme.uiFontFamily
                                     font.pixelSize: NotchMetrics.fontCaption
                                 }
@@ -319,19 +343,16 @@ Item {
                             }
                         }
 
-                        NotchBandChart {
+                        UiBandChart {
                             width: parent.width
                             theme: view.theme
                             cur: view.chosenHours
                             prev: view.currentHours
                             compare: view.weekShift !== 0
                             chartHeight: 64
-                            gap: 8
                             labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                            moreColor: view.moreColor
-                            lessColor: view.lessColor
                             showLegend: view.weekShift !== 0
-                            legendNote: "vs this week"
+                            versus: "this week"
                         }
 
                         Row {
@@ -351,36 +372,12 @@ Item {
                             }
                         }
 
-                        Row {
+                        UiWeekStrip {
                             width: parent.width
-                            height: 40
-                            spacing: 6
-                            Repeater {
-                                model: view.weekTotals
-                                Item {
-                                    required property real modelData
-                                    required property int index
-                                    width: (parent.width - 7 * 6) / 8
-                                    height: 40
-                                    Rectangle {
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width
-                                        height: Math.max(3, parent.modelData / view.weekMax * 40)
-                                        radius: 3
-                                        // The chosen week is solid accent, this week (when not chosen) a half accent, the rest a track that lifts to the hover tone.
-                                        color: parent.index - 7 === view.weekShift ? view.theme.accent
-                                            : parent.index === 7 ? Qt.rgba(view.theme.accent.r, view.theme.accent.g, view.theme.accent.b, 0.5)
-                                            : weekHit.containsMouse ? view.theme.softHover : view.theme.softTrack
-                                    }
-                                    MouseArea {
-                                        id: weekHit
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: panel.screenWeekShift = parent.index - 7
-                                    }
-                                }
-                            }
+                            theme: view.theme
+                            values: view.weekTotals
+                            chosen: 7 + view.weekShift
+                            onPicked: index => panel.screenWeekShift = index - 7
                         }
 
                         Column {

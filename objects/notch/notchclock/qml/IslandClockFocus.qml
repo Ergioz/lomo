@@ -99,18 +99,15 @@ Item {
                             Stat { width: parent.width / 4; value: NotchWellbeing.span(view.avgSecs); label: "avg session" }
                             Stat { width: parent.width / 4; value: view.recent.length > 0 ? view.completedPct + "%" : "-"; label: "completed" }
                         }
-                        NotchBandChart {
+                        UiBandChart {
                             width: parent.width
                             theme: view.theme
                             cur: view.weekCur
                             prev: view.weekPrev
                             chartHeight: 40
-                            gap: 8
                             labels: ["M", "T", "W", "T", "F", "S", "S"]
-                            moreColor: view.theme.success
-                            lessColor: view.theme.warning
                             showLegend: true
-                            legendNote: "vs last week"
+                            versus: "last week"
                         }
                     }
                 }

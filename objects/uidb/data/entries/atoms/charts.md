@@ -23,7 +23,7 @@ Used for Clock Wellbeing/Screen Time bars, Weather 24h scrubbable line charts, a
 - Line charts use `2px` `accent` stroke (`RoundCap`, `RoundJoin`) with a flat `14%` `accent` area fill.
 
 ## Drift
-- `objects/notch/notchclock/qml/NotchBandChart.qml` still uses `radius: 2` on bars.
+- Bars compared with a baseline are the `band-chart` entry.
 - `UiCharts` moves to `objects/uikit/qml/` at migration.
 
 ## Snippet

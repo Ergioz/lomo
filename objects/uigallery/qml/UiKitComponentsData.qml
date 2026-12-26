@@ -11,58 +11,10 @@ Column {
 
     UiKitSpecimen { title: "NotchScrubber"; status: "shared"; where: "Media position (drag the track)"; sample: cScrubber }
     UiKitSpecimen { title: "NotchRingGauge"; status: "shared"; where: "Monitor tab: CPU and GPU; plain mode is the Focus countdown (tint = phase colour)"; sample: cRing }
-    UiKitSpecimen { title: "NotchBandChart"; status: "shared"; where: "Wellbeing: screen time hours and weeks against a baseline, focus history; owner picks which of more/less is good"; sample: cBand }
     UiKitSpecimen { title: "NotchScrubChart"; status: "shared"; where: "Clock › Weather: 24h chart (hover or drag moves the cursor)"; sample: cScrub }
     UiKitSpecimen { title: "NotchMonthGrid"; status: "shared"; where: "Clock › Today: month with marks, holidays and week numbers"; sample: cMonth }
     UiKitSpecimen { title: "NotchControlAudioList"; status: "shared"; where: "Audio outputs, Media output and players"; sample: cList }
     UiKitSpecimen { title: "NotchWaveform"; status: "shared"; where: "Media hero (large) and idle media slot (compact)"; sample: cWave }
-
-    Component {
-        id: cBand
-        Item {
-            id: s
-            property var theme
-            implicitHeight: bandRow.implicitHeight
-            Row {
-                id: bandRow
-                spacing: 24
-                Column {
-                    width: 300
-                    spacing: 6
-                    Text { text: "Screen time: more = warning, less = success"; color: s.theme.fgMuted; font.pixelSize: 10 }
-                    NotchBandChart {
-                        width: parent.width
-                        theme: s.theme
-                        cur: [4, 2, 0, 0, 0, 0, 0, 0, 6, 14, 22, 30, 24, 18, 28, 34, 30, 20, 12, 8, 0, 0, 0, 0]
-                        prev: [6, 0, 0, 0, 0, 0, 0, 2, 10, 20, 26, 34, 30, 22, 30, 38, 34, 28, 20, 14, 10, 4, 0, 0]
-                        labels: ["00", "06", "12", "18"]
-                        selected: 15
-                        focusBands: [[10.0, 10.42], [15.08, 15.5]]
-                        showLegend: true
-                        legendNote: "vs yesterday"
-                    }
-                }
-                Column {
-                    width: 300
-                    spacing: 6
-                    Text { text: "Focus: more = success, less = warning"; color: s.theme.fgMuted; font.pixelSize: 10 }
-                    NotchBandChart {
-                        width: parent.width
-                        theme: s.theme
-                        cur: [60, 95, 40, 120, 75, 20, 50]
-                        prev: [45, 80, 70, 90, 75, 40, 35]
-                        chartHeight: 40
-                        gap: 8
-                        labels: ["M", "T", "W", "T", "F", "S", "S"]
-                        moreColor: s.theme.success
-                        lessColor: s.theme.warning
-                        showLegend: true
-                        legendNote: "vs last week"
-                    }
-                }
-            }
-        }
-    }
 
     Component {
         id: cRing

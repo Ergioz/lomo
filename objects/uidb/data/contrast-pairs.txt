@@ -105,3 +105,24 @@ night kelvin warm soft on the track | warmSoft | softTrack
 night kelvin cool day on the track | coolDay | softTrack
 night window on the track | accent | softTrack
 warning on the panel | warning | bg
+week bar tinted on the card | softAccent | softCard
+week bar chosen against tinted | accent | softAccent
+band chart excess on the card | warning | softCard
+band chart excess on the shared part | warning | softAccent
+band chart shortfall ghost on the card | success@0.45 | softCard
+band chart shortfall ghost on the shared part | success@0.45 | softAccent
+band chart baseline line over the bar | fg | softAccent
+band chart front bar on the baseline bar | accent | softTrack
+band chart solid less on the card | success | softCard
+band chart solid less on the shared part | success | softAccent
+band chart accent excess on the shared part | accent | softAccent
+band chart more against less | warning | success
+band chart less band on the card | fgMuted | softCard
+band chart less band on the shared part | fgMuted | softAccent
+band chart more against less (neutral) | accent | fgMuted
+band chart faint accent on the card | accent@0.45 | softCard
+band chart faint grey on the card | fgMuted@0.45 | softCard
+band chart faint accent on the shared part | accent@0.45 | softAccent
+band chart faint grey on the shared part | fgMuted@0.45 | softAccent
+band chart half accent on the shared part | accent@0.5 | softAccent
+band chart half grey on the shared part | fgMuted@0.5 | softAccent

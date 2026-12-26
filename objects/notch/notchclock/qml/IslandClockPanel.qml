@@ -121,6 +121,8 @@ Item {
     property int focusSeg: 0
     property int screenSeg: 0
     property int screenWeekShift: 0
+    // The hour chosen in Screen time (-1 = none).
+    property int screenHour: -1
     // Keyboard focus on the main page: 0 timer card, 1 Focus row, 2 Screen time row.
     property int wbFocus: 0
     // Body height of the active Wellbeing sub-view, set by the view itself.
@@ -426,6 +428,7 @@ Item {
         if (name === "screentime") {
             screenSeg = 0;
             screenWeekShift = 0;
+            screenHour = -1;
             wb.requestHistory();
             wb.requestScreenTime();
         }
@@ -716,8 +719,11 @@ Item {
                 if (screenSeg === 1) return [
                     [{ key: "←→", label: "Week" }, { key: "1-2", label: "View" }, { key: "Esc", label: "Back" }]
                 ];
+                if (screenHour >= 0) return [
+                    [{ key: "←→", label: "Hour" }, { key: "1-2", label: "View" }, { key: "Esc", label: "Clear" }]
+                ];
                 return [
-                    [{ key: "1-2", label: "View" }, { key: "⇥", label: "Switch" }, { key: "Esc", label: "Back" }]
+                    [{ key: "←→", label: "Hour" }, { key: "1-2", label: "View" }, { key: "Esc", label: "Back" }]
                 ];
             }
             if (wb.running) {
@@ -777,6 +783,10 @@ Item {
     // --- Keyboard ---
     function handleEscape() {
         if (tabIndex === tabLauncher && launcherHandler && launcherHandler.onEscapeNav()) return true;
+        if (tabIndex === tabWellbeing && view === "screentime" && screenSeg === 0 && screenHour >= 0) {
+            screenHour = -1;
+            return true;
+        }
         if (inSubView) {
             popView();
             return true;
@@ -965,6 +975,12 @@ Item {
             }
             if (screenSeg === 1 && k === Qt.Key_Left) { screenWeekShift = Math.max(-7, screenWeekShift - 1); return true; }
             if (screenSeg === 1 && k === Qt.Key_Right) { screenWeekShift = Math.min(0, screenWeekShift + 1); return true; }
+            // Day: the first press lands on the current hour, later ones move up to it.
+            if (screenSeg === 0 && (k === Qt.Key_Left || k === Qt.Key_Right)) {
+                screenHour = screenHour < 0 ? wb.nowHour
+                    : Math.max(0, Math.min(Math.max(screenHour, wb.nowHour), screenHour + (k === Qt.Key_Right ? 1 : -1)));
+                return true;
+            }
         }
         return false;
     }
