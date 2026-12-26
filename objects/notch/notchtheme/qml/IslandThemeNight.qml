@@ -24,8 +24,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 252
-            radius: 12
-            color: tab.nightLive ? host.softWarm : theme.softCard
+            radius: 6
+            readonly property bool uiSection: true
+            color: tab.nightLive ? host.softWarm : theme.sectionFill
 
             // Soft outer focus-within rail (entry `interaction-states`).
             Rectangle {
@@ -310,8 +311,9 @@ Item {
         Rectangle {
             width: parent.width
             height: 128
-            radius: 12
-            color: host.paperMode ? host.softPaper : theme.softCard
+            radius: 6
+            readonly property bool uiSection: true
+            color: host.paperMode ? host.softPaper : theme.sectionFill
 
             // Soft outer focus-within rail (entry `interaction-states`).
             Rectangle {
@@ -407,9 +409,11 @@ Item {
 
                 // Focus 6: Sepia / E-Ink style selector (←/→ moves focus, Enter/Space selects)
                 NotchSegmentedControl {
+                    id: styleSeg
                     width: parent.width
                     height: 28
                     theme: host.theme
+                    color: theme.controlFill(styleSeg)
                     tabs: ["Sepia", "E-Ink"]
                     activeColor: host.softPaper
                     activeTextColor: host.paperColor
@@ -453,14 +457,6 @@ Item {
                     }
                 }
             }
-        }
-
-        NotchHintFooter {
-            width: parent.width
-            theme: host.theme
-            expanded: host.hintsExpanded
-            onToggleRequested: host.hintsExpanded = !host.hintsExpanded
-            rows: host.nightHintRows
         }
     }
 }
