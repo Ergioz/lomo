@@ -25,6 +25,7 @@ An info bar shows a persistent contextual message inside a view (`12 items in Tr
 - One short message line (`11px` medium `fg`), never duplicating the button label.
 
 ## Drift
+- LibreWolf's notification bars float over the top of the page instead of sitting above the content block (research `notification-bar.md`, B).
 - Thunar Trash bar (audit T6) is a full-bleed rectangle with no radius or inset and plain text buttons.
 
 ## Snippet

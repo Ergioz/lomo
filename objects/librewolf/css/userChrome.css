@@ -366,8 +366,9 @@ tooltip {
   overflow: hidden;
 }
 
+/* No margin of its own: `#browser` already keeps one gap on every side, the same one the page block has. */
 #sidebar-container[sidebar-launcher-expanded] {
-  margin: 0 var(--lomo-gap) var(--lomo-gap) 0;
+  margin: 0 !important;
 }
 
 sidebar-main {
@@ -417,10 +418,9 @@ sidebar-pins-promo {
 :root:not([customizing]):not([inFullscreen]) #navigator-toolbox {
   --lomo-bar-width: min(var(--lomo-bar-rest), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
   --lomo-bar-height: 34px;
-  --lomo-bar-lift: 0px;
   position: absolute !important;
   z-index: 100 !important;
-  top: calc(100% - 2 * var(--lomo-gap) - var(--lomo-bar-height) - var(--lomo-bar-lift));
+  top: calc(100% - 2 * var(--lomo-gap) - var(--lomo-bar-height));
   left: calc(2 * var(--lomo-gap) + (var(--lomo-page-w) - 2 * var(--lomo-gap) - var(--lomo-bar-width)) / 2);
   width: var(--lomo-bar-width);
   background: var(--w-card) !important;
@@ -433,15 +433,74 @@ sidebar-pins-promo {
   :root #navigator-toolbox { transition: none !important; }
 }
 
-/* The find bar is at the bottom of the page too: the pill rides above it. */
-:root:has(findbar:not([hidden])):not([customizing]):not([inFullscreen]) #navigator-toolbox {
-  --lomo-bar-lift: 44px;
+/* The find bar (research `find-bar.md`): a card at the bottom centre of the page, in the pill's place. The options are on
+   and off icon buttons (entry `icon-button`); their names are tooltips, set by `menus.js`. */
+@media not (prefers-color-scheme: dark) { findbar { --w-card: var(--n-window); } }
+findbar {
+  appearance: none !important;
+  position: fixed !important;
+  position-anchor: --lomo-page;
+  z-index: 60;
+  bottom: calc(anchor(bottom) + var(--lomo-gap));
+  left: anchor(left);
+  right: anchor(right);
+  margin: 0 auto !important;
+  box-sizing: border-box;
+  width: 600px !important;
+  max-width: calc(anchor-size(width) - 2 * var(--lomo-gap));
+  align-items: center;
+  padding: 6px !important;
+  border: 0 !important;
+  border-radius: 12px;
+  background: var(--w-card) !important;
+  color: var(--n-fg) !important;
+  font-size: 11px !important;
+  font-weight: 500;
+}
+/* Quick find (`/`) is the field alone. */
+findbar:has(.findbar-highlight[hidden]) { width: 380px !important; }
+findbar .findbar-container { flex: 1 1 auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+findbar [anonid="findbar-textbox-wrapper"] { align-items: center !important; }
+findbar .findbar-textbox { appearance: none !important; box-sizing: border-box; width: 240px !important; height: 38px !important; margin: 0 4px 0 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 12px; }
+findbar .findbar-textbox:focus { background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important; background-repeat: no-repeat !important; background-size: calc(100% - 12px) 2px !important; background-position: center bottom !important; }
+findbar .findbar-textbox[status="notfound"] { color: var(--n-danger) !important; }
+findbar toolbarbutton, findbar checkbox { position: relative; flex: none; align-self: center !important; box-sizing: border-box; width: 30px !important; height: 30px !important; min-width: 0 !important; margin: 0 4px 0 0 !important; border: 0 !important; border-radius: 6px !important; outline: none !important; }
+findbar toolbarbutton { appearance: none !important; padding: 7px !important; background: var(--w-control) !important; fill: var(--n-muted) !important; color: var(--n-muted) !important; }
+findbar toolbarbutton:is(:hover, :focus-visible):not([disabled]) { background: var(--w-current) !important; fill: var(--n-fg) !important; }
+findbar toolbarbutton[disabled] { opacity: 0.5; }
+findbar toolbarbutton .toolbarbutton-icon { width: 16px !important; height: 16px !important; margin: 0 !important; }
+findbar .findbar-closebutton { order: 9; margin: 0 0 0 8px !important; background: transparent !important; }
+findbar checkbox { justify-content: center; align-items: center; background: var(--w-control); color: var(--n-muted); order: 3; }
+findbar checkbox:is(:hover, :focus-visible) { background: var(--w-current); color: var(--n-fg); }
+findbar checkbox[checked] { background: color-mix(in srgb, var(--n-accent) 22%, var(--w-card)); color: var(--n-accent); }
+findbar :is(toolbarbutton, checkbox):focus-visible::after { content: ""; position: absolute; left: 0; top: 8px; width: 2px; height: 14px; border-radius: 1px; background: var(--n-accent); }
+findbar checkbox > * { display: none !important; }
+findbar checkbox::before { font-family: "Material Symbols Rounded"; font-size: 16px; line-height: 1; font-feature-settings: "liga"; }
+findbar .findbar-highlight { margin-inline-start: 8px !important; }
+findbar .findbar-highlight::before { content: "ink_highlighter"; }
+findbar .findbar-case-sensitive::before { content: "match_case"; }
+findbar .findbar-match-diacritics::before { content: "glyphs"; }
+findbar .findbar-entire-word::before { content: "match_word"; }
+findbar .found-matches { order: 1; margin: 0 8px !important; color: var(--n-muted) !important; font-size: 9px !important; font-weight: 700; }
+findbar :is(.findbar-find-status, .find-status-icon) { order: 2; margin-inline: 4px !important; color: var(--n-muted) !important; font-size: 9px !important; font-weight: 700; }
+findbar :is([anonid="match-case-status"], [anonid="match-diacritics-status"], [anonid="entire-word-status"]) { display: none !important; }
+
+/* With the sidebar closed the find card takes the pill's place, on the selected tab only; `Ctrl+L` still brings the bar. */
+:root:has(#tabbrowser-tabpanels > .deck-selected findbar:not([hidden])):not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]):not([inFullscreen]) #navigator-toolbox:not(:focus-within, [lomo-menu-open]) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Whole: under the pointer, with the focus in it, or while one of our menus or a lent panel is open from it. */
 :root:not([customizing]):not([inFullscreen]) #navigator-toolbox:is(:hover, :focus-within, [lomo-menu-open]) {
   --lomo-bar-width: min(var(--lomo-bar-max), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
   --lomo-bar-height: 54px;
+}
+
+/* An internal page has no pill at rest (research `internal-pages.md`): the pointer where it sits, or `Ctrl+L`, brings the bar.
+   `menus.js` marks the window. New tab, home, the private window's page and error pages keep it. */
+:root[lomo-internal]:not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]):not([inFullscreen]) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
+  opacity: 0;
 }
 
 /* At rest, sidebar closed: only the address. */
@@ -460,8 +519,8 @@ sidebar-pins-promo {
 :root:has(#sidebar-container[sidebar-launcher-expanded]):not([customizing]):not([inFullscreen]) {
   #navigator-toolbox {
     --lomo-bar-width: calc(var(--lomo-rail-w) - 16px);
-    top: calc(3 * var(--lomo-gap));
-    left: calc(100vw - var(--lomo-rail-w) - 2 * var(--lomo-gap) + 8px);
+    top: calc(2 * var(--lomo-gap));
+    left: calc(100vw - var(--lomo-rail-w) - var(--lomo-gap) + 8px);
     background: var(--w-section) !important;
     border-radius: 10px;
   }
@@ -581,11 +640,6 @@ sidebar-pins-promo {
 #tabs-newtab-button,
 #vertical-tabs-newtab-button {
   display: none !important;
-}
-
-/* Opened, the sidebar keeps the same gap at the top as the page block. */
-#sidebar-container[sidebar-launcher-expanded] {
-  margin-top: var(--lomo-gap);
 }
 
 /* Downloads, extensions and the menu are in the rail. Their old buttons are still the anchors Firefox opens the panels from, so
@@ -793,6 +847,170 @@ panel {
 #appMenu-fxa-separator {
   display: none !important;
 }
+
+/* The search engine picker (research `engine-picker.md`): Firefox's own panel drawn as a card of rows, like the entry `menu`.
+   The rows live in shadow roots and the card is placed against the address bar: both are in `menus.js`. */
+@media not (prefers-color-scheme: dark) { .searchmode-switcher-panel { --w-card: var(--n-window); } }
+.searchmode-switcher-panel {
+  --panel-background: var(--w-card) !important;
+  --panel-background-color: var(--w-card) !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 0 !important;
+  --panel-box-shadow: none !important;
+  --panel-box-shadow-margin: 0px !important;
+  --panel-color: var(--n-fg) !important;
+  margin: 0 !important;
+}
+.searchmode-switcher-panel::part(content) { border: 0 !important; box-shadow: none !important; }
+.searchmode-switcher-panel panel-list {
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 11px;
+  font-weight: 500;
+}
+.searchmode-switcher-panel .searchmode-switcher-panel-description {
+  margin: 0 !important;
+  padding: 8px 8px 4px !important;
+  font-size: 9px !important;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--n-muted) !important;
+}
+.searchmode-switcher-panel .searchmode-switcher-panel-description ~ .searchmode-switcher-panel-description,
+.searchmode-switcher-panel .searchmode-switcher-panel-search-settings-button {
+  margin-top: 12px !important;
+}
+.searchmode-switcher-panel .searchmode-switcher-panel-description ~ .searchmode-switcher-panel-description {
+  margin-top: 4px !important;
+}
+
+/* Notification bars (research `notification-bar.md`): cards of the entry `info-bar` floating at the top centre of the page.
+   Firefox keeps `#notifications-toolbar` in the toolbox, which here is the address bar card: `menus.js` moves it out and styles
+   the shadow roots. No rule on a message's margin: Firefox animates it to close one, and waits for the end. */
+@media not (prefers-color-scheme: dark) { #notifications-toolbar { --w-card: var(--n-window); } }
+#notifications-toolbar {
+  appearance: none !important;
+  position: fixed !important;
+  position-anchor: --lomo-page;
+  z-index: 60;
+  top: calc(anchor(top) + var(--lomo-gap));
+  left: anchor(left);
+  right: anchor(right);
+  margin: 0 auto !important;
+  width: 640px !important;
+  max-width: calc(anchor-size(width) - 2 * var(--lomo-gap));
+  min-height: 0 !important;
+  padding: 0 !important;
+  flex-direction: column;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+:root[inDOMFullscreen] #notifications-toolbar { display: none !important; }
+#notifications-toolbar .notificationbox-stack { gap: var(--lomo-gap); background: transparent !important; }
+#notifications-toolbar .global-notificationbox:has(notification-message) { margin-bottom: var(--lomo-gap); }
+notification-message { color: var(--n-fg) !important; font-size: 11px !important; font-weight: 500; }
+notification-message .notification-button-container { display: flex; align-items: center; gap: 4px; }
+notification-message .notification-button { appearance: none !important; position: relative; height: 26px !important; min-height: 0 !important; min-width: 0 !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 11px !important; font-weight: 600; }
+notification-message .notification-button:is(:hover, :focus-visible) { background: var(--w-current) !important; }
+notification-message .notification-button:focus-visible { box-shadow: inset 2px 0 var(--n-accent) !important; }
+
+/* Permission prompts, the password save and the other doorhangers (research `permission-prompt.md`): Firefox's own panel drawn
+   as a card of the kit against the address bar card (`menus.js`), with the fields of `text-field`, the box of `checkbox` and
+   the buttons of `button`. */
+@media not (prefers-color-scheme: dark) { #notification-popup { --w-card: var(--n-window); } }
+#notification-popup {
+  --panel-background: var(--w-card) !important; --panel-background-color: var(--w-card) !important; --panel-border-color: transparent !important;
+  --panel-border-radius: 12px !important; --panel-padding: 0 !important; --panel-box-shadow: none !important; --panel-box-shadow-margin: 0px !important;
+  --panel-color: var(--n-fg) !important; --arrowpanel-menuitem-icon-padding: 8px; margin: 0 !important;
+}
+#notification-popup::part(content) { border: 0 !important; box-shadow: none !important; width: 320px; }
+#notification-popup popupnotification { box-sizing: border-box; width: 320px !important; padding: 6px !important; font-size: 11px !important; font-weight: 500; }
+#notification-popup .popup-notification-body-container { padding: 4px !important; margin: 0 !important; align-items: flex-start; }
+#notification-popup .popup-notification-icon { width: 16px !important; height: 16px !important; margin: 1px 8px 0 2px !important; -moz-context-properties: fill; fill: var(--n-accent) !important; }
+#notification-popup .popup-notification-body { width: 0 !important; flex: 1 !important; min-width: 0 !important; margin: 0 !important; }
+#notification-popup .popup-notification-description { margin: 0 !important; font-size: 11px !important; font-weight: 500; line-height: 1.5; }
+#notification-popup .popup-notification-closebutton { appearance: none !important; width: 26px !important; height: 26px !important; padding: 5px !important; margin: -4px -4px 0 4px !important; border-radius: 6px !important; fill: var(--n-muted); }
+#notification-popup .popup-notification-closebutton:hover { background: var(--w-current) !important; }
+#notification-popup .popup-notification-learnmore-link { margin: 4px 0 0 !important; font-size: 9px; font-weight: 700; color: var(--n-accent) !important; text-decoration: none !important; }
+#notification-popup popupnotificationcontent { margin: 8px 0 0 !important; }
+#notification-popup .popup-notification-checkbox { margin: 8px 0 0 !important; }
+#notification-popup .popup-notification-checkbox .checkbox-check { appearance: none !important; box-sizing: border-box; width: 16px !important; height: 16px !important; margin: 0 8px 0 0 !important; border: 0 !important; border-radius: 4px !important; background: color-mix(in srgb, var(--n-fg) 12%, transparent) !important; -moz-context-properties: fill; fill: transparent !important; }
+#notification-popup .popup-notification-checkbox[checked] .checkbox-check { background: color-mix(in srgb, var(--n-accent) 22%, transparent) url("chrome://global/skin/icons/check.svg") center / 10px no-repeat !important; fill: var(--n-accent) !important; }
+#notification-popup input { appearance: none !important; box-sizing: border-box; height: 38px !important; margin: 0 0 4px !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 12px; }
+#notification-popup input:focus { background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important; background-repeat: no-repeat !important; background-size: calc(100% - 12px) 2px !important; background-position: center bottom !important; }
+#notification-popup label { margin: 0 0 4px !important; font-size: 9px; font-weight: 700; color: var(--n-muted); }
+#notification-popup .popup-notification-checkbox label { font-size: 11px; font-weight: 500; color: var(--n-fg); margin: 0 !important; }
+#notification-popup .panel-footer { margin: 6px 0 0 !important; padding: 0 !important; gap: 6px !important; justify-content: flex-end; background: transparent !important; }
+#notification-popup .panel-footer > moz-button { flex: 0 0 auto !important; min-width: 0 !important; margin: 0 !important; --button-min-height: 30px; --button-size-default: 30px; --button-padding: 0 8px; --button-border-radius: 6px; --button-font-size: 11px; --button-font-weight: 600; --button-background-color: var(--w-section); --button-background-color-hover: var(--w-current); --button-background-color-active: var(--w-current); --button-text-color: var(--n-fg); --button-text-color-hover: var(--n-fg); --button-border-color: transparent; }
+#notification-popup .panel-footer > moz-button[type="primary"] { --button-background-color-primary: var(--w-section); --button-background-color-primary-hover: var(--w-current); --button-background-color-primary-active: var(--w-current); --button-text-color-primary: var(--n-accent); --button-text-color-primary-hover: var(--n-accent); --button-text-color-primary-active: var(--n-accent); }
+#notification-popup .panel-footer > moz-button::part(button) { border: 0 !important; }
+#notification-popup .login-doorhanger-field { display: block; width: 100%; margin: 0 0 4px !important; --input-background-color: var(--w-section); --input-border: none; --input-border-radius: 6px; --input-min-height: 38px; --input-height: 38px; --input-text-color: var(--n-fg); font-size: 11px; font-weight: 500; }
+#notification-popup .panel-footer > moz-button::part(button) { outline: none !important; }
+#notification-popup .panel-footer > moz-button:focus-visible::part(button) { box-shadow: inset 2px 0 var(--n-accent) !important; }
+#notification-popup .panel-footer > moz-button { --button-border: none; }
+:root:has(#sidebar-container[sidebar-launcher-expanded]) #notification-popup popupnotification { width: 304px !important; }
+:root:has(#sidebar-container[sidebar-launcher-expanded]) #notification-popup::part(content) { width: 304px; }
+
+/* Dialogs and the star's bookmark panel (research `dialog.md`): the card of the popovers (radius 12, padding 6, no inner card),
+   fields of `text-field`, buttons of `button` at 30. A dialog is its own document inside `.dialogBox`; this sheet reaches it. */
+@media not (prefers-color-scheme: dark) { .dialogBox, #commonDialogWindow, #bookmarkproperties, #editBookmarkPanel { --w-card: var(--n-window); } }
+.dialogBox { border: 0 !important; border-radius: 12px !important; outline: none !important; box-shadow: none !important; background: var(--w-card) !important; }
+:is(#commonDialogWindow, #bookmarkproperties) { background: var(--w-card) !important; color: var(--n-fg) !important; --background-color-canvas: var(--w-card); }
+:is(#commonDialog, #bookmarkpropertiesdialog) { margin: 0 !important; padding: 6px !important; background: var(--w-card) !important; color: var(--n-fg) !important; font-size: 11px !important; font-weight: 500; }
+#titleContainer, #infoContainer { margin: 0 !important; padding: 4px !important; }
+#titleText, #infoTitle, #infoBody { font-size: 11px !important; }
+#titleText, #infoTitle { font-weight: 700 !important; }
+.titleIcon, #infoIcon { margin-inline-end: 8px !important; background-color: transparent !important; }
+button[part="dialog-button"], #editBookmarkPanel .footer-button { appearance: none !important; position: relative; min-width: 0 !important; min-height: 0 !important; height: 30px !important; margin: 0 0 0 6px !important; padding: 0 8px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 11px !important; font-weight: 600; }
+:is(button[part="dialog-button"], #editBookmarkPanel .footer-button):is(:hover, :focus-visible) { background: var(--w-current) !important; }
+:is(button[part="dialog-button"], #editBookmarkPanel .footer-button):focus-visible { box-shadow: inset 2px 0 var(--n-accent) !important; }
+button[part="dialog-button"][dlgtype="accept"], #editBookmarkPanel #editBookmarkPanelDoneButton { color: var(--n-accent) !important; }
+#editBookmarkPanelContent { margin: 6px 0 !important; padding: 4px !important; }
+#editBookmarkPanelContent label { margin: 8px 0 4px !important; font-size: 9px; font-weight: 700; color: var(--n-muted); }
+#editBookmarkPanelContent label:first-of-type { margin-top: 0 !important; }
+#editBookmarkPanelContent input, #editBMPanel_folderMenuList { appearance: none !important; box-sizing: border-box; height: 38px !important; min-height: 38px !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 12px !important; font-weight: 500 !important; }
+#editBookmarkPanelContent input:focus { background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important; background-repeat: no-repeat !important; background-size: calc(100% - 12px) 2px !important; background-position: center bottom !important; }
+#editBookmarkPanelContent input::selection { background: color-mix(in srgb, var(--n-accent) 30%, transparent); color: var(--n-fg); }
+#editBookmarkPanelContent :is(.expander-up, .expander-down) { appearance: none !important; width: 38px !important; height: 38px !important; min-width: 0 !important; margin: 0 0 0 4px !important; border: 0 !important; border-radius: 6px !important; background-color: var(--w-section) !important; fill: var(--n-muted); }
+#editBookmarkPanelContent [id$="-field-info"] { margin: 4px 0 0 !important; font-size: 9px !important; color: var(--n-muted) !important; }
+#editBookmarkPanel {
+  --panel-background: var(--w-card) !important;
+  --panel-background-color: var(--w-card) !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 0 !important;
+  --panel-box-shadow: none !important;
+  --panel-box-shadow-margin: 0px !important;
+  --panel-color: var(--n-fg) !important;
+  margin: 0 !important;
+}
+#editBookmarkPanel::part(content) { border: 0 !important; box-shadow: none !important; font-size: 11px; font-weight: 500; }
+#editBookmarkPanel .panel-header { min-height: 0 !important; margin: 0 !important; }
+#editBookmarkPanel .panel-header > h1 { margin: 0 !important; text-align: start !important; font-size: 11px !important; font-weight: 700 !important; }
+#editBookmarkPanel toolbarseparator { display: none !important; }
+#editBookmarkPanel .panel-subview-body { margin: 0 !important; }
+#editBookmarkPanelBottomContent { margin: 0 !important; padding: 4px !important; }
+#editBookmarkPanel checkbox .checkbox-check { appearance: none !important; box-sizing: border-box; width: 16px !important; height: 16px !important; margin: 0 8px 0 0 !important; border: 0 !important; border-radius: 4px !important; background: color-mix(in srgb, var(--n-fg) 12%, transparent) !important; -moz-context-properties: fill; fill: transparent !important; }
+#editBookmarkPanel checkbox[checked] .checkbox-check { background: color-mix(in srgb, var(--n-accent) 22%, transparent) url("chrome://global/skin/icons/check.svg") center / 10px no-repeat !important; fill: var(--n-accent) !important; }
+/* Firefox writes a `min-width` of 23em on the footer, by its string. */
+#editBookmarkPanel .panel-footer { box-sizing: border-box; min-width: 0 !important; width: 308px !important; margin: 6px 0 0 !important; padding: 0 0 6px !important; justify-content: flex-end; background: transparent !important; }
+#editBookmarkPanel .footer-button { flex: 0 0 auto !important; }
+/* `panel-no-padding` and the content's own minimum width: the card sets both on the parts. */
+#editBookmarkPanel .panel-header, #editBookmarkPanel .panel-subview-body { box-sizing: border-box; width: 320px !important; min-width: 0 !important; max-width: 320px !important; }
+#editBookmarkPanel .panel-header { padding: 10px 10px 4px !important; }
+#editBookmarkPanel .panel-subview-body { padding: 0 6px !important; }
+#editBookmarkPanel #editBookmarkPanelContent { width: auto !important; min-width: 0 !important; }
+#editBookmarkPanel :is(input, menulist) { min-width: 0 !important; }
+#editBookmarkPanel checkbox { margin: 0 !important; font-size: 11px !important; }
+:root:has(#sidebar-container[sidebar-launcher-expanded]) #editBookmarkPanel :is(.panel-header, .panel-subview-body) { width: 304px !important; max-width: 304px !important; }
+:root:has(#sidebar-container[sidebar-launcher-expanded]) #editBookmarkPanel .panel-footer { width: 292px !important; }
 
 /* The extensions panel (research `extensions-panel.md`): Firefox's own panel drawn as a card of the kit, one row of 38 per
    extension with its name over the access it has on the site. Card, caption, wells and footer follow the entry `menu`. */

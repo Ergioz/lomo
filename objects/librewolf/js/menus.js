@@ -520,6 +520,165 @@ const onField = (event) => {
 doc.addEventListener("popupshowing", onField);
 undo.push(() => doc.removeEventListener("popupshowing", onField));
 
+// The search engine picker (research `engine-picker.md`) stays Firefox's panel. Its rows are `panel-item`s, styled from inside
+// their shadow roots; the card is opened against the address bar card instead of the magnifier: 6 above the pill, 6 below the
+// bar and as wide as it in the sidebar. The bar stays whole while it is open (`lomo-menu-open`).
+const PICKER_ROW = `
+:host { position: relative; display: flex; }
+:host::before { content: ""; position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 4px; background: color-mix(in srgb, var(--n-fg) 12%, transparent); }
+button { position: relative; align-items: center; height: 30px !important; min-height: 30px !important; margin: 0 0 1px !important; padding: 0 8px 0 34px !important; border: 0 !important; border-radius: 6px !important; background-color: transparent !important; background-position: 7px center !important; background-size: 16px !important; color: var(--n-fg) !important; fill: var(--n-muted) !important; font: inherit; outline: none !important; }
+button:hover, button:focus-visible { background-color: var(--w-current) !important; }
+button:focus-visible::before { content: ""; position: absolute; left: 0; top: 8px; width: 2px; height: 14px; border-radius: 1px; background: var(--n-accent); }
+.shortcut, slot[name="shortcut"] { display: none; }`;
+const pickerSheet = new win.CSSStyleSheet();
+pickerSheet.replaceSync(PICKER_ROW);
+const pickerRows = (list) => {
+  for (const item of list.querySelectorAll("panel-item")) {
+    const root = item.shadowRoot;
+    if (root && !root.adoptedStyleSheets.includes(pickerSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, pickerSheet];
+  }
+  // Groups are said by caption and space, no lines. Firefox's `::slotted(hr:not([hidden]))` outranks a sheet of ours.
+  for (const hr of list.querySelectorAll("hr")) hr.hidden = true;
+  // Firefox heads the engines only ("Search with:"): no colon, and the places to search in get a caption too.
+  const head = list.querySelector(".searchmode-switcher-panel-description:not([data-lomo])");
+  if (head && head.textContent.trim().endsWith(":")) head.textContent = head.textContent.trim().slice(0, -1);
+  const first = list.querySelector(".searchmode-switcher-local");
+  if (first && !list.querySelector(".searchmode-switcher-panel-description[data-lomo]")) {
+    const caption = doc.createElementNS(XHTML, "div");
+    caption.className = "searchmode-switcher-panel-description";
+    caption.dataset.lomo = "";
+    caption.textContent = "Search in";
+    first.before(caption);
+  }
+};
+const pickers = new Set();
+// The list says `showing` before it opens its panel (`popupshowing` comes too late to change the anchor).
+const onPicker = (event) => {
+  const list = event.target;
+  const panel = list.parentElement;
+  if (!panel?.classList.contains("searchmode-switcher-panel")) return;
+  const bar = doc.getElementById("navigator-toolbox");
+  bar.setAttribute("lomo-menu-open", "");
+  pickerRows(list);
+  if (pickers.has(panel)) return;
+  pickers.add(panel);
+  // The engines are listed after the panel starts to open.
+  const watch = new win.MutationObserver(() => pickerRows(list));
+  watch.observe(list, { childList: true, subtree: true, characterData: true });
+  // `panel-list` opens the panel under the magnifier: the same call, against the bar card.
+  const native = panel.openPopup;
+  panel.openPopup = function (anchor, position, x, y, ...rest) {
+    if (!anchor || !bar.contains(anchor)) return native.call(this, anchor, position, x, y, ...rest);
+    const box = bar.getBoundingClientRect();
+    const inSidebar = box.top < win.innerHeight / 2;
+    const width = (inSidebar ? box.width : 256) + "px";
+    for (const p of ["width", "min-width", "max-width"]) list.style.setProperty(p, width, "important");
+    const left = inSidebar ? 0 : anchor.getBoundingClientRect().left - box.left;
+    return native.call(this, bar, inSidebar ? "after_start" : "before_start", left, inSidebar ? 6 : -6, ...rest);
+  };
+  undo.push(() => {
+    watch.disconnect();
+    delete panel.openPopup;
+    pickers.delete(panel);
+  });
+};
+const onPickerHidden = (event) => {
+  if (event.target.classList?.contains("searchmode-switcher-panel")) doc.getElementById("navigator-toolbox").removeAttribute("lomo-menu-open");
+};
+doc.addEventListener("showing", onPicker, true);
+doc.addEventListener("popuphidden", onPickerHidden);
+undo.push(() => {
+  doc.removeEventListener("showing", onPicker, true);
+  doc.removeEventListener("popuphidden", onPickerHidden);
+});
+
+// The find bar's options are icon buttons (`userChrome.css`): their names, which Firefox keeps in `label`, become tooltips.
+const onFindBar = (event) => {
+  for (const box of event.target.querySelectorAll("checkbox")) box.setAttribute("tooltiptext", box.getAttribute("label"));
+};
+doc.addEventListener("findbaropen", onFindBar);
+undo.push(() => doc.removeEventListener("findbaropen", onFindBar));
+
+// Notification bars (research `notification-bar.md`): Firefox puts their toolbar in the toolbox, which here is the address bar
+// card, off screen below the pill. It moves to the body (`userChrome.css` places it), and each message is styled from inside.
+const NOTICE = `
+:host { box-sizing: border-box; min-height: 38px; border: 0 !important; border-radius: 12px !important; background: var(--w-card) !important; color: var(--n-fg) !important; box-shadow: none !important; outline: none !important; }
+.container { box-sizing: border-box; min-height: 38px !important; padding: 6px !important; gap: 8px !important; align-items: center !important; }
+.icon-container { display: flex !important; align-items: center !important; align-self: center !important; height: 26px !important; margin: 0 0 0 6px !important; padding: 0 !important; }
+.icon { width: 16px !important; height: 16px !important; margin: 0 !important; -moz-context-properties: fill, stroke; fill: var(--n-accent) !important; stroke: var(--w-card) !important; color: var(--n-accent) !important; }
+:host([type="critical"]) .icon { fill: var(--n-danger) !important; color: var(--n-danger) !important; }
+.content { margin: 0 !important; padding: 0 !important; gap: 8px !important; align-items: center !important; }
+.text-container, .text-content { min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+.actions { margin: 0 0 0 auto !important; padding: 0 !important; }
+.close { align-self: center !important; margin: 0 !important; }
+.close::part(button) { width: 26px !important; height: 26px !important; min-width: 0 !important; min-height: 0 !important; border-radius: 6px !important; }`;
+const notices = doc.getElementById("notifications-toolbar");
+if (notices) {
+  const sheet = new win.CSSStyleSheet();
+  sheet.replaceSync(NOTICE);
+  // A message draws its shadow root a moment after it is inserted.
+  const dress = () => {
+    for (const message of notices.querySelectorAll("notification-message")) {
+      const root = message.shadowRoot;
+      if (root && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    }
+  };
+  const watch = new win.MutationObserver(dress);
+  watch.observe(notices, { childList: true, subtree: true });
+  const home = notices.parentElement;
+  doc.body.append(notices);
+  dress();
+  undo.push(() => {
+    watch.disconnect();
+    home.append(notices);
+  });
+}
+
+// Panels that Firefox anchors to an icon of the address field: at rest that icon is hidden (the panel fails to open) or sits in
+// the pill (the panel opens off screen). They open against the bar card instead: 6 above it, centred, or 6 below it in the
+// sidebar, attached by their centres so the card stays put while the pill widens. Permission prompts and the other doorhangers
+// (research `permission-prompt.md`), and the star's bookmark panel (research `dialog.md`).
+const hangOnBar = (panel) => {
+  if (!panel) return;
+  const bar = doc.getElementById("navigator-toolbox");
+  const native = panel.openPopup;
+  panel.openPopup = function (anchor, position, x, y, ...rest) {
+    bar.setAttribute("lomo-menu-open", "");
+    const inSidebar = bar.getBoundingClientRect().top < win.innerHeight / 2;
+    return native.call(this, bar, inSidebar ? "after_start" : "topcenter bottomcenter", 0, inSidebar ? 6 : -6, ...(typeof position === "object" ? [] : rest));
+  };
+  const hidden = (event) => {
+    if (event.target === panel) bar.removeAttribute("lomo-menu-open");
+  };
+  panel.addEventListener("popuphidden", hidden);
+  undo.push(() => {
+    delete panel.openPopup;
+    panel.removeEventListener("popuphidden", hidden);
+  });
+};
+hangOnBar(win.PopupNotifications?.panel);
+// Firefox throws before opening the star's panel when no anchor icon is visible (`Ctrl+D` did nothing): the anchor is the bar.
+if (win.BookmarkingUI && win.StarUI) {
+  const before = Object.getOwnPropertyDescriptor(win.BookmarkingUI, "anchor");
+  Object.defineProperty(win.BookmarkingUI, "anchor", { configurable: true, enumerable: true, get: () => doc.getElementById("navigator-toolbox") });
+  if (before) undo.push(() => Object.defineProperty(win.BookmarkingUI, "anchor", before));
+  hangOnBar(win.StarUI.panel);
+}
+
+// Which tab shows an internal page: there the pill is away at rest (`userChrome.css`). The address says it, so an error page,
+// which keeps the site's address, is not one; the empty pages, where the bar is what one types in, are not either.
+const INTERNAL = /^about:(?!blank|newtab|home|privatebrowsing)/;
+const markInternal = () => doc.documentElement.toggleAttribute("lomo-internal", INTERNAL.test(win.gBrowser.selectedBrowser.currentURI.spec));
+const moves = { onLocationChange: (browser) => { if (browser === win.gBrowser.selectedBrowser) markInternal(); } };
+win.gBrowser.addTabsProgressListener(moves);
+win.gBrowser.tabContainer.addEventListener("TabSelect", markInternal);
+markInternal();
+undo.push(() => {
+  win.gBrowser.removeTabsProgressListener(moves);
+  win.gBrowser.tabContainer.removeEventListener("TabSelect", markInternal);
+  doc.documentElement.removeAttribute("lomo-internal");
+});
+
 // Cut, copy, paste and delete in the icon bar, then what concerns the address, then the rest of the editing. A row that is
 // not one of these (add a search engine, forget an autofilled address) keeps its place at the end.
 const fieldRows = (native) => {

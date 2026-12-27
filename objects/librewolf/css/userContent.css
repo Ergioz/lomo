@@ -1,1 +1,61 @@
-/* LibreWolf internal-page styling (`about:*`), hot-reloaded by `lomo-chrome.cfg`. Empty until the restyle's level 05. */
+/* LibreWolf internal-page styling (`about:*`), hot-reloaded by `lomo-chrome.cfg`: the kit's tones and shapes on Firefox's design
+   tokens, text at 13px (research `internal-pages.md`). The `--w-*` tones come from `userChrome.css`. `about:blank` and
+   `about:srcdoc` are left alone: they are frames of websites. */
+@-moz-document regexp("about:(?!blank|srcdoc).*") {
+:root, :host {
+  --background-color-canvas: var(--w-card) !important;
+  --background-color-box: var(--w-section) !important;
+  --background-color-box-info: var(--w-section) !important;
+  --card-background-color: var(--w-section) !important;
+  --box-background-color: var(--w-section) !important;
+  --in-content-page-background: var(--w-card) !important;
+  --in-content-box-background: var(--w-section) !important;
+  --text-color: var(--n-fg) !important;
+  --text-color-deemphasized: var(--n-muted) !important;
+  --color-accent-primary: var(--n-accent) !important;
+  --color-accent-primary-hover: var(--n-accent) !important;
+  --color-accent-primary-active: var(--n-accent) !important;
+  --link-color: var(--n-accent) !important;
+  --focus-outline-color: var(--n-accent) !important;
+  --border-color: transparent !important;
+  --border-color-card: transparent !important;
+  --border-color-interactive: transparent !important;
+  --card-border: none !important;
+  --card-border-color: transparent !important;
+  --card-box-shadow: none !important;
+  --card-border-radius: 12px !important;
+  --border-radius-medium: 8px !important;
+  --border-radius-small: 6px !important;
+  --button-border-radius: 6px !important;
+  --button-min-height: 30px !important;
+  --button-background-color: var(--w-control) !important;
+  --button-background-color-hover: var(--w-current) !important;
+  --button-background-color-active: var(--w-current) !important;
+  --button-background-color-primary: var(--w-control) !important;
+  --button-background-color-primary-hover: var(--w-current) !important;
+  --button-background-color-primary-active: var(--w-current) !important;
+  --button-text-color-primary: var(--n-accent) !important;
+  --button-text-color-primary-hover: var(--n-accent) !important;
+  --button-text-color-primary-active: var(--n-accent) !important;
+  --button-background-color-selected: var(--w-current) !important;
+  --page-nav-button-background-color-selected: var(--w-current) !important;
+  --page-nav-button-text-color-selected: var(--n-accent) !important;
+}
+:root { background-color: var(--w-card) !important; color: var(--n-fg) !important; }
+}
+@-moz-document regexp("about:(?!blank|srcdoc).*") {
+:root, :host { --font-size-root: 13px !important; font-size: 13px !important; --font-size-small: 11px !important; --font-size-large: 14px !important; --font-size-xlarge: 16px !important; --font-size-xxlarge: 20px !important; --button-font-size: 13px !important; }
+body { font-size: 13px !important; }
+}
+
+/* The side navigation (round 2): rows like the tab list, 30 high with an icon well, no fill at rest, a check on the current one.
+   The rows are in shadow roots: they are told by their icon. In light the current tone is white, so on the page it is the section tone. */
+@-moz-document regexp("about:(?!blank|srcdoc).*") {
+moz-page-nav-button { --page-nav-button-border-radius: 6px !important; --page-nav-button-border-radius-focused: 6px !important; --page-nav-button-padding: 0 8px 0 4px !important; --page-nav-button-indicator-width: 0px !important; --page-nav-button-background-color-selected: var(--w-current) !important; --page-nav-button-background-color-hover: var(--w-current) !important; --page-nav-button-text-color: var(--n-fg) !important; margin: 0 0 1px !important; --icon-size: 16px !important; --space-medium: 8px !important; }
+:is(button, a[href]):has(> .page-nav-icon) { min-height: 30px !important; height: 30px !important; width: 100% !important; }
+.page-nav-icon { box-sizing: border-box; width: 22px !important; height: 22px !important; padding: 3px; border-radius: 4px; background-color: color-mix(in srgb, var(--n-fg) 12%, transparent); flex: none; }
+button[selected]:has(> .page-nav-icon) { color: var(--n-fg) !important; }
+moz-page-nav-button { --page-nav-button-background-color: transparent !important; }
+button[selected]:has(> .page-nav-icon)::after { content: "check"; margin-inline-start: auto; font-family: "Material Symbols Rounded"; font-size: 16px; color: var(--n-accent); }
+@media not (prefers-color-scheme: dark) { moz-page-nav-button { --page-nav-button-background-color-selected: var(--w-section) !important; --page-nav-button-background-color-hover: var(--w-section) !important; } }
+}

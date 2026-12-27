@@ -55,3 +55,18 @@ The user chose **A**: a dialog reuses the exact **Window** concentric chain from
 Created `data/entries/containers/dialog.md` (`adopted`), `qml/ui/UiDialog.qml`, and `qml/specimens/Dialogs.qml`. Deleted the prototype (`data/prototypes/dialog.md`) and its specimen (`qml/prototypes/DialogShapes.qml`). Removed `dialog window` from `data/backlog.md`.
 
 What it costs: tighter `8px` outer margin than Material 3 / Fluent (`24px`), accepted for strict consistency with Niri windows.
+
+## Round 3 (2026-12-27): dialogs in LibreWolf, the dialog entry or the popover card
+
+The dialogs stay Firefox's own (subdialog documents): text, fields and buttons are upstream. `Ctrl+D` and the star did not work with the restyle: Firefox found no visible icon to anchor its panel to.
+
+No web round: the content is Firefox's and the question is only its shape.
+
+Candidates, captured on a confirmation and on Add Bookmark, in dark and light:
+- A, the entry `dialog`: radius 16, padding 8, an inner card, buttons 26.
+- B, the card of the menus and the prompts: radius 12, padding 6, no inner card, buttons 30.
+
+Not verified:
+- Other dialogs (clear history, open with, quit), the settings' subdialogs, keyboard travel over the buttons.
+
+Decision (2026-12-27): B. The star's panel takes the same card and hangs from the address bar, like a permission prompt.

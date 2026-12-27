@@ -75,6 +75,44 @@ done
 main='const b = document.getElementById("nav-bar"); const p = lomoMenus.appMenu(b); await new Promise((r) => setTimeout(r, 800)); const row = (t) => [...document.querySelectorAll("panel.lomo-menu .lm-item")].find((i) => i.querySelector(".lm-text").textContent === t); row("More").click(); await new Promise((r) => setTimeout(r, 800)); const ok = !!row("New Tab") && !!row("Settings"); p.hidePopup(); await new Promise((r) => setTimeout(r, 500)); return [ok, document.querySelectorAll("panel.lomo-menu").length].join(",")'
 [ "$(menu "$main")" = "true,0" ] || { echo "librewolf-smoke: the main menu did not open, show More or close" >&2; exit 1; }
 
+# The search engine picker is Firefox's panel: it opens 6 above the address bar card, with its rows styled inside their shadow roots.
+picker='gURLBar.focus(); await new Promise((r) => setTimeout(r, 800)); document.querySelector("#urlbar .searchmode-switcher").click(); await new Promise((r) => setTimeout(r, 1500)); const p = document.querySelector(".searchmode-switcher-panel"); const bar = document.getElementById("navigator-toolbox").getBoundingClientRect(); const gap = Math.round(bar.top - (p.getOuterScreenRect().y - mozInnerScreenY + p.getOuterScreenRect().height)); const rows = [...p.querySelectorAll("panel-item")]; const styled = rows.length > 0 && rows.every((i) => i.shadowRoot.adoptedStyleSheets.length > 0); const got = [p.state, gap, styled].join(","); p.hidePopup(); gURLBar.blur(); return got'
+got="$(menu "$picker")"
+[ "$got" = "open,6,true" ] || { echo "librewolf-smoke: the search engine picker is not a card above the bar ($got)" >&2; exit 1; }
+
+# The find bar is a card one gap above the page's bottom, in the pill's place, and its icon options are named by tooltips.
+find='const f = await gBrowser.getFindBar(); f.open(); await new Promise((r) => setTimeout(r, 800)); const gap = Math.round(document.getElementById("tabbrowser-tabpanels").getBoundingClientRect().bottom - f.getBoundingClientRect().bottom); const pill = getComputedStyle(document.getElementById("navigator-toolbox")).opacity; const named = [...f.querySelectorAll("checkbox")].every((c) => c.getAttribute("tooltiptext")); f.close(); await new Promise((r) => setTimeout(r, 800)); return [gap, pill, named, getComputedStyle(document.getElementById("navigator-toolbox")).opacity].join(",")'
+got="$(menu "$find")"
+[ "$got" = "6,0,true,1" ] || { echo "librewolf-smoke: the find bar is not a card in the pill's place ($got)" >&2; exit 1; }
+
+# A notification bar is a card one gap under the page's top, not a child of the address bar card, and closing it removes it.
+notice='const box = gBrowser.getNotificationBox(); const n = await box.appendNotification("lomo-smoke", { label: "A sample notification", priority: box.PRIORITY_WARNING_MEDIUM }, []); await new Promise((r) => setTimeout(r, 1200)); const gap = Math.round(n.getBoundingClientRect().top - document.getElementById("tabbrowser-tabpanels").getBoundingClientRect().top); const out = !document.getElementById("navigator-toolbox").contains(n); const styled = n.shadowRoot.adoptedStyleSheets.length > 0; box.removeNotification(n); await new Promise((r) => setTimeout(r, 1200)); return [gap, out, styled, n.isConnected].join(",")'
+got="$(menu "$notice")"
+[ "$got" = "6,true,true,false" ] || { echo "librewolf-smoke: a notification bar is not a card at the top of the page ($got)" >&2; exit 1; }
+
+# A permission prompt opens 6 above the address bar card, centred on it, not off screen below the pill.
+ask='PopupNotifications.show(gBrowser.selectedBrowser, "geolocation", "Allow a sample?", null, { label: "Allow", accessKey: "A", callback: () => {} }, [], { persistent: true }); await new Promise((r) => setTimeout(r, 1500)); const p = PopupNotifications.panel; const bar = document.getElementById("navigator-toolbox").getBoundingClientRect(); const o = p.getOuterScreenRect(); const got = [p.state, Math.round(bar.top - (o.y - mozInnerScreenY + o.height)), Math.abs(o.x - mozInnerScreenX + o.width / 2 - bar.x - bar.width / 2) < 3].join(","); PopupNotifications.remove(PopupNotifications.getNotification("geolocation")); await new Promise((r) => setTimeout(r, 800)); return got'
+got="$(menu "$ask")"
+[ "$got" = "open,6,true" ] || { echo "librewolf-smoke: a permission prompt is not a card above the bar ($got)" >&2; exit 1; }
+
+# Ctrl+D opens the star's panel above the bar (Firefox found no anchor for it in the pill).
+star='await PlacesCommandHook.bookmarkPage(); await new Promise((r) => setTimeout(r, 1500)); const p = StarUI.panel; const o = p.getOuterScreenRect(); const bar = document.getElementById("navigator-toolbox").getBoundingClientRect(); const got = [p.state, Math.round(bar.top - (o.y - mozInnerScreenY + o.height))].join(","); p.hidePopup(); await new Promise((r) => setTimeout(r, 500)); return got'
+got="$(menu "$star")"
+[ "$got" = "open,6" ] || { echo "librewolf-smoke: the star's bookmark panel did not open above the bar ($got)" >&2; exit 1; }
+
+# Internal pages take the kit (`userContent.css`): 13px text, and the side navigation is rows of 30 with a check on the current one.
+"$fox" open about:preferences >/dev/null
+pages='const nav = [...content.document.querySelectorAll("moz-page-nav-button")]; const on = nav.find((n) => n.selected); const b = on && on.shadowRoot.querySelector("button"); return b ? [content.getComputedStyle(content.document.body).fontSize, Math.round(b.getBoundingClientRect().height), content.getComputedStyle(b, "::after").content].join(",") : "none"'
+pages="const content = gBrowser.selectedBrowser.contentWindow; $pages"
+for _ in 1 2 3 4 5 6 7 8; do got="$(menu "$pages")"; [ "$got" = '13px,30,\"check\"' ] && break; sleep 0.5; done
+case "$got" in 13px,30,*check*) ;; *) echo "librewolf-smoke: the internal pages do not take the kit ($got)" >&2; exit 1 ;; esac
+
+# No pill at rest on an internal page, and it is back on a site's page.
+rest='await new Promise((r) => setTimeout(r, 600)); gURLBar.blur(); await new Promise((r) => setTimeout(r, 300)); return getComputedStyle(document.getElementById("navigator-toolbox")).opacity'
+"$fox" hover 400 200 >/dev/null
+got="$(menu "$rest")"; "$fox" open 'data:text/html,a page' >/dev/null; got="$got,$(menu "$rest")"
+[ "$got" = "0,1" ] || { echo "librewolf-smoke: the pill is not away on an internal page and back elsewhere ($got)" >&2; exit 1; }
+
 # The tab menu goes through the same code: a right click on the selected tab opens our panel, and "Pin Tab" pins it.
 # The tab list is in the sidebar, which is closed at rest: open it by its button, which also proves the button works.
 "$fox" eval 'document.getElementById("lomo-open").click(); await new Promise((r) => setTimeout(r, 800)); return 1' >/dev/null
@@ -114,4 +152,4 @@ echo '{"slots": ["pip", "find", "print", "devtools"]}' > "$tmp/chrome/rail-actio
 for _ in 1 2 3 4 5 6 7 8; do [ "$(slots)" = "pip find print warning" ] && break; sleep 0.5; done
 [ "$(slots)" = "pip find print warning" ] || { echo "librewolf-smoke: more than 3 slots was not refused" >&2; exit 1; }
 
-echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, the main menu opens with More, hot reload repaints, the rail follows its config)"
+echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, the main menu opens with More, the engine picker sits above the bar, the find card takes the pill's place, a notification floats at the top, a permission prompt and the bookmark panel sit on the bar, the internal pages take the kit and no pill, hot reload repaints, the rail follows its config)"

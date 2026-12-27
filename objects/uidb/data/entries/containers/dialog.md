@@ -23,6 +23,7 @@ A dialog window (Preferences, Bulk rename, confirmation prompt) follows the exac
 - Align footer actions to the trailing edge (secondary left, primary/destructive far right).
 
 ## Drift
+- LibreWolf's dialogs are flat cards like its popovers: radius 12, padding 6, no inner card, buttons 30 (research `dialog.md`, B).
 - Thunar Preferences (audit T7) and Bulk rename (audit T8) have `pad 0`, no `softCard` blocks, and an unthemed suggested blue help button.
 
 ## Snippet

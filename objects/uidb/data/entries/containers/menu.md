@@ -36,6 +36,7 @@ A list of commands that floats over the content, opened by a right click or a bu
 
 ## Drift
 - The browser's page, tab, address field, bookmark and main menus follow it (`objects/librewolf/js/menus.js`, `menus.css`); every other `menupopup` there is still Firefox's.
+- The search engine picker is Firefox's own panel drawn after it (research `engine-picker.md`): card, captions, wells and rows.
 - The component has no submenu, no value strip, no long menu and no icon bar.
 
 ## Snippet
