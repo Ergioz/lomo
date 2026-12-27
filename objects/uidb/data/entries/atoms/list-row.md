@@ -36,11 +36,12 @@ A row of a list of things the user can act on (networks, devices, settings, file
 
 - Two-line settings row (decided 2026-12-26, option B of the settings-row prototype, research `settings-row-subtitle.md`): a setting with a switch whose one-line description must be read at rest (the NordVPN settings) is a row of 38 (the size scale's large step, as the tile), with the same well of 22 at x = 4, the title 11px medium `fg` over the description 10px `fgMuted`, both cut with an ellipsis, and the switch at the right. Nothing else changes: the current row, the accent line (14 high), pressed, disabled and the switch rule are the same. The `detail` after the title is not drawn on such a row. It is for settings only: a row of a list of things (devices, networks, files) stays one line, and a description that is not a setting's goes to the `detail`. `UiListRow` does it with `subtitle` (a non-empty subtitle makes it 38). The text can change with the state (the armed Kill Switch reads "Cuts traffic when VPN is off · press again"): the owner sets `subtitle`.
 
+The rules of Focus are two-line rows: what a rule does is read at rest, since the keys do not reach the rows (2026-12-27, option B of the captures, over the detail on hover).
+
 ## Drift
 - Thunar details view (audit T4) uses `35px` rows with bare `16px` icons instead of this `30px` row with a `22px` well.
-- The pill contrast on the current row (`softHover`) was not measured.
+- The chevron pill on a current row is 1.60:1 dark and 1.39:1 light (Ocean, `lomo uidb contrast`), the same range as the tile's pill.
 - The line was not measured on the light palettes and at scale 1.25 (2px is 2.5 device pixels).
-- The rows of a page section draw the keyboard bar only, not the bar under the pointer that `surfaces` asks of them.
 
 ## Snippet
 ```qml

@@ -21,6 +21,8 @@ Where `icon-style` draws the glyph, this places it in its box. Every icon in a c
 - A larger icon than 20 is not an icon of a control (media covers and hero icons are another thing, not covered).
 - At scale 1.25 an icon of 16 is 20 device pixels and 20 is 25: both are whole.
 
+One exception (2026-12-27, option B of the captures, over 20 and 48): the weather glyph of the Today hero is 36, an illustration beside the 34px temperature, not the icon of a control.
+
 ## Drift
 - The notch draws 16 and 20 (the switch, checkbox and tab-close marks are smaller by their own entries).
 - Obsidian and Thunar are not checked.

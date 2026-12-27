@@ -119,7 +119,7 @@ Item {
                         theme: today.theme
                         name: today.weatherIcon(today.cur ? panel.glyphFor(today.cur.icon, today.cur.isDay) : "cloud")
                         color: theme.accent
-                        size: 20
+                        size: 36
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter

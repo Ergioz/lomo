@@ -148,6 +148,11 @@ QtObject {
     // A whole section that is current: white would merge it with the card in light, so it darkens there.
     readonly property color sectionActive: isLight ? Qt.tint(softDeep, withAlpha(fg, 0.06)) : softHover
     // The resting fill of a control (button, segmented track, field, icon well): `softDeep`, but white in a light section, which is `softDeep` itself. A section says so with `uiSection: true`.
+    function inSection(item) {
+        for (let p = item.parent; p; p = p.parent)
+            if (p.uiSection === true) return true;
+        return false;
+    }
     function whiteInSection(item) {
         if (isLight)
             for (let p = item.parent; p; p = p.parent) {

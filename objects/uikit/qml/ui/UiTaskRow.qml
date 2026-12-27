@@ -37,7 +37,7 @@ Item {
         color: Qt.rgba(row.theme.fg.r, row.theme.fg.g, row.theme.fg.b, 0.10)
     }
     Rectangle {
-        visible: row.keyboardFocused
+        visible: row.hot
         anchors.verticalCenter: parent.verticalCenter
         width: 2
         height: 18

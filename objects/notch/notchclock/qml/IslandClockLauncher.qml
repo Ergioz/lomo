@@ -32,9 +32,9 @@ Item {
     readonly property int stripHeight: panel.launcherStripHeight
     readonly property int gridCardH: 60
     readonly property int gridGap: 6
-    readonly property int listRowH: 60
+    readonly property int listRowH: 38
     readonly property int listGap: 4
-    readonly property int stripCardH: 46
+    readonly property int stripCardH: 38
     readonly property int winW: 159
     readonly property int winGap: 6
 
@@ -302,6 +302,7 @@ Item {
         running: itemData.wins.length > 0
         onActivated: (Qt.application.keyboardModifiers & Qt.ShiftModifier) ? view.newInstance(itemData) : view.focusApp(itemData)
         onActionClicked: view.focusApp(itemData)
+        onNewClicked: view.newInstance(itemData)
 
         Rectangle {
             visible: appCard.selected && view.windowPickIndex < 0
@@ -424,6 +425,7 @@ Item {
                     id: row
                     required property var modelData
                     required property int index
+                    row: true
                     itemData: modelData
                     itemIndex: index
                     width: listView.width

@@ -99,7 +99,7 @@ Item {
                 required property var modelData
                 width: parent.width
                 height: 16
-                spacing: 0
+                spacing: 0 // lint-ok: a justified row, the filler items make the space
 
                 Repeater {
                     model: hintRow.modelData
@@ -109,7 +109,7 @@ Item {
                         required property int index
                         readonly property bool last: index === hintRow.modelData.length - 1
                         Layout.fillWidth: !last
-                        spacing: 0
+                        spacing: 0 // lint-ok: a justified row, the filler items make the space
 
                         Row {
                             spacing: 4

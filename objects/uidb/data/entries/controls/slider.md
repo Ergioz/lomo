@@ -27,6 +27,8 @@ Used for volume, microphone, brightness, and Theme Night/Studio adjustments. Dro
 - When `canMute` is true (interactive icon-only well), the well has a `UiTooltip` (`"Mute"` / `"Unmute"`, 500 ms pointer delay) and follows `interaction-states` pressed feedback (`0.98` scale + `10%` `fg` layer).
 - Row focus uses the standard `2px` left `accent` bar (`radius: 1`), not `3px`, and does not tint the icon well `softAccent` (added 2026-12-24 during Control Center audit).
 
+- The device a slider drives follows the label behind a dot, in 10px semibold `accent`, with a 16 `chevron_right` when a click opens its picker (2026-12-27, option A of the captures, over muted with a chevron and over muted without one).
+
 ## Drift
 - `NotchSlimSlider` is gone: the Control Center and Media use `UiSlider` (migrated 2026-12-26).
 - `IslandThemeNight.qml` uses `UiSlider` for all three sliders (migrated 2026-12-26); `IslandThemeStudio.qml` was not checked.

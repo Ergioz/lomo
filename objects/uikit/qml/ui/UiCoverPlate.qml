@@ -31,6 +31,9 @@ Rectangle {
     color: theme.softCard
 
     // One pass of the title, if it does not fit: when it appears, and again on the pointer over the plate.
+    // The keys are on the control the plate belongs to: arriving there scrolls a long title again, as the pointer does.
+    property bool keyed: false
+    onKeyedChanged: if (keyed && !run.running) replay()
     function replay() {
         run.stop();
         offset = 0;

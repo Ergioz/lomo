@@ -20,7 +20,7 @@ Column {
     // The three groups sit in the one section of the page and are told apart by space.
     spacing: 12
     // Every row has a fixed height, so the three groups are constants (the panel is sized from this).
-    readonly property int dataHeight: 117 + 12 + 165 + 12 + 194
+    readonly property int dataHeight: 141 + 12 + 165 + 12 + 194
 
     function stepRule(key, delta, lo, hi) {
         wb.setRule(key, Math.max(lo, Math.min(hi, wb.rules[key] + delta)));
@@ -46,6 +46,7 @@ Column {
         signal valueClicked()
 
         theme: rules.theme
+        subtitle: detail
         currentFill: rules.theme.sectionCurrent
         active: checked
         onPointerMoved: current = true
@@ -117,7 +118,7 @@ Column {
             Rule {
                 icon: "clock"
                 title: "Pause the timer"
-                detail: "when you have no input for"
+                detail: "After this long with no input"
                 checked: wb.rules.pauseWhenIdle
                 value: wb.rules.idleMinutes + " min"
                 onToggled: wb.setRule("pauseWhenIdle", !wb.rules.pauseWhenIdle)

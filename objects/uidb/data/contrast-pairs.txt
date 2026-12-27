@@ -132,3 +132,4 @@ level: hover against the card | softHover | softCard
 level: deep against the panel | softDeep | bg
 level: hover against the panel | softHover | bg
 level: stronger current tone in a section | fg@0.1 | bg
+chevron pill on a current row | fg@0.16 | softHover

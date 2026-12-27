@@ -23,6 +23,9 @@ Shows the window of a daily schedule (the Night view's Auto Schedule). It follow
 - No knobs, no hover, no press, no focus.
 - Measured (`lomo uidb contrast "night window"`, fill on track): 5.95 to 7.08 dark, 4.01 to 4.22 light.
 
+- The time of day is a 2px `fg` tick, 12 high, across the bar (2026-12-27, option B of the captures, over no mark and over a dot, which would read as a handle).
+- The empty track takes `theme.trackFill`, white in a light section.
+
 ## Drift
 - None: the Night view uses `UiScheduleBar` (migrated 2026-12-26).
 

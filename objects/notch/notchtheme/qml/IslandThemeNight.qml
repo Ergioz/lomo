@@ -264,6 +264,18 @@ Item {
                 }
 
                 UiScheduleBar {
+                    id: scheduleBar
+                    function readClock() {
+                        const d = new Date();
+                        now = d.getHours() * 60 + d.getMinutes();
+                    }
+                    Timer {
+                        interval: 30000
+                        repeat: true
+                        running: scheduleBar.visible
+                        triggeredOnStart: true
+                        onTriggered: scheduleBar.readClock()
+                    }
                     width: parent.width
                     theme: host.theme
                     start: Math.round(host.timeToFraction(host.scheduleStart) * 1440)

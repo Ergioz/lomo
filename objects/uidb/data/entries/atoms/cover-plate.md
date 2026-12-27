@@ -29,7 +29,7 @@ Text read over a picture the theme does not control, such as the title and artis
 
 ## Drift
 - `IslandMediaPanel.qml` uses `UiCoverPlate` over artwork (migrated 2026-12-26); without artwork the waveform keeps a `softIconWell` box at the top right.
-- The keyboard cannot replay the scroll (backlog).
+- From the keys the title scrolls again each time they arrive on the scrubber (2026-12-27, option A).
 - The component is `objects/uikit/qml/ui/UiCoverPlate.qml`.
 
 ## Snippet

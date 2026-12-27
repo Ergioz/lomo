@@ -601,6 +601,7 @@ Item {
                                 detail: hero.detailText
                                 playing: panel.playing
                                 animate: hero.waveRuns
+                                keyed: panel.keyNav && panel.tabIndex === panel.tabNow && panel.focusRow === panel.rowScrub
                             }
 
                             // Without artwork: the waveform at the top right, the text on the card.

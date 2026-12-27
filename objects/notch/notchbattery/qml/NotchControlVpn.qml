@@ -506,7 +506,7 @@ Item {
                         visible: nordSvcMouse.pressed
                         color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                     }
-                    Rectangle { visible: view.keyNav; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: parent.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Row {
@@ -627,14 +627,15 @@ Item {
                     height: 30
                     radius: 6
                     scale: loginBrowserMouse.pressed ? 0.98 : 1.0
-                    color: ((view.keyNav && view.loginFocusRow === 0) || loginBrowserMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
+                    readonly property bool uiCurrent: (view.keyNav && view.loginFocusRow === 0) || loginBrowserMouse.containsMouse
+                    color: uiCurrent ? theme.sectionCurrent : theme.softClear
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
                         visible: loginBrowserMouse.pressed
                         color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                     }
-                    Rectangle { visible: view.keyNav && view.loginFocusRow === 0; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: parent.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Row {
@@ -677,14 +678,15 @@ Item {
                     height: 30
                     radius: 6
                     scale: loginAppMouse.pressed ? 0.98 : 1.0
-                    color: ((view.keyNav && view.loginFocusRow === 1) || loginAppMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
+                    readonly property bool uiCurrent: (view.keyNav && view.loginFocusRow === 1) || loginAppMouse.containsMouse
+                    color: uiCurrent ? theme.sectionCurrent : theme.softClear
                     Rectangle {
                         anchors.fill: parent
                         radius: 6
                         visible: loginAppMouse.pressed
                         color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                     }
-                    Rectangle { visible: view.keyNav && view.loginFocusRow === 1; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: parent.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Row {
@@ -1012,7 +1014,7 @@ Item {
                         color: isCurrent ? theme.softAccent
                             : (kbdFocused || cRowMouse.containsMouse || cCitiesMouse.containsMouse) ? theme.sectionCurrent
                             : theme.softClear
-                        Rectangle { visible: cRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                        Rectangle { visible: cRow.kbdFocused || cRowMouse.containsMouse || cCitiesMouse.containsMouse; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                         MouseArea {
                             id: cRowMouse
@@ -1155,8 +1157,9 @@ Item {
                         width: ListView.view.width
                         height: 30
                         radius: 6
-                        color: (kbdFocused || cityMouse.containsMouse) ? theme.sectionCurrent : theme.softClear
-                        Rectangle { visible: cityRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                        readonly property bool uiCurrent: kbdFocused || cityMouse.containsMouse
+                        color: uiCurrent ? theme.sectionCurrent : theme.softClear
+                        Rectangle { visible: cityRow.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                         Row {
                             anchors.fill: parent
@@ -1250,7 +1253,7 @@ Item {
                     radius: 6
                     readonly property bool uiCurrent: kbdFocused || grpMouse.containsMouse
                     color: uiCurrent ? theme.sectionCurrent : theme.softClear
-                    Rectangle { visible: grpRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: grpRow.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                     Row {
                         anchors.fill: parent

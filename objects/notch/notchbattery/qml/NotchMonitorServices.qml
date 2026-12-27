@@ -363,7 +363,8 @@ Item {
                     radius: 6
                     clip: true
                     scale: sRowMouse.pressed ? 0.98 : 1.0
-                    readonly property bool uiCurrent: expanded || kbdFocused || sRowMouse.containsMouse
+                    readonly property bool pointed: kbdFocused || sRowMouse.containsMouse
+                    readonly property bool uiCurrent: expanded || pointed
                     color: uiCurrent ? theme.sectionCurrent : theme.softClear
 
                     Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -379,7 +380,7 @@ Item {
 
                     // 2px left focus bar (entry `interaction-states`).
                     Rectangle {
-                        visible: sRow.kbdFocused
+                        visible: sRow.pointed
                         x: 0
                         anchors.verticalCenter: parent.verticalCenter
                         width: 2

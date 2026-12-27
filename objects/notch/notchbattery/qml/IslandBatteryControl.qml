@@ -123,6 +123,7 @@ NotchViewPane {
         // 3. VPN full-width pill with service picker / provider drill-down
         Rectangle {
             id: vpnPill
+            readonly property bool pointed: host.controlFocusIndex === 2 || vpnMainMouse.containsMouse || vpnChevMouse.containsMouse
             width: parent.width
             height: 38
             radius: 12
@@ -131,7 +132,7 @@ NotchViewPane {
                 : (vpnMainMouse.containsMouse || host.controlFocusIndex === 2) ? theme.softHover
                 : theme.softCard
             opacity: host.vpnAvailable ? 1.0 : 0.5
-            Rectangle { visible: host.controlFocusIndex === 2; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 18; radius: 1; color: theme.accent }
+            Rectangle { visible: vpnPill.pointed; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 18; radius: 1; color: theme.accent }
 
             Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutQuad } }

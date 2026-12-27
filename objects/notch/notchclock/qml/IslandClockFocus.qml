@@ -54,13 +54,6 @@ Item {
     }
     readonly property var groups: NotchWellbeing.groupByDay(wb.history, nowSecs, 7)
 
-    component Stat: Column {
-        property string value: ""
-        property string label: ""
-        Text { text: parent.value; color: view.theme.fg; font.family: view.theme.uiFontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
-        Text { text: parent.label; color: view.theme.fgMuted; font.family: view.theme.uiFontFamily; font.pixelSize: NotchMetrics.fontMicro }
-    }
-
     Column {
         anchors.fill: parent
         spacing: 0
@@ -105,12 +98,15 @@ Item {
                         id: statsColumn
                         width: parent.width
                         spacing: 8
-                        Row {
+                        UiStatRow {
                             width: parent.width
-                            Stat { width: parent.width / 4; value: NotchWellbeing.span(view.todaySecs); label: "today" }
-                            Stat { width: parent.width / 4; value: NotchWellbeing.span(view.weekSecs); label: "this week" }
-                            Stat { width: parent.width / 4; value: NotchWellbeing.span(view.avgSecs); label: "avg session" }
-                            Stat { width: parent.width / 4; value: view.recent.length > 0 ? view.completedPct + "%" : "-"; label: "completed" }
+                            theme: view.theme
+                            items: [
+                                { value: NotchWellbeing.span(view.todaySecs), label: "today" },
+                                { value: NotchWellbeing.span(view.weekSecs), label: "this week" },
+                                { value: NotchWellbeing.span(view.avgSecs), label: "avg session" },
+                                { value: view.recent.length > 0 ? view.completedPct + "%" : "-", label: "completed" }
+                            ]
                         }
                         UiBandChart {
                             width: parent.width

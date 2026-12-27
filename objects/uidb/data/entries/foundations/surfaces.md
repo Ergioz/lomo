@@ -35,7 +35,7 @@ Three surfaces: the panel, the one card of the page, and the sections cut into t
 - Every notch panel is migrated: Weather first, then the Control Center, Clock, Media and Theme (2026-12-26).
 - A control gets the white fill only inside a `UiSection` (or an item with `uiSection: true`); the empty track of a bar (progress, range, slider) follows the same rule (`theme.trackFill(item)`).
 - `content-card` (sibling cards, 6 apart) and the padding of the `radius` entry were decided for cards on the panel: a section takes their place.
-- The rows of a section draw the bar for the keys only, not yet under the pointer.
+- None for the rows: they draw the bar under the pointer and for the keys (2026-12-27, confirmed over the bar for the keys only).
 
 ## Snippet
 ```qml

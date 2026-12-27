@@ -258,7 +258,7 @@ Item {
                                                     color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                                                 }
                                                 Rectangle {
-                                                    visible: row.focused
+                                                    visible: row.uiCurrent
                                                     x: 0
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 2

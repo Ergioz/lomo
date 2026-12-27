@@ -671,7 +671,7 @@ Item {
     // The windows strip is only there when the selected app has windows.
     // Exact fit for 2 Grid rows (2*126+6=258) or 4 List rows (4*60+3*4=252).
     readonly property int launcherListHeight: launcherView === "grid" ? 258 : 252
-    readonly property int launcherStripHeight: 12 + 14 + 6 + 46 + 12
+    readonly property int launcherStripHeight: 12 + 14 + 6 + 38 + 12
     readonly property int launcherBodyHeight: 30 + 6 + (launcherListHeight + 12)
         + (launcherHandler && launcherHandler.stripVisible ? 6 + launcherStripHeight : 0)
 
