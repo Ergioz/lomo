@@ -17,7 +17,7 @@ QtObject {
     // The palette list arrives after the page opens: tell the Theme panel.
     onPalettesChanged: if (island) reply({ type: "themeList", palettes: palettes })
 
-    // How the clock panel's data looks: "normal", "noPlaces" or "offline".
+    // How the clock panel's data looks: "normal", "noPlaces", "offline", "noSessions" or "noScreenTime".
     property string scenario: "normal"
 
     // Replies are delivered on the next turn, like a socket would.
@@ -98,8 +98,8 @@ QtObject {
             sessions = [{ name: c.name, start: c.start, end: c.end, planned: c.planned, completed: c.completed, active: c.active }].concat(sessions);
             reply({ type: "focusLogged", ok: true, error: "" });
             break;
-        case "focusHistory": reply({ type: "focusHistory", from: c.from, to: c.to, sessions: sessions }); break;
-        case "screenTimeGet": reply({ type: "screenTime", from: c.from, to: c.to, idle: false, buckets: wellbeing.buckets }); break;
+        case "focusHistory": reply({ type: "focusHistory", from: c.from, to: c.to, sessions: scenario === "noSessions" ? [] : sessions }); break;
+        case "screenTimeGet": reply({ type: "screenTime", from: c.from, to: c.to, idle: false, buckets: scenario === "noScreenTime" ? [] : wellbeing.buckets }); break;
         case "wellbeingRulesGet":
         case "wellbeingRulesSet":
             if (c.type === "wellbeingRulesSet") rules = c.rules;

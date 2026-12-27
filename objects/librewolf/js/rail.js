@@ -11,7 +11,8 @@ const wrapper = root && root.querySelector(".wrapper");
 if (!wrapper) return false;
 
 // Firefox opens its panels from a toolbar button that the layout now hides, so a hidden button cannot anchor them. For the
-// time of the call the old button is moved under the rail button that was clicked (invisible, not clickable), then put back.
+// time of the call the old button is moved under the rail button that was clicked (invisible, not clickable), then put back
+// once no panel is left open: a click in the extensions panel closes it and opens the extension's popup from the same button.
 const anchored = (id, fn) => (w, btn) => {
   const a = w.document.getElementById(id);
   if (!a || !btn) return fn(w);
@@ -19,23 +20,42 @@ const anchored = (id, fn) => (w, btn) => {
   const props = { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", opacity: "0", "pointer-events": "none" };
   a.setAttribute("lomo-anchor", "");
   for (const [k, v] of Object.entries(props)) a.style.setProperty(k, v);
+  w.lomoReturnAnchor?.();
+  let timer = 0;
   const restore = () => {
+    w.clearTimeout(timer);
+    w.document.removeEventListener("popuphidden", later, true);
     a.removeAttribute("lomo-anchor");
     for (const k of Object.keys(props)) a.style.removeProperty(k);
-    w.document.removeEventListener("popuphidden", restore, true);
+    delete w.lomoReturnAnchor;
   };
-  w.document.addEventListener("popuphidden", restore, true);
-  w.setTimeout(restore, 15000);
+  // The next popup may take a moment to load before it shows.
+  const later = () => {
+    w.clearTimeout(timer);
+    timer = w.setTimeout(() => {
+      if (![...w.document.querySelectorAll("panel")].some((p) => p.state !== "closed")) restore();
+    }, 1500);
+  };
+  w.lomoReturnAnchor = restore;
+  w.document.addEventListener("popuphidden", later, true);
   return fn(w);
+};
+
+// An extension pinned to the bar (uBlock pins itself) cannot be reached, its buttons are hidden there: it goes back to the panel.
+const unpin = (w) => {
+  for (const id of w.CustomizableUI.getWidgetIdsInArea("nav-bar")) {
+    if (id.endsWith("-browser-action")) w.CustomizableUI.addWidgetToArea(id, "unified-extensions-area");
+  }
 };
 
 // The catalogue: id, Material Symbols ligature, label, and what it does. The three groups are made from these ids.
 const screenshots = () => ChromeUtils.importESModule("resource:///modules/ScreenshotsUtils.sys.mjs").ScreenshotsUtils;
 const CATALOGUE = {
   "downloads": { icon: "download", label: "Downloads", run: anchored("downloads-button", (w) => w.DownloadsPanel.showPanel()) },
-  "extensions": { icon: "extension", label: "Extensions", run: anchored("unified-extensions-button", (w) => w.gUnifiedExtensions.togglePanel()) },
+  "extensions": { icon: "extension", label: "Extensions", run: anchored("unified-extensions-button", (w) => { unpin(w); return w.gUnifiedExtensions.togglePanel(); }) },
   "settings": { icon: "settings", label: "Settings", run: (w) => w.openPreferences() },
-  "menu": { icon: "menu", label: "Menu", run: anchored("PanelUI-button", (w) => w.PanelUI.show()) },
+  // Our own main menu (`menus.js`); Firefox's one where the running AutoConfig does not load that file yet.
+  "menu": { icon: "menu", label: "Menu", run: (w, btn) => w.lomoMenus ? w.lomoMenus.appMenu(btn) : anchored("PanelUI-button", (x) => x.PanelUI.show())(w, btn) },
   "new-tab": { icon: "add", label: "New tab", run: (w) => w.BrowserCommands.openTab() },
   "new-window": { icon: "open_in_new", label: "New window", run: (w) => w.OpenBrowserWindow() },
   "private-window": { icon: "visibility_off", label: "New private window", run: (w) => w.OpenBrowserWindow({ private: true }) },
@@ -151,8 +171,12 @@ const viewButton = (name, icon, label) => {
   });
   return b;
 };
-// The rail opens and closes only on a click here (`sidebar.visibility = always-show`): opening it under the pointer made the
-// buttons impossible to reach by just moving the mouse over them. Two glyphs, `shadow.css` shows the one that applies.
+// Closed, the sidebar is not on screen (`userChrome.css`). It opens and closes by a click or `Ctrl+Alt+Z`, never under the
+// pointer: the button at the end of the address bar, and this one inside it (two glyphs, `shadow.css` shows the one that applies).
+const toggle = () => {
+  const state = win.SidebarController && win.SidebarController._state;
+  if (state) state.launcherExpanded = !state.launcherExpanded;
+};
 const expander = doc.createElementNS(XHTML, "button");
 expander.className = "lomo-btn lomo-expand";
 expander.title = "Open or close the sidebar";
@@ -171,10 +195,130 @@ if (!win.lomoRailStarted) {
   if (s && s.launcherExpanded) s.launcherExpanded = false;
 }
 expander.addEventListener("click", (event) => {
-  const state = win.SidebarController && win.SidebarController._state;
-  if (state) state.launcherExpanded = !state.launcherExpanded;
+  toggle();
   event.stopPropagation();
 });
+
+doc.getElementById("lomo-open")?.remove();
+const open = doc.createElementNS(XHTML, "button");
+open.id = "lomo-open";
+open.title = "Open or close the sidebar (Ctrl+Alt+Z)";
+open.setAttribute("aria-label", "Open or close the sidebar");
+open.textContent = "left_panel_open";
+open.addEventListener("click", toggle);
+doc.getElementById("nav-bar").append(open);
+
+// Downloads are said by cards at the bottom right of the page, whatever the sidebar does (styled by `userChrome.css`): one for
+// what is running (file or count, percentage, bar), and above it one for each download that has finished (open the folder,
+// close) or failed (retry, close), which stays until closed. A click on a card opens the downloads panel.
+win.lomoDownloads?.();
+doc.getElementById("lomo-download")?.remove();
+{
+  const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+  const { DownloadUtils } = ChromeUtils.importESModule("resource://gre/modules/DownloadUtils.sys.mjs");
+  const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+  const stack = doc.createElementNS(XHTML, "div");
+  stack.id = "lomo-download";
+  stack.hidden = true;
+  doc.documentElement.append(stack);
+
+  const part = (cls, text, tag = "span") => {
+    const e = doc.createElementNS(XHTML, tag);
+    e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const openPanel = anchored("downloads-button", (w) => w.DownloadsPanel.showPanel());
+  const card = (state, icon, title) => {
+    const c = part("lomo-dl lomo-dl-" + state, "", "div");
+    c.tabIndex = 0;
+    c.setAttribute("role", "button");
+    c.append(part("lomo-dl-well", icon), part("lomo-dl-name", title));
+    c.addEventListener("click", () => openPanel(win, c));
+    c.addEventListener("keydown", (e) => { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPanel(win, c); } });
+    return c;
+  };
+  const action = (icon, label, run) => {
+    const b = part("lomo-dl-act", icon, "button");
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", (e) => { e.stopPropagation(); run(); });
+    return b;
+  };
+  const file = (d) => d.target.path.split("/").pop();
+
+  const since = Date.now();
+  const running = new Set();
+  const ended = new Set(); // finished or failed while this window watched, oldest first
+  const progress = card("running", "download", "");
+  const percent = part("lomo-dl-percent"), bar = part("lomo-dl-bar"), fill = part("lomo-dl-fill");
+  bar.append(fill);
+  progress.append(percent, bar);
+
+  const endedCard = (d) => {
+    const failed = !d.succeeded;
+    const c = card(failed ? "failed" : "done", failed ? "error" : "check", file(d));
+    const size = d.totalBytes || d.currentBytes;
+    const line = failed ? "Failed" : "Completed" + (size ? " \u00b7 " + DownloadUtils.convertByteUnits(size).join(" ") : "");
+    const close = action("close", "Close", () => { ended.delete(d); show(); });
+    const main = failed
+      ? action("refresh", "Retry", () => d.start().catch(() => {}))
+      : action("folder_open", "Open the folder", () => d.showContainingDirectory().catch((e) => Cu.reportError("lomo-chrome: rail.js: " + e)));
+    const acts = part("lomo-dl-acts");
+    acts.append(main, close);
+    c.append(part("lomo-dl-line", line), acts);
+    return c;
+  };
+
+  const tick = () => {
+    const all = [...running];
+    progress.querySelector(".lomo-dl-name").textContent = all.length > 1 ? all.length + " downloads" : file(all[0]);
+    const known = all.every((d) => d.hasProgress && d.totalBytes);
+    const done = known ? all.reduce((n, d) => n + d.currentBytes, 0) / all.reduce((n, d) => n + d.totalBytes, 0) : 0;
+    percent.textContent = known ? Math.floor(done * 100) + "%" : "";
+    fill.style.width = done * 100 + "%";
+  };
+  const show = () => {
+    const cards = [...ended].slice(-3).map(endedCard);
+    if (running.size) {
+      tick();
+      cards.push(progress);
+    }
+    stack.replaceChildren(...cards);
+    stack.hidden = !cards.length;
+  };
+  // A progress tick only moves the bar: rebuilding the cards on each would take the focus and the hover from their buttons.
+  const seen = (d) => {
+    const was = running.has(d), had = ended.has(d);
+    if (!d.stopped) {
+      running.add(d);
+      ended.delete(d);
+    } else {
+      running.delete(d);
+      // A download cancelled or paused by the user just leaves; one already over when the window opened is not news.
+      if ((d.succeeded || d.error) && (was || d.startTime >= since)) ended.add(d);
+      else ended.delete(d);
+    }
+    if (was && running.has(d) && !had) tick();
+    else if (was !== running.has(d) || had !== ended.has(d)) show();
+  };
+  const view = { onDownloadAdded: seen, onDownloadChanged: seen, onDownloadRemoved: (d) => { running.delete(d); ended.delete(d); show(); } };
+  const ready = Downloads.getList(PrivateBrowsingUtils.isWindowPrivate(win) ? Downloads.PRIVATE : Downloads.PUBLIC);
+  ready.then((list) => list.addView(view));
+  win.lomoDownloads = () => ready.then((list) => list.removeView(view));
+  win.addEventListener("unload", () => win.lomoDownloads?.(), { once: true });
+}
+
+// `Ctrl+Alt+Z` is Firefox's own shortcut for its launcher: it is taken before Firefox and before the page, and does what the
+// buttons do.
+if (win.lomoSidebarKey) win.removeEventListener("keydown", win.lomoSidebarKey, true);
+win.lomoSidebarKey = (event) => {
+  if (!(event.ctrlKey && event.altKey && event.code === "KeyZ")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat) toggle();
+};
+win.addEventListener("keydown", win.lomoSidebarKey, true);
 views.append(expander, viewButton("tabs", "tab", "Tabs"), viewButton("bookmarks", "bookmarks", "Bookmarks"));
 
 // The bookmarks view: a search field and the tree of the three roots (toolbar, menu, other) as rows. Folders open in place
@@ -205,6 +349,11 @@ const row = (node, depth) => {
   r.className = "lomo-row";
   r.style.setProperty("--depth", depth);
   r.title = node.uri || node.title;
+  r.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    win.lomoMenus?.bookmarkMenu(node.guid, e.screenX, e.screenY).catch((err) => Cu.reportError("lomo-chrome: rail.js: " + err));
+  });
   const label = doc.createElementNS(XHTML, "span");
   label.className = "lomo-row-label";
   label.textContent = node.title || node.uri || "";
@@ -268,6 +417,15 @@ spacer.className = "lomo-spacer";
 spacer.dataset.lomo = "spacer";
 
 wrapper.prepend(views, pane);
-wrapper.append(group("windows", WINDOWS), spacer, group("slots", slots, problems.join("; ")), group("essentials", ESSENTIALS));
+// Opened, the page actions are labelled rows under the tab list (the label is hidden at rest).
+const windows = group("windows", WINDOWS);
+for (const b of windows.querySelectorAll("button")) {
+  const label = doc.createElementNS(XHTML, "span");
+  label.className = "lomo-row-text";
+  label.textContent = b.title;
+  b.append(label);
+}
+// One bar at the bottom: the configurable slots, then the fixed essentials.
+wrapper.append(windows, spacer, group("bar", [...slots, ...ESSENTIALS], problems.join("; ")));
 return true;
 })

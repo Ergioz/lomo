@@ -14,6 +14,23 @@ QtObject {
         net: { iface: "wlan0", downBps: 1258291, upBps: 86016, downLabel: "1.2 MB/s", upLabel: "84 KB/s", rxTotalLabel: "4.1 GB", txTotalLabel: "380 MB", dbm: -52 },
         services: [{ name: "lomo-ctl", active: true }, { name: "NetworkMgr", active: true }, { name: "pipewire", active: true }, { name: "docker", active: false }]
     })
+    // Audio devices shaped like PipeWire nodes (`id` cannot be a QML property); `audio` is an object,
+    // so volume and mute change on the fake.
+    component MockAudio: QtObject {
+        property real volume: 0.6
+        property bool muted: false
+    }
+    readonly property list<QtObject> mockAudio: [MockAudio {}, MockAudio {}, MockAudio {}, MockAudio {}, MockAudio {}]
+    readonly property var mockSinks: [
+        { id: 41, nickname: "Speakers", description: "Built-in Audio Analog Stereo", audio: mockAudio[0] },
+        { id: 42, nickname: "", description: "WH-1000XM4", audio: mockAudio[1] },
+        { id: 43, nickname: "", description: "Radeon High Definition Audio Digital Stereo (HDMI)", audio: mockAudio[2] }
+    ]
+    readonly property var mockSources: [
+        { id: 51, nickname: "Internal Microphone", description: "Built-in Audio Analog Stereo", audio: mockAudio[3] },
+        { id: 52, nickname: "", description: "WH-1000XM4", audio: mockAudio[4] }
+    ]
+
     function mockProc(metric) {
         return {
             metric: metric, path: "~", totalLabel: "37%", scanning: false, files: [],

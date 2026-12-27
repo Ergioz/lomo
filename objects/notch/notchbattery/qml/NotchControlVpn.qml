@@ -385,6 +385,11 @@ Item {
                 return true;
             }
         } else if (activeSection === "settings") {
+            // A hidden focus acts on no row: the first press only shows it.
+            if (!keyNav && [Qt.Key_Down, Qt.Key_Up, Qt.Key_Left, Qt.Key_Right, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(k) >= 0) {
+                keyNav = true;
+                return true;
+            }
             if (k === Qt.Key_Down) {
                 settingsFocusRow = (settingsFocusRow + 1) % 5;
                 ensureSettingsRowVisible();
@@ -506,7 +511,7 @@ Item {
                         visible: nordSvcMouse.pressed
                         color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                     }
-                    Rectangle { visible: parent.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: !view.vpnConnected && view.keyNav; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Row {
@@ -635,7 +640,7 @@ Item {
                         visible: loginBrowserMouse.pressed
                         color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                     }
-                    Rectangle { visible: parent.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: view.keyNav && view.loginFocusRow === 0; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Row {
@@ -686,7 +691,7 @@ Item {
                         visible: loginAppMouse.pressed
                         color: Qt.rgba(theme.fg.r, theme.fg.g, theme.fg.b, 0.10)
                     }
-                    Rectangle { visible: parent.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: view.keyNav && view.loginFocusRow === 1; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                     Row {
@@ -1014,7 +1019,7 @@ Item {
                         color: isCurrent ? theme.softAccent
                             : (kbdFocused || cRowMouse.containsMouse || cCitiesMouse.containsMouse) ? theme.sectionCurrent
                             : theme.softClear
-                        Rectangle { visible: cRow.kbdFocused || cRowMouse.containsMouse || cCitiesMouse.containsMouse; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                        Rectangle { visible: cRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                         MouseArea {
                             id: cRowMouse
@@ -1159,7 +1164,7 @@ Item {
                         radius: 6
                         readonly property bool uiCurrent: kbdFocused || cityMouse.containsMouse
                         color: uiCurrent ? theme.sectionCurrent : theme.softClear
-                        Rectangle { visible: cityRow.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                        Rectangle { visible: cityRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                         Row {
                             anchors.fill: parent
@@ -1253,7 +1258,7 @@ Item {
                     radius: 6
                     readonly property bool uiCurrent: kbdFocused || grpMouse.containsMouse
                     color: uiCurrent ? theme.sectionCurrent : theme.softClear
-                    Rectangle { visible: grpRow.uiCurrent; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
+                    Rectangle { visible: grpRow.kbdFocused; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 14; radius: 1; color: theme.accent }
 
                     Row {
                         anchors.fill: parent
@@ -1407,7 +1412,7 @@ Item {
                                         readonly property bool selected: (modelData.id === "nordlynx" && curProto.indexOf("lynx") >= 0)
                                             || (modelData.id === "openvpn_udp" && curProto.indexOf("udp") >= 0)
                                             || (modelData.id === "openvpn_tcp" && curProto.indexOf("tcp") >= 0)
-                                        readonly property bool kbdFocused: view.activeSection === "settings" && view.settingsFocusRow === 0 && view.settingsTechCol === modelData.col
+                                        readonly property bool kbdFocused: view.keyNav && view.activeSection === "settings" && view.settingsFocusRow === 0 && view.settingsTechCol === modelData.col
                                         width: (parent.width - 6) / 3
                                         height: parent.height
                                         radius: 4
@@ -1447,7 +1452,7 @@ Item {
                         subtitle: view.killSwitchArmed ? "Cuts traffic when VPN is off · press again"
                                                         : "Block traffic if VPN drops"
                         checked: !!view.settings.killSwitch
-                        kbdFocused: view.activeSection === "settings" && view.settingsFocusRow === 1
+                        kbdFocused: view.keyNav && view.activeSection === "settings" && view.settingsFocusRow === 1
                         onToggled: view.toggleKillSwitch(true)
                         // The pointer leaving the row cancels an armed enable.
                         onHoveredChanged: if (!hovered) killArm.pointerLeft("killswitch")
@@ -1458,7 +1463,7 @@ Item {
                         title: "Auto-connect"
                         subtitle: "Connect automatically on startup"
                         checked: !!view.settings.autoConnect
-                        kbdFocused: view.activeSection === "settings" && view.settingsFocusRow === 2
+                        kbdFocused: view.keyNav && view.activeSection === "settings" && view.settingsFocusRow === 2
                         onToggled: view.requestSetSetting("autoconnect", checked ? "off" : "on")
                     }
 
@@ -1467,7 +1472,7 @@ Item {
                         title: "LAN Discovery"
                         subtitle: "Allow local network devices"
                         checked: !!view.settings.lanDiscovery
-                        kbdFocused: view.activeSection === "settings" && view.settingsFocusRow === 3
+                        kbdFocused: view.keyNav && view.activeSection === "settings" && view.settingsFocusRow === 3
                         onToggled: view.requestSetSetting("lan-discovery", checked ? "off" : "on")
                     }
 
@@ -1476,7 +1481,7 @@ Item {
                         title: "Real-time protection"
                         subtitle: "Block scams, phishing, and ads"
                         checked: !!view.settings.threatProtectionLite
-                        kbdFocused: view.activeSection === "settings" && view.settingsFocusRow === 4
+                        kbdFocused: view.keyNav && view.activeSection === "settings" && view.settingsFocusRow === 4
                         onToggled: view.requestSetSetting("protection", checked ? "off" : "on")
                     }
 

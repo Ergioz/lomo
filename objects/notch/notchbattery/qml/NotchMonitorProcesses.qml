@@ -485,7 +485,7 @@ Item {
 
                     // 2px left focus bar (entry `interaction-states`).
                     Rectangle {
-                        visible: pRow.uiCurrent || pRow.confirming
+                        visible: pRow.kbdFocused || pRow.confirming
                         x: 0
                         anchors.verticalCenter: parent.verticalCenter
                         width: 2

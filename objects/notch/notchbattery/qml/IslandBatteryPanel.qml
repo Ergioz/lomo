@@ -401,6 +401,7 @@ Item {
     property int powerProfileFocusCol: 1
     property int monitorFocusIndex: -1
     property int audioFocusIndex: 0
+    property bool audioKeyNav: false
     property int holdingIndex: -1
     property real holdProgress: 0
 
@@ -616,6 +617,7 @@ Item {
                 if (panel.controlFocusIndex >= 0) panel.controlFocusIndex = -1;
                 if (panel.monitorFocusIndex >= 0) panel.monitorFocusIndex = -1;
                 if (panel.powerFocusIndex >= 0) panel.powerFocusIndex = -1;
+                panel.audioKeyNav = false;
             }
             panel.lastPointerPos = p;
         }
@@ -684,6 +686,8 @@ Item {
                 }
             }
             audioFocusIndex = idx;
+            // The bar shows on open only when the keys opened the list.
+            audioKeyNav = controlFocusIndex >= 0;
             if (audioSinks.length > 0) audioSubView.listView.positionViewAtIndex(idx, ListView.Contain);
         } else if (name === "mic") {
             let idx = 0;
@@ -696,6 +700,7 @@ Item {
                 }
             }
             audioFocusIndex = idx;
+            audioKeyNav = controlFocusIndex >= 0;
             if (audioSources.length > 0) micSubView.listView.positionViewAtIndex(idx, ListView.Contain);
         }
     }
@@ -780,6 +785,11 @@ Item {
                 const items = subView === "audio" ? audioSinks : audioSources;
                 const listView = subView === "audio" ? audioSubView.listView : micSubView.listView;
                 const k = event.key;
+                // A hidden focus acts on no row: the first press only shows it.
+                if (!audioKeyNav && [Qt.Key_Down, Qt.Key_Up, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(k) >= 0) {
+                    audioKeyNav = true;
+                    return true;
+                }
                 if (k === Qt.Key_Down || k === Qt.Key_Up) {
                     if (items.length === 0) return true;
                     if (audioFocusIndex < 0 || audioFocusIndex >= items.length) {
@@ -1267,7 +1277,7 @@ Item {
                 iconName: "volume_up"
                 emptyText: "No audio outputs available"
                 fallbackName: "Audio Output"
-                viewFocused: panel.subView === "audio"
+                viewFocused: panel.subView === "audio" && panel.audioKeyNav
                 focusIndex: panel.audioFocusIndex
                 asSection: true
                 onDeviceClicked: (device, index) => {
@@ -1357,7 +1367,7 @@ Item {
                 iconName: "mic"
                 emptyText: "No microphone inputs available"
                 fallbackName: "Microphone"
-                viewFocused: panel.subView === "mic"
+                viewFocused: panel.subView === "mic" && panel.audioKeyNav
                 focusIndex: panel.audioFocusIndex
                 asSection: true
                 onDeviceClicked: (device, index) => {

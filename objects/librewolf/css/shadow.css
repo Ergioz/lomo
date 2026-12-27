@@ -2,7 +2,8 @@
    A selector in the light DOM cannot reach in here; this sheet can. The `--n-*` tokens inherit across the shadow boundary. */
 
 /* The native tool buttons (history, bookmarks, synced tabs, passwords, the overflow) are replaced by the groups `rail.js` builds. */
-.buttons-wrapper {
+.buttons-wrapper,
+#sidebar-tools-and-extensions-splitter {
   display: none !important;
 }
 
@@ -22,79 +23,206 @@ slot {
 
 .lomo-spacer {
   flex: 1 1 0;
-  min-height: 8px;
+  min-height: 6px;
 }
 
+/* At rest the groups are columns of 30px icon buttons (entries `size-scale`, `icon-size`), 6 apart. */
 .lomo-group {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 6px 0;
+  gap: 4px;
+  padding: 3px 0;
 }
 
-/* Opened, a group is one icon bar: a 38px well with the buttons in a row, like `UiIconBar`. */
+/* Opened, a group is one icon bar (entry `icon-bar`): a 38px track of radius 6, 3px around equal 32px segments of radius 4
+   with 20px glyphs. */
 :host([expanded]) .lomo-group {
   flex-direction: row;
   justify-content: center;
-  margin: 4px 8px;
+  gap: 3px;
+  margin: 6px 8px 0;
   padding: 3px;
-  border-radius: 10px;
-  background: var(--n-well);
+  border-radius: 6px;
+  background: var(--w-section);
+}
+
+:host([expanded]) .lomo-group:last-child {
+  margin-bottom: 8px;
+}
+
+:host([expanded]) .lomo-views {
+  margin-top: 8px;
+}
+
+/* Opened, the bottom bar's buttons share its width in equal parts, however many slots are configured. */
+:host([expanded]) #lomo-rail-bar .lomo-btn {
+  flex: 1;
+  height: 32px;
 }
 
 .lomo-btn {
   all: unset;
+  position: relative;
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
   color: var(--n-muted);
   cursor: pointer;
 }
 
+.lomo-btn .lomo-glyph {
+  font-size: 16px;
+}
+
 .lomo-btn:hover {
-  background: var(--n-block-hover);
+  background: var(--w-current);
   color: var(--n-fg);
 }
 
-.lomo-btn:active {
-  transform: scale(0.92);
+/* Entry `interaction-states`: pressed scales, the keys add a 2px accent bar on the left edge, never a ring. */
+.lomo-btn:active,
+.lomo-row:active {
+  transform: scale(0.98);
 }
 
-.lomo-btn:focus-visible {
-  outline: 1.5px solid var(--n-accent);
+.lomo-btn:focus-visible,
+.lomo-row:focus-visible {
+  background: var(--w-current);
+}
+
+.lomo-btn:focus-visible::before,
+.lomo-row:focus-visible::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(50% - 7px);
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--n-accent);
 }
 
 :host([expanded]) .lomo-btn {
-  width: 44px;
+  flex: 1 1 0;
+  width: auto;
+  height: 32px;
+  border-radius: 4px;
+}
+
+:host([expanded]) .lomo-btn .lomo-glyph {
+  font-size: 20px;
+}
+
+/* The page actions: at rest icon buttons, opened list rows (entry `list-row`) with their name. */
+.lomo-row-text {
+  display: none;
+}
+
+:host([expanded]) .lomo-row-text {
+  display: inline;
+}
+
+:host([expanded]) #lomo-rail-windows {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
   border-radius: 8px;
 }
 
-/* Views (Tabs | Bookmarks): two buttons at the top of the rail; opened, a well with icon and label, the active one an accent chip. */
+:host([expanded]) #lomo-rail-windows .lomo-btn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: 30px;
+  padding-inline: 4px 8px;
+  color: var(--n-fg);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+:host([expanded]) #lomo-rail-windows .lomo-glyph {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--n-fg) 12%, transparent);
+  color: var(--n-muted);
+  font-size: 16px;
+}
+
+/* Views (Tabs | Bookmarks). At rest two icon buttons, the chosen one in accent on an accent tint. */
 .lomo-view-label {
   display: none;
 }
 
-:host([expanded]) .lomo-views .lomo-btn {
-  display: flex;
-  flex: 1 1 0;
-  gap: 6px;
+.lomo-view[active] {
+  background: color-mix(in srgb, var(--w-card), var(--n-accent) 16%);
+  color: var(--n-accent);
+}
+
+/* Opened, they are folder tabs (entry `tab`): 30 high, text only, the chosen one filled like the section it runs into, with a
+   2px accent line under the label. The expander opens the strip at the left, on the edge the rail grows from. */
+:host([expanded]) .lomo-views {
   align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  height: 30px;
+  margin: 8px 8px 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:host([expanded]) .lomo-views .lomo-glyph {
+  display: none;
+}
+
+:host([expanded]) .lomo-views .lomo-view {
+  flex: 1 1 0;
   justify-content: center;
   width: auto;
-  font-size: 13px;
+  height: 30px;
+  padding-inline: 8px;
+  border-radius: 6px 6px 0 0;
+  font-size: 11px;
 }
 
 :host([expanded]) .lomo-view-label {
   display: inline;
 }
 
-.lomo-view[active] {
-  background: var(--n-block-accent);
+:host([expanded]) .lomo-views .lomo-view:hover {
+  background: var(--w-current);
   color: var(--n-fg);
+}
+
+:host([expanded]) .lomo-views .lomo-view[active] {
+  background: var(--w-section);
+  color: var(--n-accent);
+  font-weight: 600;
+}
+
+.lomo-view[active]::after {
+  content: none;
+}
+
+:host([expanded]) .lomo-view[active]::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--n-accent);
 }
 
 /* One view at a time: the tab list or the bookmarks tree. The tree needs the opened rail, so at rest the Bookmarks view shows
@@ -104,7 +232,10 @@ slot {
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
-  padding: 4px 8px 0;
+  margin: 0 8px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--w-section);
 }
 
 :host([lomo-view="bookmarks"]) slot,
@@ -116,16 +247,17 @@ slot {
   display: flex;
 }
 
+/* Entry `text-field`: 38 high, a resting fill and no outline; focus is a 2px accent line at the bottom. */
 .lomo-search {
   all: unset;
   box-sizing: border-box;
   flex: none;
-  height: 34px;
+  height: 38px;
   padding-inline: 12px;
-  border-radius: 10px;
-  background: var(--n-well);
+  border-radius: 4px;
+  background: var(--w-control) no-repeat bottom center / calc(100% - 12px) 2px;
   color: var(--n-fg);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .lomo-search::placeholder {
@@ -133,50 +265,58 @@ slot {
 }
 
 .lomo-search:focus-visible {
-  outline: 1.5px solid var(--n-accent);
+  background-image: linear-gradient(var(--n-accent), var(--n-accent));
 }
 
 .lomo-rows {
   flex: 1 1 0;
   min-height: 0;
-  margin-top: 6px;
+  margin-top: 4px;
   overflow: hidden auto;
 }
 
+/* Entry `list-row`: 30 high, a 22px well at x = 4 around a 16px icon, the title 11px medium at x = 34. */
 .lomo-row {
   all: unset;
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   height: 30px;
-  margin-block: 1px;
-  padding-inline: calc(8px + var(--depth, 0) * 14px) 8px;
-  border-radius: 10px;
+  margin-bottom: 4px;
+  padding-inline: calc(4px + var(--depth, 0) * 16px) 8px;
+  border-radius: 4px;
   color: var(--n-fg);
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .lomo-row:hover {
-  background: var(--n-block-hover);
+  background: var(--w-current);
 }
 
-.lomo-row:focus-visible {
-  outline: 1.5px solid var(--n-accent);
-}
-
-.lomo-row-glyph {
+.lomo-row-glyph,
+.lomo-row-icon {
   flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--n-fg) 12%, transparent);
   color: var(--n-muted);
 }
 
+.lomo-row-glyph {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
 .lomo-row-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 2px;
+  padding: 3px;
   /* The default favicon paints with the context fill; without it the globe is black on the dark block. */
   -moz-context-properties: fill, stroke;
   fill: var(--n-muted);
@@ -195,7 +335,7 @@ slot {
 
 .lomo-glyph {
   font-family: "Material Symbols Rounded";
-  font-size: 20px;
+  font-size: 16px;
   line-height: 1;
   font-feature-settings: "liga";
   -moz-font-feature-settings: "liga";
@@ -203,17 +343,37 @@ slot {
   text-transform: none;
 }
 
-/* With the native tool buttons gone nothing gives the rail its width any more: 65px collapsed, 249px opened. */
+/* With the native tool buttons gone nothing gives the rail its width any more: 65px collapsed, 320px opened. */
 :host {
   box-sizing: border-box;
   width: 65px;
 }
 
 :host([expanded]) {
-  width: 249px;
+  width: 320px !important;
 }
 
-/* The expander (first button of the views group): a fixed 32px square, with the glyph that says what a click will do. */
+/* Firefox gives the wrapper a width of its own. */
+:host([expanded]) .wrapper {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* Room for the address bar, which sits on top of the sidebar (`userChrome.css`) and carries the button that closes it. */
+:host([expanded]) .lomo-views {
+  margin-top: 96px !important;
+}
+
+:host([expanded]) .lomo-views .lomo-expand {
+  display: none !important;
+}
+
+:host([expanded]) :is(#lomo-rail-windows, #lomo-rail-bar, .lomo-views) {
+  align-self: stretch !important;
+  width: auto !important;
+}
+
+/* The expander (first button of the views group): a fixed square, with the glyph that says what a click will do. */
 .lomo-exp-close,
 :host([expanded]) .lomo-exp-open {
   display: none;
@@ -224,6 +384,38 @@ slot {
 }
 
 :host([expanded]) .lomo-views .lomo-expand {
+  width: 26px;
+  height: 26px;
   flex: none;
-  width: 32px;
+  margin-right: 6px;
+  border-radius: 6px;
+  background: var(--w-control);
+}
+
+:host([expanded]) .lomo-views .lomo-expand .lomo-glyph {
+  font-size: 16px;
+}
+
+:host([expanded]) .lomo-views .lomo-exp-close {
+  display: inline;
+}
+
+/* Opened in the Tabs view, two sections 6 apart: the tab list, stretched over the free height (the list is light DOM,
+   `userChrome.css`; a filler here completes it), and the page actions. */
+:host([expanded]:not([lomo-view="bookmarks"])) .lomo-spacer {
+  order: 1;
+  min-height: 8px;
+  margin: 0 8px;
+  border-radius: 0 0 8px 8px;
+  background: var(--w-section);
+}
+
+:host([expanded]:not([lomo-view="bookmarks"])) #lomo-rail-windows {
+  order: 2;
+  margin-top: 6px;
+}
+
+:host([expanded]) #lomo-rail-bar {
+  order: 3;
+  margin-top: 6px;
 }

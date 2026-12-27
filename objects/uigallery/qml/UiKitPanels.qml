@@ -393,6 +393,15 @@ Item {
             }
         },
         {
+            t: "Clock › Focus › History, no sessions",
+            o: "clock",
+            tab: 1,
+            setup: (c, d) => {
+                d.scenario = "noSessions";
+                c.pushView("focus");
+            }
+        },
+        {
             t: "Clock › Focus › Rules",
             o: "clock",
             tab: 1,
@@ -426,6 +435,25 @@ Item {
                 c.pushView("screentime");
                 c.screenSeg = 1;
                 c.screenWeekShift = -2;
+            }
+        },
+        {
+            t: "Clock › Screen time › Day, no apps",
+            o: "clock",
+            tab: 1,
+            setup: (c, d) => {
+                d.scenario = "noScreenTime";
+                c.pushView("screentime");
+            }
+        },
+        {
+            t: "Clock › Screen time › Week, no apps",
+            o: "clock",
+            tab: 1,
+            setup: (c, d) => {
+                d.scenario = "noScreenTime";
+                c.pushView("screentime");
+                c.screenSeg = 1;
             }
         },
         {
@@ -733,6 +761,8 @@ Item {
                     theme: UiKitState.activeSrc
                     withAlpha: UiKitState.withAlpha
                     notificationServer: false
+                    previewSinks: UiKitMocks.mockSinks
+                    previewSources: UiKitMocks.mockSources
                     frameThickness: 4
                     workspaces: [
                         {

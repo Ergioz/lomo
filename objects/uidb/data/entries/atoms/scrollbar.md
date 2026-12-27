@@ -26,7 +26,7 @@ A scrollbar indicates position inside a scrollable panel or view without taking 
 
 ## Drift
 - Obsidian (`obsidian_notch.css`) draws a persistent 4px thumb inside a 10px track at rest.
-- Thunar/GTK uses the default `adw-gtk3` overlay scrollbar; LibreWolf hides scrollbars inside menus.
+- Thunar/GTK uses the default `adw-gtk3` overlay scrollbar; LibreWolf's own menus draw the thumb themselves (`menus.js`), without dragging.
 
 ## Snippet
 ```qml

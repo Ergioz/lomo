@@ -1,4 +1,4 @@
-// The decided list row (entry `list-row`) as a real component: 30 high, an icon well of 22 (inset 4), one line of title, the state that must always be seen at the right (children go to that slot). Hover (`current`) gets the current tone; keyboard focus (`keyboardFocused`), and the pointer too in a section of a page card, add the 2px accent line with round ends, 14 high, on the left edge; either shows the detail after the title, behind a dot, in 10px muted.
+// The decided list row (entry `list-row`) as a real component: 30 high, an icon well of 22 (inset 4), one line of title, the state that must always be seen at the right (children go to that slot). Hover (`current`) gets the current tone; keyboard focus (`keyboardFocused`) adds the 2px accent line with round ends, 14 high, on the left edge; either shows the detail after the title, behind a dot, in 10px muted.
 import QtQuick
 
 Item {
@@ -64,8 +64,7 @@ Item {
         color: Qt.rgba(row.theme.fg.r, row.theme.fg.g, row.theme.fg.b, 0.10)
     }
     Rectangle {
-        // In a section of a page card the pointer draws it too (entry `surfaces`).
-        visible: row.keyLit || (row.lit && row.theme.inSection(row))
+        visible: row.keyLit
         x: 0
         anchors.verticalCenter: parent.verticalCenter
         width: 2

@@ -598,10 +598,15 @@ Item {
 
     // --- Volume & Microphone (Pipewire default sink/source, armed against startup pops) ---
     // Shared with Battery and Media panels so Pipewire tracking lives in one place.
-    readonly property var sink: RuntimeMode.preview ? null : Pipewire.defaultAudioSink
-    readonly property var audioSource: RuntimeMode.preview ? null : Pipewire.defaultAudioSource
+    // In preview the devices are the gallery's samples (objects shaped like PipeWire nodes).
+    property var previewSinks: []
+    property var previewSources: []
+    property var previewSink: previewSinks.length > 0 ? previewSinks[0] : null
+    property var previewSource: previewSources.length > 0 ? previewSources[0] : null
+    readonly property var sink: RuntimeMode.preview ? previewSink : Pipewire.defaultAudioSink
+    readonly property var audioSource: RuntimeMode.preview ? previewSource : Pipewire.defaultAudioSource
     readonly property var audioSinks: {
-        if (RuntimeMode.preview) return [];
+        if (RuntimeMode.preview) return previewSinks;
         const nodes = Pipewire.nodes.values;
         const out = [];
         for (let i = 0; i < nodes.length; i++) {
@@ -611,7 +616,7 @@ Item {
         return out;
     }
     readonly property var audioSources: {
-        if (RuntimeMode.preview) return [];
+        if (RuntimeMode.preview) return previewSources;
         const nodes = Pipewire.nodes.values;
         const out = [];
         for (let i = 0; i < nodes.length; i++) {
@@ -628,6 +633,7 @@ Item {
     PwObjectTracker {
         objects: {
             const list = [];
+            if (RuntimeMode.preview) return list;
             if (island.sink) list.push(island.sink);
             if (island.audioSource) list.push(island.audioSource);
             for (let i = 0; i < island.audioSinks.length; i++) {
@@ -667,11 +673,13 @@ Item {
     }
 
     function setDefaultAudioSink(node) {
-        if (node) Pipewire.preferredDefaultAudioSink = node;
+        if (RuntimeMode.preview) previewSink = node;
+        else if (node) Pipewire.preferredDefaultAudioSink = node;
     }
 
     function setDefaultAudioSource(node) {
-        if (node) Pipewire.preferredDefaultAudioSource = node;
+        if (RuntimeMode.preview) previewSource = node;
+        else if (node) Pipewire.preferredDefaultAudioSource = node;
     }
 
     property bool audioArmed: false
@@ -686,7 +694,7 @@ Item {
     }
 
     Connections {
-        target: island.sink ? island.sink.audio : null
+        target: island.sink && !RuntimeMode.preview ? island.sink.audio : null
         function onVolumesChanged() { island.onAudioChanged() }
         function onMutedChanged() { island.onAudioChanged() }
     }

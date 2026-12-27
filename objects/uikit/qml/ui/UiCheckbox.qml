@@ -45,7 +45,7 @@ FocusScope {
         color: Qt.rgba(cb.theme.fg.r, cb.theme.fg.g, cb.theme.fg.b, 0.10)
     }
     Rectangle {
-        visible: cb.hot
+        visible: cb.enabled && (cb.current || cb.activeFocus)
         width: 2
         height: 14
         radius: 1

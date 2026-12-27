@@ -335,7 +335,7 @@ Item {
 
                     // 2px left focus bar (entry `interaction-states`).
                     Rectangle {
-                        visible: appRow.uiCurrent
+                        visible: appRow.kbdFocused
                         x: 0
                         anchors.verticalCenter: parent.verticalCenter
                         width: 2
@@ -601,7 +601,7 @@ Item {
 
                         // 2px left focus bar (entry `interaction-states`).
                         Rectangle {
-                            visible: mEntryWrap.uiCurrent
+                            visible: mEntryWrap.kbdFocused
                             x: 0
                             anchors.verticalCenter: parent.verticalCenter
                             width: 2

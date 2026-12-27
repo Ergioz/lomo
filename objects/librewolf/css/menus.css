@@ -1,6 +1,13 @@
-/* The page context menu in the notch kit's menu style (built by `menus.js`; user sheet hot-reloaded by `lomo-chrome.cfg`).
-   Round 1 of the menu style: grouped rows with captions, icon wells, keycaps, accent hover, flat (no outline, no shadow).
-   The card is an opaque L2 tone, radius 14; rows are 30 high, radius 10. The card never outgrows the window (`menus.js`). */
+/* The browser's own menu (`menus.js`): grouped rows with captions, icon wells and keycaps, flat (no outline, no shadow).
+   A card of radius 12 and padding 6, rows 30 high with radius 6, wells 22 with radius 4 (entries `radius`, `size-scale`,
+   `list-row`, `tooltip`, `interaction-states`). The card never outgrows the window. */
+
+/* It floats over the page: in light it takes the window's tone, like the bar (entry `surfaces`). */
+@media not (prefers-color-scheme: dark) {
+  .lm-wrap {
+    --w-card: var(--n-window);
+  }
+}
 panel.lomo-menu {
   appearance: none !important;
   -moz-appearance: none !important;
@@ -23,10 +30,11 @@ panel.lomo-menu {
   box-sizing: border-box;
   min-width: 244px;
   max-width: 340px;
-  border-radius: 14px;
-  background: var(--n-card);
+  border-radius: 12px;
+  background: var(--w-card);
   color: var(--n-fg);
-  font-size: var(--n-text-field, 13px);
+  font-size: 11px;
+  font-weight: 500;
   opacity: 0;
   transform: scale(0.96);
   transition: opacity 80ms ease-out, transform 80ms ease-out;
@@ -48,7 +56,7 @@ panel.lomo-menu {
   overflow-y: auto;
   scrollbar-width: none;
   outline: none;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 .lm-glyph {
@@ -66,9 +74,9 @@ panel.lomo-menu {
   align-items: center;
   gap: 8px;
   height: 30px;
-  padding: 0 8px 0 6px;
+  padding: 0 8px 0 4px;
   margin-bottom: 1px;
-  border-radius: 10px;
+  border-radius: 6px;
   box-sizing: border-box;
   cursor: default;
 }
@@ -79,10 +87,17 @@ panel.lomo-menu {
   flex: none;
   width: 22px;
   height: 22px;
-  border-radius: 8px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--n-fg) 12%, transparent);
   color: var(--n-muted);
 }
+
+/* A site with no icon gets Firefox's globe, drawn in the text colour. */
+.lm-well img { -moz-context-properties: fill; fill: currentColor; }
+
+/* Firefox's group colours are `light-dark()` pairs: the dot says it follows the system's scheme. */
+.lm-dot { color-scheme: light dark; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; background: var(--dot); }
+.lm-dot.lm-hollow { background: none; border: 2px solid var(--dot); }
 
 .lm-text {
   flex: 1;
@@ -93,67 +108,123 @@ panel.lomo-menu {
 
 .lm-key {
   flex: none;
-  padding: 1px 6px;
-  border-radius: 6px;
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 4px;
+  line-height: 16px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--n-fg) 12%, transparent);
   color: var(--n-muted);
-  font-size: var(--n-text-micro, 10px);
+  font-size: 9px;
+  font-weight: 700;
 }
 
 .lm-state { flex: none; color: var(--n-accent); }
 .lm-item .lm-glyph.lm-state:last-child { color: var(--n-muted); }
 
+/* Entry `interaction-states`: the pointer gives a tone only; the keys add the 2px accent bar on the left edge. */
 .lm-item.lm-active,
 .lm-icon.lm-active {
-  background: color-mix(in srgb, var(--n-card), var(--n-accent) 20%);
+  background: var(--w-current);
 }
-.lm-item.lm-active .lm-well { color: var(--n-accent); }
+
+.lm-item.lm-kbd,
+.lm-icon.lm-kbd {
+  position: relative;
+}
+
+.lm-item.lm-kbd::before,
+.lm-icon.lm-kbd::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--n-accent);
+}
 
 .lm-item.lm-disabled,
-.lm-icon.lm-disabled { opacity: 0.4; }
+.lm-icon.lm-disabled { opacity: 0.5; }
 .lm-item.lm-disabled.lm-active,
 .lm-icon.lm-disabled.lm-active { background: none; }
 
-.lm-item.lm-danger { background: color-mix(in srgb, var(--n-card), var(--n-danger) 16%); color: var(--n-danger); }
+.lm-item.lm-back { font-weight: 700; }
+
+.lm-item.lm-danger { background: color-mix(in srgb, var(--w-card), var(--n-danger) 16%); color: var(--n-danger); }
 .lm-item.lm-danger .lm-well { background: color-mix(in srgb, var(--n-danger) 18%, transparent); color: var(--n-danger); }
 
 .lm-cap {
-  padding: 8px 10px 4px;
+  padding: 8px 8px 4px;
   color: var(--n-muted);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
 
-.lm-sep { height: 1px; margin: 5px 4px; background: var(--n-border-muted); }
+/* Groups are told apart by 12 of space, with their caption; no line (entry `menu`). */
+.lm-sep { height: 0; margin: 6px 0; }
 
-.lm-icons { display: flex; gap: 2px; margin-bottom: 1px; }
+/* The zoom row: an ordinary row with a strip of three (out, the level that resets, in). No tone on the row itself: the
+   pointer and the keys mark the one button of the strip. */
+.lm-strip { display: flex; align-items: center; height: 22px; border-radius: 4px; background: var(--w-control); color: var(--n-muted); }
+.lm-step { display: grid; place-items: center; width: 26px; height: 22px; border-radius: 4px; }
+.lm-step.lm-zoom { width: 40px; color: var(--n-fg); font-variant-numeric: tabular-nums; }
+.lm-step.lm-active { background: var(--w-current); color: var(--n-fg); }
+.lm-step.lm-kbd { position: relative; }
+.lm-step.lm-kbd::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--n-accent);
+}
+
+/* Back, forward, reload, bookmark: the database's `icon-bar`, a track of 38 with segments of 32 and icons of 20. */
+.lm-icons { display: flex; gap: 3px; box-sizing: border-box; height: 38px; padding: 3px; margin-bottom: 1px; border-radius: 6px; background: var(--w-control); }
 .lm-icon {
   display: grid;
   place-items: center;
   flex: 1;
-  height: 30px;
-  border-radius: 10px;
+  height: 32px;
+  border-radius: 4px;
   color: var(--n-muted);
 }
-.lm-icon .lm-glyph { font-size: 18px; }
-.lm-icon.lm-active { color: var(--n-accent); }
+.lm-icon .lm-glyph { font-size: 20px; }
+.lm-icon.lm-active { color: var(--n-fg); }
 
-/* Scroll hints on a card cut by the window: a fade with a chevron on each edge that has more rows. */
+/* A long card: a fade on each edge that has more rows, and a 4px thumb with no track (entry `scrollbar`). */
 .lm-fade {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  height: 26px;
+  left: 0;
+  right: 0;
+  height: 32px;
   display: none;
-  justify-content: center;
   pointer-events: none;
-  color: var(--n-muted);
-  border-radius: 10px;
 }
-.lm-fade.lm-on { display: flex; }
-.lm-fade-top { top: 6px; align-items: flex-start; background: linear-gradient(var(--n-card), transparent); }
-.lm-fade-bottom { bottom: 6px; align-items: flex-end; background: linear-gradient(transparent, var(--n-card)); }
+.lm-fade.lm-on { display: block; }
+/* Out to the card's edge: the padding must not show a slice of the next row. */
+.lm-fade-top { top: 0; border-radius: 12px 12px 0 0; background: linear-gradient(var(--w-card) 6px, transparent); }
+.lm-fade-bottom { bottom: 0; border-radius: 0 0 12px 12px; background: linear-gradient(transparent, var(--w-card) calc(100% - 6px)); }
+
+.lm-thumb {
+  position: absolute;
+  right: 2px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--n-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+.lm-thumb.lm-on, .lm-thumb.lm-near { opacity: 0.55; }
+
+/* The back row of a submenu stays put; it covers the card's own padding so no row shows above it. */
+.lm-head { position: sticky; top: -6px; z-index: 1; margin: -6px -6px 0; padding: 6px 6px 12px; background: var(--w-card); }
 
 /* The panel's own `::part(content)` draws a 1px border and a box shadow of its own: our card brings its own shape. */
 panel.lomo-menu::part(content) {

@@ -36,4 +36,4 @@ for _ in $(seq 1 120); do
 done
 [ -S "$work/wayland-1" ] || { echo "lomo-headless: sway did not start" >&2; tail -20 "$work/sway.log" >&2; exit 1; }
 
-XDG_RUNTIME_DIR="$work" WAYLAND_DISPLAY=wayland-1 "$@"
+XDG_RUNTIME_DIR="$work" WAYLAND_DISPLAY=wayland-1 LOMO_HEADLESS=1 "$@"

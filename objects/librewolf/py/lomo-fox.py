@@ -132,8 +132,15 @@ def niri(*args, json_out=False):
     return json.loads(res.stdout) if json_out else res.stdout
 
 
+# Set by `lomo-headless`: the compositor is a throwaway one, so a real window borrows no screen and Niri is not asked.
+HEADLESS = os.environ.get("LOMO_HEADLESS") == "1"
+
+
 def go_to_empty_workspace():
     """Focus an empty workspace of the focused output (a window opens on the focused one) and remember where the user was."""
+    if HEADLESS:
+        (STATE / "workspace").write_text("headless 0")  # marks a real window for `grab`
+        return
     spaces = niri("workspaces", json_out=True)
     here = next(w for w in spaces if w["is_focused"])
     empty = [w for w in spaces if w["output"] == here["output"] and w["active_window_id"] is None]
@@ -149,6 +156,8 @@ def back_to_workspace():
     if saved.exists():
         _output, idx = saved.read_text().split()
         saved.unlink()
+        if HEADLESS:
+            return
         subprocess.run(["niri", "msg", "action", "focus-workspace", idx], capture_output=True)
 
 
@@ -234,6 +243,12 @@ def cmd_start(args):
         if m.js(ready):
             break
         time.sleep(0.25)
+    if window and HEADLESS:  # the headless compositor opens windows fullscreen, where the layout rules are off
+        m.js("window.fullScreen = false")
+        for _ in range(20):
+            if not m.js("return document.documentElement.hasAttribute('inFullscreen')"):
+                break
+            time.sleep(0.25)
     print(f"lomo-fox: up, {m.js('return Services.appinfo.name + \" \" + Services.appinfo.version')}, profile {PROFILE}")
 
 
@@ -258,8 +273,8 @@ def cmd_grab(args):
     if not (STATE / "workspace").exists():
         raise SystemExit("lomo-fox grab: the browser is not in a real window (lomo-fox start --window)")
     time.sleep(0.7)
-    output = niri("focused-output", json_out=True)["name"]
-    subprocess.run(["grim", "-o", output, args[0]], check=True)
+    output = [] if HEADLESS else ["-o", niri("focused-output", json_out=True)["name"]]
+    subprocess.run(["grim", *output, args[0]], check=True)
     print(args[0])
 
 

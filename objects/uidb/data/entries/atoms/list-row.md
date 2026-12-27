@@ -21,7 +21,7 @@ A row of a list of things the user can act on (networks, devices, settings, file
 
 ## Imposes
 - Height 30, one line of text; the only exception is the two-line settings row (below). A row always has its well, and a well always holds an icon (decided 2026-12-22, list-row research round 6): the well is 22 at x = 4, icon 16 in `fgMuted` (3 around it), the title 11px medium `fg` at x = 34. There is no row without a well: a list made only of text rows is not a case the code has; the choose-one list (the audio picker) is this row plus a selected state (research text-list.md). A row whose content has no natural icon is not drawn in advance: when migration meets one it goes to the queue as a prototype.
-- In a section of the page card (entry `surfaces`) the current row is `theme.sectionCurrent` and the line shows under the pointer too.
+- In a section of the page card (entry `surfaces`) the current row is `theme.sectionCurrent`; the line is for the keys only, as everywhere.
 - The current row: `softHover` tone (row radius) plus a 2px accent line, 14 high, round ends (radius 1), vertically centred, on the left edge of the row (x 0 to 2, so 2px from the well); square ends, inside the tone or outside the row were the other candidates and lost.
 - The detail shows only on the current row, right after the title, behind a dot, 10px `fgMuted`, cut with an ellipsis before the title is.
 - At the right edge: the state that must be visible without hover (a notice, a switch, a value), 8 from the edge. Children of the row go there.
@@ -37,6 +37,8 @@ A row of a list of things the user can act on (networks, devices, settings, file
 - Two-line settings row (decided 2026-12-26, option B of the settings-row prototype, research `settings-row-subtitle.md`): a setting with a switch whose one-line description must be read at rest (the NordVPN settings) is a row of 38 (the size scale's large step, as the tile), with the same well of 22 at x = 4, the title 11px medium `fg` over the description 10px `fgMuted`, both cut with an ellipsis, and the switch at the right. Nothing else changes: the current row, the accent line (14 high), pressed, disabled and the switch rule are the same. The `detail` after the title is not drawn on such a row. It is for settings only: a row of a list of things (devices, networks, files) stays one line, and a description that is not a setting's goes to the `detail`. `UiListRow` does it with `subtitle` (a non-empty subtitle makes it 38). The text can change with the state (the armed Kill Switch reads "Cuts traffic when VPN is off · press again"): the owner sets `subtitle`.
 
 The rules of Focus are two-line rows: what a rule does is read at rest, since the keys do not reach the rows (2026-12-27, option B of the captures, over the detail on hover).
+
+- A vertical list of tabs (the browser's) is this list: the open tab is the selected row, with the check (2026-12-27, option A of the captures, research `tab-list.md`).
 
 ## Drift
 - Thunar details view (audit T4) uses `35px` rows with bare `16px` icons instead of this `30px` row with a `22px` well.

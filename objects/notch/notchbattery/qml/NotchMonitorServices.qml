@@ -380,7 +380,7 @@ Item {
 
                     // 2px left focus bar (entry `interaction-states`).
                     Rectangle {
-                        visible: sRow.pointed
+                        visible: sRow.kbdFocused
                         x: 0
                         anchors.verticalCenter: parent.verticalCenter
                         width: 2

@@ -1,15 +1,44 @@
 /* LibreWolf browser chrome in the notch kit, hot-reloaded by `lomo-chrome.cfg`; tokens come from the generated lomo-colors.css.
-   Level 01: the window body (L0) and the rounded page block (L1). Docs: objects/librewolf/GUIDE.md, docs/notch-ui-kit.md. */
+   Window levels: UI database entry `surfaces`; measures: entries `spacing` and `radius`. Docs: objects/librewolf/GUIDE.md. */
+
+/* The window's levels (entry `surfaces`), mixed here from the two tokens they depend on: body = `--n-window` (the terminal's tone),
+   then blocks, the sections cut into them, the current item and the resting fill of a control. */
+:root {
+  --w-card: #ffffff;
+  --w-section: color-mix(in srgb, #ffffff 55%, var(--n-window));
+  --w-current: #ffffff;
+  --w-control: color-mix(in srgb, #ffffff 30%, var(--n-window));
+}
+
+/* What floats over a page (the bar card, its suggestions) takes the window's tone in light, where a white card is lost on a
+   white page; what sits on it moves accordingly. */
+@media not (prefers-color-scheme: dark) {
+  #navigator-toolbox,
+  #urlbar > .urlbarView:popover-open {
+    --w-card: var(--n-window);
+    --w-control: color-mix(in srgb, #ffffff 55%, var(--n-window));
+    --w-section: color-mix(in srgb, #ffffff 55%, var(--n-window));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --w-card: color-mix(in srgb, var(--n-fg) 7%, var(--n-window));
+    --w-section: var(--n-window);
+    --w-current: color-mix(in srgb, var(--n-fg) 14%, var(--n-window));
+    --w-control: color-mix(in srgb, var(--n-fg) 4%, var(--n-window));
+  }
+}
 
 :root {
-  --lomo-gap: 10px;
+  --lomo-gap: 6px;
   --lomo-block-radius: 16px;
 
   /* Firefox's own variables, pointed at the kit so every control that reads them inherits the tones. */
   --toolbar-bgcolor: var(--n-window) !important;
   --toolbar-color: var(--n-fg) !important;
   --toolbox-textcolor: var(--n-fg) !important;
-  --tabpanel-background-color: var(--n-block) !important;
+  --tabpanel-background-color: var(--w-card) !important;
   --lwt-accent-color: var(--n-window) !important;
   --lwt-text-color: var(--n-fg) !important;
   --sidebar-background-color: var(--n-window) !important;
@@ -48,10 +77,10 @@ sidebar-main {
   gap: var(--lomo-gap);
 }
 
-/* L1: the page area. */
+/* The page block. */
 #tabbrowser-tabbox,
 #tabbrowser-tabpanels {
-  background: var(--n-block) !important;
+  background: var(--w-card) !important;
   border-radius: var(--lomo-block-radius);
 }
 
@@ -83,16 +112,254 @@ sidebar-main {
   display: none !important;
 }
 
-/* A tab's close button shows only under the pointer (middle click closes too). */
+/* The tab list: list rows (entry `list-row`: 30 high, a 22px well at x = 4 around the 16px icon, the title 11px medium at
+   x = 34), 4 apart, radius 4 inside a section of radius 8 and padding 4 in the 16px block (entries `surfaces`, `radius`). */
+#tabbrowser-tabs {
+  --tab-min-height: 30px !important;
+  --tab-block-margin: 2px !important;
+  --tab-border-radius: 4px !important;
+  --tab-outer-inline-margin: 0px !important;
+  --tab-inline-padding: 0px !important;
+}
+
+#sidebar-container[sidebar-launcher-expanded] #vertical-tabs {
+  flex: 0 1 auto !important;
+  margin: 0 8px !important;
+  padding: 2px 4px !important;
+  /* One section with the page actions below it (`shadow.css`). */
+  border-radius: 8px 8px 0 0 !important;
+  background: var(--w-section) !important;
+}
+
+.tabbrowser-tab {
+  box-sizing: border-box;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin-block: 0 !important;
+  padding-block: 2px !important;
+  padding-inline: 0 !important;
+  font-size: 11px !important;
+  font-weight: 500;
+}
+
+.tab-background {
+  border-radius: 4px !important;
+  margin-inline: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+.tabbrowser-tab:hover .tab-background {
+  background: var(--w-current) !important;
+}
+
+#sidebar-container[sidebar-launcher-expanded] .tab-content {
+  padding-inline: 4px !important;
+}
+
+.tab-icon-stack {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--n-fg) 12%, transparent);
+}
+
+#sidebar-container[sidebar-launcher-expanded] .tab-icon-stack {
+  margin-inline-end: 8px !important;
+}
+
+.tab-icon-image {
+  margin: 0 !important;
+}
+
+/* Selected (entry `list-row`, the chosen row of a choose-one list): accent icon in an accent-tinted well, semibold title, a
+   check at the right; no fill. */
+.tabbrowser-tab[visuallyselected] {
+  font-weight: 600 !important;
+}
+
+.tabbrowser-tab[visuallyselected] .tab-icon-stack {
+  background: color-mix(in srgb, var(--w-card), var(--n-accent) 16%) !important;
+}
+
+.tabbrowser-tab[visuallyselected] .tab-icon-image {
+  -moz-context-properties: fill, stroke;
+  fill: var(--n-accent) !important;
+  stroke: var(--n-accent) !important;
+}
+
+#sidebar-container[sidebar-launcher-expanded] .tabbrowser-tab[visuallyselected] .tab-content::after {
+  content: "check";
+  order: 9;
+  align-self: center;
+  margin-inline: 4px;
+  color: var(--n-accent);
+  font: 16px/1 "Material Symbols Rounded";
+  font-feature-settings: "liga";
+}
+
+/* The unread dot sits at the well's top corner (Firefox centres it on the tab, over the title). */
+#sidebar-container[sidebar-launcher-expanded] .tabbrowser-tab:is([titlechanged], [attention]) .tab-content {
+  background-image: radial-gradient(circle, var(--n-accent) 2px, transparent 2.5px) !important;
+  background-position: 27px 4px !important;
+}
+
+/* Closed, the sidebar is not there and the page takes the width. It opens by the button at the end of the address bar or
+   `Ctrl+Alt+Z` (`rail.js`). The negative width cancels the gap the bar's own width would count for it. */
+#sidebar-container:not([sidebar-launcher-expanded]),
+#sidebar-launcher-splitter {
+  display: none !important;
+}
+
+:root:not(:has(#sidebar-container[sidebar-launcher-expanded])) {
+  --lomo-rail-w: calc(-1 * var(--lomo-gap));
+}
+
+/* The download cards (`rail.js`): stacked inside the page block's bottom right corner, 10 in from its edges. They float over
+   the page, so they take the same tone as a menu. */
+#lomo-download {
+  position: fixed;
+  z-index: 50;
+  position-anchor: --lomo-page;
+  right: calc(anchor(right) + 10px);
+  bottom: calc(anchor(bottom) + 10px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 250px;
+  color: var(--n-fg);
+  font-size: 11px;
+  font-weight: 500;
+}
+#lomo-download[hidden],
+:root[inDOMFullscreen] #lomo-download { display: none; }
+.lomo-dl {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--n-window);
+  cursor: default;
+}
+@media (prefers-color-scheme: dark) {
+  .lomo-dl { background: color-mix(in srgb, var(--n-fg) 7%, var(--n-window)); }
+}
+.lomo-dl:focus-visible,
+.lomo-dl-act:focus-visible { outline: 2px solid var(--n-accent); }
+.lomo-dl-well,
+.lomo-dl-act {
+  display: grid;
+  place-items: center;
+  color: var(--n-muted);
+  font-family: "Material Symbols Rounded" !important;
+  font-size: 16px !important;
+  line-height: 1;
+  font-feature-settings: "liga" !important;
+}
+.lomo-dl-well { width: 22px; height: 22px; border-radius: 4px; background: color-mix(in srgb, var(--n-fg) 12%, transparent); }
+.lomo-dl-done .lomo-dl-well { color: var(--n-accent); }
+.lomo-dl-failed .lomo-dl-well { color: var(--n-danger); background: color-mix(in srgb, var(--n-danger) 18%, transparent); }
+.lomo-dl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lomo-dl-percent { color: var(--n-muted); font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Finished or failed: the state under the name, two dense icon buttons (entry `icon-button`) over both lines. */
+.lomo-dl-line { grid-row: 2; grid-column: 2; color: var(--n-muted); font-size: 9px; font-weight: 700; }
+.lomo-dl-failed .lomo-dl-line { color: var(--n-danger); }
+.lomo-dl-acts { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: 4px; }
+.lomo-dl-act {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--n-fg) 10%, transparent);
+}
+.lomo-dl-act:hover { background: color-mix(in srgb, var(--n-fg) 18%, transparent); color: var(--n-fg); }
+/* The database's `progress-bar`: 6 high, radius 3, a track and a flat accent fill. */
+.lomo-dl-bar { grid-column: 1 / -1; height: 6px; margin-top: 8px; border-radius: 3px; background: color-mix(in srgb, var(--n-fg) 14%, transparent); }
+.lomo-dl-fill { display: block; height: 6px; border-radius: 3px; background: var(--n-accent); }
+
+#tabbrowser-tabpanels { anchor-name: --lomo-page; }
+
+#lomo-open {
+  all: unset;
+  order: -1; /* first in the bar, before back */
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 8px;
+  color: var(--n-fg);
+  cursor: pointer;
+  font-family: "Material Symbols Rounded" !important;
+  font-size: 16px !important;
+  line-height: 1;
+  font-feature-settings: "liga" !important;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#lomo-open:hover {
+  background: var(--w-current);
+}
+
+/* Tooltips (entry `tooltip`): 22 high, radius 8, the current tone, no outline; Firefox's own was white on white in dark. */
+tooltip {
+  /* The box is drawn by the panel's part, from these. */
+  --panel-background-color: var(--w-current) !important;
+  --panel-text-color: var(--n-fg) !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 8px !important;
+  --panel-box-shadow: none !important;
+  appearance: none !important;
+  min-height: 22px;
+  padding: 3px 8px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: var(--w-current) !important;
+  color: var(--n-fg) !important;
+  font-size: 11px !important;
+}
+
+@media not (prefers-color-scheme: dark) {
+  tooltip {
+    --w-current: var(--n-window);
+  }
+}
+
+/* A tab's close button shows only under the pointer (middle click closes too): 18px box, 12px cross, red under the pointer
+   (entry `tab`). */
 .tabbrowser-tab:not(:hover) .tab-close-button {
   display: none !important;
 }
 
-/* The sidebar is the second L1 block: 16px, the page's tone, the same 10px inset. It is collapsed to an icon rail
+.tab-close-button {
+  order: 10; /* after the check of the selected row */
+  width: 18px !important;
+  height: 18px !important;
+  padding: 3px !important;
+  margin-inline-end: 0 !important;
+  background: transparent !important;
+}
+
+.tab-close-button:hover {
+  fill: var(--n-danger) !important;
+}
+
+/* The sidebar is the second L1 block: 16px, the page's tone, the same gap around it. It is collapsed to an icon rail
    (`sidebar.visibility = always-show`) that opens and closes by the expander button, so the container is the block in both
    states; Firefox paints the expanded container with the toolbox gradient, which the block replaces. */
 #sidebar-container {
-  background: var(--n-block) !important;
+  background: var(--w-card) !important;
   background-image: none !important;
   border: none !important;
   border-radius: var(--lomo-block-radius);
@@ -124,77 +391,111 @@ sidebar-pins-promo {
   display: none !important;
 }
 
-/* Layout C: no toolbar. The toolbox is a card that hangs over the top of the page and comes down when the pointer touches the
-   top edge (a 6px strip) or when the URL field takes focus (Ctrl+L). It holds navigation, the URL well and the star;
-   downloads, extensions, settings and the menu live in the sidebar rail. */
+/* No toolbar: the toolbox is one card that is always on screen (research `address-bar-notch.md`). With the sidebar closed it
+   is a small pill at the bottom centre of the page showing the address, whole (navigation, URL well, star, sidebar button)
+   under the pointer or with the field in use. With the sidebar open it slides to the top of the sidebar and takes two rows.
+   Both places are written as `top` and `left`, so the move animates. Downloads, extensions, settings and the menu live in the
+   sidebar rail. */
 :root {
   --lomo-bar-max: 600px;
-  --lomo-bar-height: 44px;
+  --lomo-bar-rest: 300px;
   /* The rail's width, collapsed or opened. The window is the L0 container and holds three blocks side by side with one gap
      between them: the page and the rail, which opens beside the page and narrows it (it does not cover it). */
   --lomo-rail-w: 65px;
 }
 
 :root:has(#sidebar-container[sidebar-launcher-expanded]) {
-  --lomo-rail-w: 249px;
+  --lomo-rail-w: 320px;
 }
 
 :root:not([customizing]):not([inFullscreen]) {
   /* The page block's width: the window minus the rail and three gaps (left edge, page to rail, rail to right edge). The bar is a
      card inside that block, one gap in from its edges, centred, 600px at most. */
   --lomo-page-w: calc(100vw - var(--lomo-rail-w) - 3 * var(--lomo-gap));
-  --lomo-bar-width: min(var(--lomo-bar-max), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
 }
 
 :root:not([customizing]):not([inFullscreen]) #navigator-toolbox {
+  --lomo-bar-width: min(var(--lomo-bar-rest), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
+  --lomo-bar-height: 34px;
+  --lomo-bar-lift: 0px;
   position: absolute !important;
   z-index: 100 !important;
-  top: calc(2 * var(--lomo-gap));
+  top: calc(100% - 2 * var(--lomo-gap) - var(--lomo-bar-height) - var(--lomo-bar-lift));
   left: calc(2 * var(--lomo-gap) + (var(--lomo-page-w) - 2 * var(--lomo-gap) - var(--lomo-bar-width)) / 2);
   width: var(--lomo-bar-width);
-  background: var(--n-card) !important;
+  background: var(--w-card) !important;
   border-radius: var(--lomo-block-radius);
   overflow: visible !important;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(calc(-1 * (var(--lomo-bar-height) + 3 * var(--lomo-gap))));
-  transition: transform 140ms ease, opacity 140ms ease;
+  transition: top 200ms cubic-bezier(0.2, 0, 0, 1), left 200ms cubic-bezier(0.2, 0, 0, 1), width 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* The strip that wakes it up: it hangs below the hidden card, so it sits along the top edge of the window, as wide as the card. */
-:root:not([customizing]):not([inFullscreen]) #navigator-toolbox::before {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: calc(3 * var(--lomo-gap)); /* the card hides 3 gaps up, so this leaves about 8px of strip on the window's top edge */
-  pointer-events: auto;
+@media (prefers-reduced-motion: reduce) {
+  :root #navigator-toolbox { transition: none !important; }
 }
 
-/* Once the card is down, the strip moves above it and fills the space up to the window's top edge, so a pointer left on the edge keeps
-   the bar open instead of flickering (hover is lost when the strip drops away from under the pointer). */
-:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:hover::before {
-  top: calc(-2 * var(--lomo-gap));
-  height: calc(2 * var(--lomo-gap));
+/* The find bar is at the bottom of the page too: the pill rides above it. */
+:root:has(findbar:not([hidden])):not([customizing]):not([inFullscreen]) #navigator-toolbox {
+  --lomo-bar-lift: 44px;
 }
 
-:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:hover,
-:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:focus-within {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
+/* Whole: under the pointer, with the focus in it, or while one of our menus or a lent panel is open from it. */
+:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:is(:hover, :focus-within, [lomo-menu-open]) {
+  --lomo-bar-width: min(var(--lomo-bar-max), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
+  --lomo-bar-height: 54px;
 }
 
-/* Concentric corners: the card has radius 16, so a 6px padding leaves 10 for what sits in it (the URL well and the buttons are
-   32px high with radius 10). Every edge of the card is then the same distance from the content and the curves run parallel. */
+/* At rest, sidebar closed: only the address. */
+:root:not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]):not([inFullscreen]) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
+  :is(#back-button, #forward-button, #stop-reload-button, #lomo-open, #star-button-box) { display: none !important; }
+  #nav-bar { padding: 4px 8px !important; }
+  #urlbar {
+    --urlbar-height: 26px;
+    --urlbar-min-height: 26px;
+    --urlbar-container-height: 26px;
+  }
+  #urlbar > .urlbar-background { background: transparent !important; }
+}
+
+/* Sidebar open: the bar is its top section. Back, forward, reload and the sidebar button on one row, the field under them. */
+:root:has(#sidebar-container[sidebar-launcher-expanded]):not([customizing]):not([inFullscreen]) {
+  #navigator-toolbox {
+    --lomo-bar-width: calc(var(--lomo-rail-w) - 16px);
+    top: calc(3 * var(--lomo-gap));
+    left: calc(100vw - var(--lomo-rail-w) - 2 * var(--lomo-gap) + 8px);
+    background: var(--w-section) !important;
+    border-radius: 10px;
+  }
+  /* Four places in the first row; the sidebar button is not in the customization target, so it is laid over the first.
+     The target stays a box: Firefox opens the downloads panel only if the button's parent is visible. */
+  #nav-bar { position: relative; padding: 6px !important; }
+  #nav-bar-customization-target { flex-wrap: wrap; row-gap: 4px; width: 100%; }
+  :is(#back-button, #forward-button, #stop-reload-button) { flex: 0 0 25% !important; justify-content: center; }
+  #back-button { margin-inline-start: 25% !important; }
+  #lomo-open { position: absolute; top: 6px; left: 6px; width: calc(25% - 3px); }
+  #urlbar-container {
+    order: 10;
+    flex: 1 0 100% !important;
+    width: calc(var(--lomo-rail-w) - 28px) !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  /* The same button closes it. */
+  #lomo-open { font-size: 0 !important; }
+  #lomo-open::after { content: "left_panel_close"; font-size: 16px; }
+  #sidebar-container, sidebar-main { width: var(--lomo-rail-w) !important; min-width: var(--lomo-rail-w) !important; max-width: var(--lomo-rail-w) !important; }
+  :is(#vertical-tabs, #tabbrowser-tabs) { width: auto !important; max-width: none !important; align-self: stretch !important; }
+}
+
+/* The bar card: radius 16 and padding 8, so what sits in it has radius 8 (entry `radius`). The URL field is 38 high, the
+   buttons 30 (entries `text-field`, `size-scale`). */
 #nav-bar {
   background: transparent !important;
-  padding: 6px !important;
+  padding: 8px !important;
 }
 
 #nav-bar toolbarbutton {
-  height: 32px !important;
+  height: 30px !important;
+  align-self: center;
 }
 
 /* The page now starts at the top gap, like the sidebar. */
@@ -208,7 +509,7 @@ sidebar-pins-promo {
 #fxa-toolbar-menu-button,
 #alltabs-button,
 #new-tab-button,
-.unified-extensions-item,
+#nav-bar .unified-extensions-item,
 #customizableui-special-spring1,
 #customizableui-special-spring2,
 #vertical-spacer,
@@ -228,43 +529,52 @@ sidebar-pins-promo {
   display: none !important;
 }
 
-/* The URL field is a kit well: L2, radius 10, no outline at rest, a 1.5px accent ring on focus. Navigation buttons are 32px
-   icon buttons with no fill at rest and a soft hover. */
+/* The URL field (entry `text-field`): 38 high, a resting fill, no border and no ring; focus is a 2px accent line at the
+   bottom. It does not grow when the suggestions open (Firefox's "breakout" spilled out of the card). */
 #urlbar {
-  --urlbar-height: 32px;
-  --urlbar-min-height: 32px;
-  --urlbar-container-height: 32px;
+  --urlbar-height: 38px;
+  --urlbar-min-height: 38px;
+  --urlbar-container-height: 38px;
 }
 
 #urlbar-container {
   padding-block: 0 !important;
-  margin-inline: 4px !important;
+  margin-inline: 6px !important;
 }
 
-.urlbar-background {
-  background: var(--n-well) !important;
-  background-image: none !important;
+#urlbar > .urlbar-background {
+  inset: 0 !important;
+  clip-path: none !important;
+  background: var(--w-control) no-repeat bottom center / calc(100% - 12px) 2px !important;
   border: none !important;
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
   outline: none !important;
 }
 
-#urlbar[focused] .urlbar-background,
-#urlbar[open] .urlbar-background {
-  outline: 1.5px solid var(--n-accent) !important;
+#urlbar:is([focused], [open]) > .urlbar-background {
+  background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important;
+}
+
+#urlbar > .urlbar-input-container {
+  margin: 0 !important;
+  padding-block: 0 !important;
+  padding-inline: 4px !important;
+  border: none !important;
+  outline: none !important;
 }
 
 #urlbar-input {
   color: var(--n-fg) !important;
+  font-size: 12px !important;
 }
 
 #nav-bar toolbarbutton {
-  --toolbarbutton-inner-padding: 8px;
-  --toolbarbutton-border-radius: 10px;
-  --toolbarbutton-hover-background: var(--n-card-hover);
-  --toolbarbutton-active-background: var(--n-card-accent);
-  border-radius: 10px !important;
+  --toolbarbutton-inner-padding: 7px;
+  --toolbarbutton-border-radius: 8px;
+  --toolbarbutton-hover-background: var(--w-current);
+  --toolbarbutton-active-background: var(--w-current);
+  border-radius: 8px !important;
 }
 
 /* The tab list's own "new tab" row is replaced by the rail's group (new tab, new window, private window). */
@@ -273,7 +583,7 @@ sidebar-pins-promo {
   display: none !important;
 }
 
-/* Opened over the page, the sidebar keeps the same 10px inset at the top as the page block. */
+/* Opened, the sidebar keeps the same gap at the top as the page block. */
 #sidebar-container[sidebar-launcher-expanded] {
   margin-top: var(--lomo-gap);
 }
@@ -286,19 +596,164 @@ sidebar-pins-promo {
   display: none !important;
 }
 
-/* Level 04, round 1: the URL dropdown. Its rows read `--urlbarview-*` (the selected row is the system accent, cyan, by default).
-   They are set on `#urlbar` with !important: Firefox sets them on the root in a cascade layer that would otherwise be the
-   same origin. Rows are L2 items: radius 10, hover = block-hover, selected = block-accent. */
-#urlbar {
-  --urlbarview-background-color-selected: var(--n-block-accent) !important;
-  --urlbarview-text-color-selected: var(--n-fg) !important;
-  --urlbarview-background-color-hover: var(--n-block-hover) !important;
-  --urlbarview-text-color-hover: var(--n-fg) !important;
-  --urlbarview-separator-color: var(--n-border-muted) !important;
-  --urlbarview-text-color-action: var(--n-muted) !important;
-  --urlbarview-text-color-secondary: var(--n-muted) !important;
-  --urlbarview-border-radius: 10px !important;
-  --urlbarview-row-min-height: 34px !important;
+/* The suggestions: Firefox's view is a popover in the top layer; it is anchored to the bar card instead of the field, so
+   the card grows downwards, and the results are list rows in a section (entries `surfaces`, `list-row`). */
+#navigator-toolbox {
+  anchor-name: --lomo-bar;
+}
+
+:root:has(#urlbar[popover-open]) #navigator-toolbox {
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+}
+
+:root:has(#sidebar-container[sidebar-launcher-expanded]):has(#urlbar[popover-open]) #navigator-toolbox {
+  border-radius: 10px 10px 0 0 !important;
+}
+
+#urlbar > .urlbarView:popover-open {
+  position-anchor: --lomo-bar !important;
+  position-area: none !important;
+  inset: auto anchor(right) anchor(top) anchor(left) !important;
+  justify-self: stretch !important;
+  width: auto !important;
+  max-height: 70vh !important;
+  margin: 0 !important;
+  padding: 8px 8px 0 !important;
+  background: var(--w-card) !important;
+  border: none !important;
+  border-radius: 16px 16px 0 0;
+}
+
+:root:has(#sidebar-container[sidebar-launcher-expanded]) #urlbar > .urlbarView:popover-open {
+  inset: anchor(bottom) anchor(right) auto anchor(left) !important;
+  padding: 0 6px 6px !important;
+  background: var(--w-section) !important;
+  border-radius: 0 0 10px 10px;
+}
+
+#urlbar .urlbarView-background {
+  display: none !important;
+}
+
+#urlbar .urlbarView-body-outer,
+#urlbar .urlbarView-body-inner {
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+#urlbar .urlbarView-results {
+  padding: 4px !important;
+  border-radius: 8px;
+  background: var(--w-section);
+}
+
+#urlbar .urlbarView-row {
+  min-height: 30px !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  fill: var(--n-muted);
+}
+
+#urlbar .urlbarView-row:last-child {
+  margin-bottom: 0 !important;
+}
+
+#urlbar .urlbarView-row-inner {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 30px !important;
+  height: 30px;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  padding: 0 8px 0 4px !important;
+  border-radius: 4px !important;
+  color: var(--n-fg) !important;
+}
+
+#urlbar .urlbarView-row:hover > .urlbarView-row-inner,
+#urlbar .urlbarView-row[selected] > .urlbarView-row-inner {
+  background: var(--w-current) !important;
+}
+
+/* The keys: the 2px accent bar (entry `interaction-states`). */
+#urlbar .urlbarView-row[selected] > .urlbarView-row-inner::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--n-accent);
+}
+
+#urlbar .urlbarView-row-body,
+#urlbar .urlbarView-row-body-top,
+#urlbar .urlbarView-row-body-top-no-wrap {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+}
+
+/* One line: the title, then the address. */
+#urlbar .urlbarView-row-body,
+#urlbar .urlbarView-row-body-top {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 8px;
+  min-width: 0;
+}
+
+#urlbar .urlbarView-row-body,
+#urlbar .urlbarView-row-body-top {
+  flex: 1 1 auto !important;
+}
+
+#urlbar .urlbarView-row-body-top-no-wrap {
+  flex: 0 1 auto !important;
+  min-width: 0;
+  max-width: 60% !important;
+}
+
+#urlbar .urlbarView-url {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* The group captions ("Suggestions") have no room between 30px rows. */
+#urlbar .urlbarView-row[label] {
+  margin-top: 0 !important;
+}
+
+#urlbar .urlbarView-row[label]::before {
+  display: none !important;
+}
+
+#urlbar .urlbarView-favicon {
+  box-sizing: border-box;
+  width: 22px !important;
+  height: 22px !important;
+  margin: 0 8px 0 0 !important;
+  padding: 3px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--n-fg) 12%, transparent);
+}
+
+/* The title is as wide as its text, cut with an ellipsis only when the row is full (Firefox fades it at a width of its own). */
+#urlbar .urlbarView-title {
+  flex: 0 1 auto !important;
+  max-width: none !important;
+  mask-image: none !important;
+  text-overflow: ellipsis;
+  font-size: 11px !important;
+  font-weight: 500;
+}
+
+#urlbar :is(.urlbarView-url, .urlbarView-action, .urlbarView-title-separator) {
+  font-size: 10px !important;
+  color: var(--n-muted) !important;
 }
 
 /* Level 04, round 1: menus (the tab and page context menus, the URL field's, every `menupopup`) and panels are L2 cards: radius
@@ -336,5 +791,111 @@ panel {
 
 #appMenu-fxa-sign-in-promo,
 #appMenu-fxa-separator {
+  display: none !important;
+}
+
+/* The extensions panel (research `extensions-panel.md`): Firefox's own panel drawn as a card of the kit, one row of 38 per
+   extension with its name over the access it has on the site. Card, caption, wells and footer follow the entry `menu`. */
+@media not (prefers-color-scheme: dark) { #unified-extensions-panel { --w-card: var(--n-window); } }
+#unified-extensions-panel {
+  --panel-background: var(--w-card) !important;
+  --panel-background-color: var(--w-card) !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 0 !important;
+  --panel-box-shadow: none !important;
+  --panel-color: var(--n-fg) !important;
+}
+#unified-extensions-panel::part(content) { border: 0 !important; box-shadow: none !important; }
+#unified-extensions-view { width: 268px !important; min-width: 268px !important; max-width: 268px !important; padding: 6px !important; font-size: 11px !important; font-weight: 500; }
+#unified-extensions-view toolbarseparator { display: none !important; }
+#unified-extensions-view .panel-header { min-height: 0 !important; padding: 8px 8px 4px !important; }
+#unified-extensions-view .panel-header > h1 { margin: 0 !important; text-align: start !important; font-size: 9px !important; font-weight: 700 !important; letter-spacing: .1em; text-transform: uppercase; color: var(--n-muted); }
+#unified-extensions-view .panel-subview-body { padding: 0 !important; margin: 0 !important; }
+#unified-extensions-view :is(.unified-extensions-item, .unified-extensions-item-row-wrapper) { margin: 0 !important; padding: 0 !important; }
+#unified-extensions-view toolbarbutton { appearance: none !important; margin: 0 !important; border: 0 !important; outline: none; min-height: 0 !important; }
+#unified-extensions-view .unified-extensions-item-action-button { background: transparent !important; border-radius: 6px !important; }
+#unified-extensions-view .unified-extensions-item-action-button:hover { background: var(--w-current) !important; }
+#unified-extensions-manage-extensions { height: 30px !important; margin-top: 12px !important; padding: 0 8px 0 4px !important; border-radius: 6px !important; justify-content: start; background: transparent !important; }
+#unified-extensions-manage-extensions:hover { background: var(--w-current) !important; }
+#unified-extensions-manage-extensions::before { content: "settings"; font-family: "Material Symbols Rounded"; font-size: 16px; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 4px; margin-inline-end: 8px; flex: none; color: var(--n-muted); background: color-mix(in srgb, var(--n-fg) 12%, transparent); }
+#unified-extensions-manage-extensions .toolbarbutton-text { text-align: start !important; padding: 0 !important; }
+#unified-extensions-view .unified-extensions-item-action-button { height: 38px !important; padding: 0 4px !important; flex: 1; }
+#unified-extensions-view .toolbarbutton-badge-stack { width: 22px !important; height: 22px !important; margin: 0 8px 0 0 !important; padding: 0 !important; border-radius: 4px; background: color-mix(in srgb, var(--n-fg) 12%, transparent); place-content: center; place-items: center; }
+#unified-extensions-view .unified-extensions-item-action-button .toolbarbutton-icon { width: 16px !important; height: 16px !important; margin: 0 !important; padding: 0 !important; }
+#unified-extensions-view .unified-extensions-item-menu-button { width: 26px !important; height: 26px !important; padding: 5px !important; align-self: center; border-radius: 4px !important; background: transparent !important; fill: var(--n-muted); }
+#unified-extensions-view .unified-extensions-item-menu-button .toolbarbutton-icon { width: 16px !important; height: 16px !important; margin: 0 !important; padding: 0 !important; }
+#unified-extensions-view .unified-extensions-item-contents { flex: 1 1 0 !important; width: 0; margin: 0 !important; padding: 0 !important; align-items: stretch !important; justify-content: center; text-align: start !important; }
+#unified-extensions-view .unified-extensions-item-message-deck { margin: 0 !important; }
+#unified-extensions-view :is(.unified-extensions-item-name, .unified-extensions-item-message) { margin: 0 !important; padding: 0 !important; max-width: 186px; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis; text-align: start !important; }
+#unified-extensions-view .unified-extensions-item-name { font-size: 11px !important; font-weight: 500 !important; }
+#unified-extensions-view .unified-extensions-item-message { font-size: 9px !important; font-weight: 500; color: var(--n-muted); }
+/* Pinned to the bar an extension is out of reach (`rail.js` puts it back). */
+.unified-extensions-context-menu-pin-to-toolbar { display: none !important; }
+
+/* The downloads panel (research `downloads-panel.md`): Firefox's own panel drawn as a card of the kit, two lines per file
+   (name over its details, the bar between them while it runs). The page's download card hides while it is open. */
+@media not (prefers-color-scheme: dark) { #downloadsPanel { --w-card: var(--n-window); } }
+:root:has(#downloadsPanel[panelopen]) #lomo-download { display: none !important; }
+#downloadsPanel {
+  --panel-background: var(--w-card) !important;
+  --panel-background-color: var(--w-card) !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 0 !important;
+  --panel-box-shadow: none !important;
+  --panel-color: var(--n-fg) !important;
+}
+#downloadsPanel::part(content) { border: 0 !important; box-shadow: none !important; }
+#downloadsPanel-mainView { width: 268px !important; min-width: 268px !important; max-width: 268px !important; padding: 6px !important; font-size: 11px !important; font-weight: 500; }
+#downloadsPanel-mainView .panel-view-body-unscrollable { padding: 0 !important; margin: 0 !important; }
+#downloadsListBox { width: 256px !important; margin: 0 !important; padding: 0 !important; background: transparent !important; color: var(--n-fg) !important; }
+#downloadsListBox > richlistitem { min-height: 38px !important; margin: 0 0 1px !important; padding: 0 !important; border: 0 !important; outline: none !important; border-radius: 6px !important; background: transparent !important; color: var(--n-fg) !important; }
+#downloadsListBox > richlistitem:hover { background: var(--w-current) !important; }
+#downloadsListBox .downloadMainArea { padding: 0 4px !important; margin: 0 !important; background: transparent !important; min-width: 0; }
+#downloadsListBox .downloadTypeIcon { width: 22px !important; height: 22px !important; box-sizing: border-box; padding: 3px !important; margin: 0 8px 0 0 !important; border-radius: 4px; background: color-mix(in srgb, var(--n-fg) 12%, transparent); }
+#downloadsListBox .downloadBlockedBadge { display: none; }
+#downloadsListBox .downloadContainer { margin: 0 !important; padding: 0 !important; min-width: 0; width: 0; flex: 1 1 0 !important; }
+#downloadsListBox :is(.downloadTarget, .downloadDetails) { margin: 0 !important; padding: 0 !important; min-width: 0; }
+#downloadsListBox .downloadTarget { font-size: 11px !important; font-weight: 500; }
+#downloadsListBox .downloadDetails { font-size: 9px !important; color: var(--n-muted) !important; opacity: 1 !important; }
+#downloadsListBox .downloadProgress { appearance: none; height: 4px !important; margin: 3px 0 !important; border: 0; border-radius: 2px; overflow: hidden; background: var(--w-control) !important; }
+#downloadsListBox .downloadProgress::-moz-progress-bar { appearance: none; background: var(--n-accent) !important; border-radius: 2px; }
+#downloadsListBox .downloadButton { appearance: none !important; width: 26px !important; height: 26px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 4px 0 6px !important; padding: 5px !important; border: 0 !important; border-radius: 4px !important; background: transparent !important; color: var(--n-muted) !important; }
+#downloadsListBox .downloadButton .button-icon { width: 16px; height: 16px; margin: 0; }
+#downloadsListBox .downloadButton:hover { background: var(--w-control) !important; }
+#downloadsFooter { background: transparent !important; margin: 0 !important; }
+#downloadsFooter toolbarseparator { display: none !important; }
+#downloadsHistory { appearance: none !important; height: 30px !important; min-height: 0 !important; width: 256px; margin: 11px 0 0 !important; padding: 0 8px 0 4px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; color: var(--n-fg) !important; font: inherit; justify-content: start; }
+#downloadsHistory:hover { background: var(--w-current) !important; }
+#downloadsHistory::before { content: "folder_open"; font-family: "Material Symbols Rounded"; font-size: 16px; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 4px; margin-inline-end: 8px; flex: none; color: var(--n-muted); background: color-mix(in srgb, var(--n-fg) 12%, transparent); }
+#downloadsHistory :is(.button-box, .toolbarbutton-text) { justify-content: start; text-align: start; margin: 0; padding: 0; }
+
+/* The card on hovering a tab (research `tab-preview.md`): Firefox's own preview drawn as a card of the kit, title and site
+   over the picture, 12 off the tab so it clears the sidebar. */
+@media not (prefers-color-scheme: dark) { #tab-preview-panel { --w-card: var(--n-window); } }
+#tab-preview-panel {
+  --panel-background: var(--w-card) !important;
+  --panel-background-color: var(--w-card) !important;
+  --panel-border-color: transparent !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding: 0 !important;
+  --panel-box-shadow: none !important;
+  --panel-color: var(--n-fg) !important;
+  --panel-width: 268px !important;
+  margin-inline: 12px !important;
+}
+#tab-preview-panel::part(content) { border: 0 !important; box-shadow: none !important; width: 268px !important; }
+#tab-preview-panel .tab-preview-content-main { box-sizing: border-box; width: 268px !important; padding: 6px !important; display: flex !important; flex-direction: column !important; }
+#tab-preview-panel .tab-preview-text-container { padding: 4px 6px !important; margin: 0 !important; }
+#tab-preview-panel .tab-preview-title { font-size: 11px !important; font-weight: 700 !important; line-height: 1.3; margin: 0 !important; }
+#tab-preview-panel .tab-preview-uri { font-size: 9px !important; font-weight: 500; color: var(--n-muted) !important; margin: 0 !important; }
+#tab-preview-panel .tab-preview-thumbnail-container { margin: 0 !important; padding: 0 !important; width: 256px !important; height: 128px !important; max-height: 128px !important; border: 0 !important; border-radius: 6px !important; overflow: hidden; outline: none !important; box-shadow: none !important; }
+#tab-preview-panel .tab-preview-thumbnail-container canvas { width: 256px !important; height: 128px !important; border-radius: 6px !important; }
+#tab-preview-panel .tab-preview-text-container { order: -1; }
+#tab-preview-panel .tab-preview-thumbnail-container:empty { display: none !important; }
+
+/* No bookmarks bar under the address field: the bookmarks are in the sidebar's tree and in the main menu. */
+#PersonalToolbar {
   display: none !important;
 }
