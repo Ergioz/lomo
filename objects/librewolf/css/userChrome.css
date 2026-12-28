@@ -88,14 +88,15 @@ sidebar-main {
   overflow: hidden;
 }
 
-/* Fullscreen hides the toolbox; the page then fills the screen with no gap and no corner (FullscreenNotch owns the screen edge). */
-:root[inFullscreen] #browser {
+/* Fullscreen (research `address-bar-notch.md`): the page fills the screen with no gap and no corner, and there is no pill at rest;
+   the pointer or `Ctrl+L` brings the bar. With the sidebar open the window is laid out as usual: the bar sits inside it. */
+:root[inFullscreen]:not(:has(#sidebar-container[sidebar-launcher-expanded])) #browser {
   padding: 0;
   gap: 0;
 }
 
-:root[inFullscreen] #tabbrowser-tabbox,
-:root[inFullscreen] #tabbrowser-tabpanels {
+:root[inFullscreen]:not(:has(#sidebar-container[sidebar-launcher-expanded])) #tabbrowser-tabbox,
+:root[inFullscreen]:not(:has(#sidebar-container[sidebar-launcher-expanded])) #tabbrowser-tabpanels {
   border-radius: 0;
 }
 
@@ -409,13 +410,13 @@ sidebar-pins-promo {
   --lomo-rail-w: 320px;
 }
 
-:root:not([customizing]):not([inFullscreen]) {
+:root:not([customizing]) {
   /* The page block's width: the window minus the rail and three gaps (left edge, page to rail, rail to right edge). The bar is a
      card inside that block, one gap in from its edges, centred, 600px at most. */
   --lomo-page-w: calc(100vw - var(--lomo-rail-w) - 3 * var(--lomo-gap));
 }
 
-:root:not([customizing]):not([inFullscreen]) #navigator-toolbox {
+:root:not([customizing]) #navigator-toolbox {
   --lomo-bar-width: min(var(--lomo-bar-rest), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
   --lomo-bar-height: 34px;
   position: absolute !important;
@@ -486,25 +487,34 @@ findbar :is(.findbar-find-status, .find-status-icon) { order: 2; margin-inline: 
 findbar :is([anonid="match-case-status"], [anonid="match-diacritics-status"], [anonid="entire-word-status"]) { display: none !important; }
 
 /* With the sidebar closed the find card takes the pill's place, on the selected tab only; `Ctrl+L` still brings the bar. */
-:root:has(#tabbrowser-tabpanels > .deck-selected findbar:not([hidden])):not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]):not([inFullscreen]) #navigator-toolbox:not(:focus-within, [lomo-menu-open]) {
+:root:has(#tabbrowser-tabpanels > .deck-selected findbar:not([hidden])):not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]) #navigator-toolbox:not(:focus-within, [lomo-menu-open]) {
   opacity: 0;
   pointer-events: none;
 }
 
 /* Whole: under the pointer, with the focus in it, or while one of our menus or a lent panel is open from it. */
-:root:not([customizing]):not([inFullscreen]) #navigator-toolbox:is(:hover, :focus-within, [lomo-menu-open]) {
+:root:not([customizing]) #navigator-toolbox:is(:hover, :focus-within, [lomo-menu-open]) {
   --lomo-bar-width: min(var(--lomo-bar-max), calc(var(--lomo-page-w) - 2 * var(--lomo-gap)));
   --lomo-bar-height: 54px;
 }
 
+:root[inFullscreen]:not(:has(#sidebar-container[sidebar-launcher-expanded])) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
+  opacity: 0;
+}
+
+/* A page's own fullscreen (a video) has nothing of ours over it. */
+:root[inDOMFullscreen] #navigator-toolbox {
+  visibility: collapse !important;
+}
+
 /* An internal page has no pill at rest (research `internal-pages.md`): the pointer where it sits, or `Ctrl+L`, brings the bar.
    `menus.js` marks the window. New tab, home, the private window's page and error pages keep it. */
-:root[lomo-internal]:not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]):not([inFullscreen]) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
+:root[lomo-internal]:not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
   opacity: 0;
 }
 
 /* At rest, sidebar closed: only the address. */
-:root:not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]):not([inFullscreen]) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
+:root:not(:has(#sidebar-container[sidebar-launcher-expanded])):not([customizing]) #navigator-toolbox:not(:hover, :focus-within, [lomo-menu-open]) {
   :is(#back-button, #forward-button, #stop-reload-button, #lomo-open, #star-button-box) { display: none !important; }
   #nav-bar { padding: 4px 8px !important; }
   #urlbar {
@@ -516,7 +526,7 @@ findbar :is([anonid="match-case-status"], [anonid="match-diacritics-status"], [a
 }
 
 /* Sidebar open: the bar is its top section. Back, forward, reload and the sidebar button on one row, the field under them. */
-:root:has(#sidebar-container[sidebar-launcher-expanded]):not([customizing]):not([inFullscreen]) {
+:root:has(#sidebar-container[sidebar-launcher-expanded]):not([customizing]) {
   #navigator-toolbox {
     --lomo-bar-width: calc(var(--lomo-rail-w) - 16px);
     top: calc(2 * var(--lomo-gap));
@@ -639,6 +649,11 @@ findbar :is([anonid="match-case-status"], [anonid="match-diacritics-status"], [a
 /* The tab list's own "new tab" row is replaced by the rail's group (new tab, new window, private window). */
 #tabs-newtab-button,
 #vertical-tabs-newtab-button {
+  display: none !important;
+}
+
+/* What overflows the pill is only what the layout has no place for (springs, account, all tabs): no chevron over the address. */
+#nav-bar-overflow-button {
   display: none !important;
 }
 
@@ -919,7 +934,17 @@ notification-message { color: var(--n-fg) !important; font-size: 11px !important
 notification-message .notification-button-container { display: flex; align-items: center; gap: 4px; }
 notification-message .notification-button { appearance: none !important; position: relative; height: 26px !important; min-height: 0 !important; min-width: 0 !important; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 11px !important; font-weight: 600; }
 notification-message .notification-button:is(:hover, :focus-visible) { background: var(--w-current) !important; }
-notification-message .notification-button:focus-visible { box-shadow: inset 2px 0 var(--n-accent) !important; }
+notification-message .notification-button:focus-visible { background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important; background-position: left center !important; background-size: 2px 14px !important; background-repeat: no-repeat !important; }
+
+/* The keys' mark on every `moz-button` is the 2px bar of the database, not Firefox's ring (entry `interaction-states`). The
+   focus is inside its shadow root, which this sheet reaches. */
+button:focus-visible > .button-background {
+  outline: none !important;
+  background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important;
+  background-position: left center !important;
+  background-size: 2px 14px !important;
+  background-repeat: no-repeat !important;
+}
 
 /* Permission prompts, the password save and the other doorhangers (research `permission-prompt.md`): Firefox's own panel drawn
    as a card of the kit against the address bar card (`menus.js`), with the fields of `text-field`, the box of `checkbox` and
@@ -953,7 +978,7 @@ notification-message .notification-button:focus-visible { box-shadow: inset 2px 
 #notification-popup .panel-footer > moz-button::part(button) { border: 0 !important; }
 #notification-popup .login-doorhanger-field { display: block; width: 100%; margin: 0 0 4px !important; --input-background-color: var(--w-section); --input-border: none; --input-border-radius: 6px; --input-min-height: 38px; --input-height: 38px; --input-text-color: var(--n-fg); font-size: 11px; font-weight: 500; }
 #notification-popup .panel-footer > moz-button::part(button) { outline: none !important; }
-#notification-popup .panel-footer > moz-button:focus-visible::part(button) { box-shadow: inset 2px 0 var(--n-accent) !important; }
+#notification-popup .panel-footer > moz-button:focus-visible::part(button) { background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important; background-position: left center !important; background-size: 2px 14px !important; background-repeat: no-repeat !important; }
 #notification-popup .panel-footer > moz-button { --button-border: none; }
 :root:has(#sidebar-container[sidebar-launcher-expanded]) #notification-popup popupnotification { width: 304px !important; }
 :root:has(#sidebar-container[sidebar-launcher-expanded]) #notification-popup::part(content) { width: 304px; }
@@ -970,7 +995,7 @@ notification-message .notification-button:focus-visible { box-shadow: inset 2px 
 .titleIcon, #infoIcon { margin-inline-end: 8px !important; background-color: transparent !important; }
 button[part="dialog-button"], #editBookmarkPanel .footer-button { appearance: none !important; position: relative; min-width: 0 !important; min-height: 0 !important; height: 30px !important; margin: 0 0 0 6px !important; padding: 0 8px !important; border: 0 !important; border-radius: 6px !important; outline: none !important; background: var(--w-section) !important; color: var(--n-fg) !important; font-size: 11px !important; font-weight: 600; }
 :is(button[part="dialog-button"], #editBookmarkPanel .footer-button):is(:hover, :focus-visible) { background: var(--w-current) !important; }
-:is(button[part="dialog-button"], #editBookmarkPanel .footer-button):focus-visible { box-shadow: inset 2px 0 var(--n-accent) !important; }
+:is(button[part="dialog-button"], #editBookmarkPanel .footer-button):focus-visible { background-image: linear-gradient(var(--n-accent), var(--n-accent)) !important; background-position: left center !important; background-size: 2px 14px !important; background-repeat: no-repeat !important; }
 button[part="dialog-button"][dlgtype="accept"], #editBookmarkPanel #editBookmarkPanelDoneButton { color: var(--n-accent) !important; }
 #editBookmarkPanelContent { margin: 6px 0 !important; padding: 4px !important; }
 #editBookmarkPanelContent label { margin: 8px 0 4px !important; font-size: 9px; font-weight: 700; color: var(--n-muted); }

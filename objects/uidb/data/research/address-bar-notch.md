@@ -35,3 +35,9 @@ The sidebar widened from 249 to 320; the bar takes two rows there (back, forward
 Not verified: the animation; how the forced widths (`.wrapper`, tab list) behave with the splitter.
 
 Decision (2026-12-27): H, and the button that closes the sidebar sits in the bar's row of buttons, not beside Tabs / Bookmarks. Built the same day with D. What it costs: the pill covers the bottom centre of the page; the sidebar takes 71 more of the page's width. Then: the sidebar button goes to the left, in the pill as in the sidebar.
+
+## Fullscreen (2026-12-28)
+
+The bar's rules stopped at fullscreen (F11, and the compositor's): Firefox's own top bar came back. Candidates: A, laid out as any window; B, the page to the edges with no pill at rest, the pointer or `Ctrl+L` brings the bar; C, the fixed top bar.
+
+Decision (2026-12-28): B. With the sidebar open the window keeps its usual layout.

@@ -113,6 +113,11 @@ rest='await new Promise((r) => setTimeout(r, 600)); gURLBar.blur(); await new Pr
 got="$(menu "$rest")"; "$fox" open 'data:text/html,a page' >/dev/null; got="$got,$(menu "$rest")"
 [ "$got" = "0,1" ] || { echo "librewolf-smoke: the pill is not away on an internal page and back elsewhere ($got)" >&2; exit 1; }
 
+# Fullscreen: the page takes the edges, the bar stays a floating card and is away at rest.
+full='const root = document.documentElement; root.setAttribute("inFullscreen", "true"); gURLBar.blur(); await new Promise((r) => setTimeout(r, 500)); const bar = getComputedStyle(document.getElementById("navigator-toolbox")); const got = [Math.round(document.getElementById("tabbrowser-tabpanels").getBoundingClientRect().x), bar.position, bar.opacity].join(","); root.removeAttribute("inFullscreen"); return got'
+got="$(menu "$full")"
+[ "$got" = "0,absolute,0" ] || { echo "librewolf-smoke: fullscreen is not the page alone ($got)" >&2; exit 1; }
+
 # The tab menu goes through the same code: a right click on the selected tab opens our panel, and "Pin Tab" pins it.
 # The tab list is in the sidebar, which is closed at rest: open it by its button, which also proves the button works.
 "$fox" eval 'document.getElementById("lomo-open").click(); await new Promise((r) => setTimeout(r, 800)); return 1' >/dev/null
@@ -152,4 +157,4 @@ echo '{"slots": ["pip", "find", "print", "devtools"]}' > "$tmp/chrome/rail-actio
 for _ in 1 2 3 4 5 6 7 8; do [ "$(slots)" = "pip find print warning" ] && break; sleep 0.5; done
 [ "$(slots)" = "pip find print warning" ] || { echo "librewolf-smoke: more than 3 slots was not refused" >&2; exit 1; }
 
-echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, the main menu opens with More, the engine picker sits above the bar, the find card takes the pill's place, a notification floats at the top, a permission prompt and the bookmark panel sit on the bar, the internal pages take the kit and no pill, hot reload repaints, the rail follows its config)"
+echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, the main menu opens with More, the engine picker sits above the bar, the find card takes the pill's place, a notification floats at the top, a permission prompt and the bookmark panel sit on the bar, the internal pages take the kit and no pill, fullscreen is the page alone, hot reload repaints, the rail follows its config)"

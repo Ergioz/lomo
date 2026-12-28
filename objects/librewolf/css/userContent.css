@@ -59,3 +59,22 @@ moz-page-nav-button { --page-nav-button-background-color: transparent !important
 button[selected]:has(> .page-nav-icon)::after { content: "check"; margin-inline-start: auto; font-family: "Material Symbols Rounded"; font-size: 16px; color: var(--n-accent); }
 @media not (prefers-color-scheme: dark) { moz-page-nav-button { --page-nav-button-background-color-selected: var(--w-section) !important; --page-nav-button-background-color-hover: var(--w-section) !important; } }
 }
+
+/* Decided entries applied to Firefox's controls (the radio circle that follows them is entry `radio`): a button has no outline (`button`), a field has the 2px accent line at the
+   bottom and no ring (`text-field`), a checkbox is the flat 16px box (`checkbox`). */
+@-moz-document regexp("about:(?!blank|srcdoc).*") {
+:root, :host { --button-border: none !important; --button-border-color: transparent !important; --button-border-color-hover: transparent !important; --button-border-color-active: transparent !important; --button-border-color-primary: transparent !important; --button-border-color-primary-hover: transparent !important; --button-border-color-primary-active: transparent !important; --input-border: none !important; --input-border-radius: 6px !important; --input-background-color: var(--w-section) !important; }
+input:is([type="search"], [type="text"]) { border: 0 !important; outline: none !important; border-radius: 6px !important; background-color: var(--w-section) !important; }
+input:is([type="search"], [type="text"]):focus { box-shadow: inset 0 -2px var(--n-accent) !important; }
+input[type="checkbox"] { appearance: none !important; box-sizing: border-box; width: 16px !important; height: 16px !important; flex: none; border: 0 !important; border-radius: 4px !important; background: color-mix(in srgb, var(--n-fg) 12%, transparent) !important; -moz-context-properties: fill; fill: transparent !important; }
+input[type="checkbox"]:checked { background: color-mix(in srgb, var(--n-accent) 22%, transparent) url("chrome://global/skin/icons/check.svg") center / 10px no-repeat !important; fill: var(--n-accent) !important; }
+}
+@-moz-document regexp("about:(?!blank|srcdoc).*") {
+input[type="radio"] { appearance: none !important; box-sizing: border-box; width: 16px !important; height: 16px !important; flex: none; border: 0 !important; border-radius: 50% !important; background: color-mix(in srgb, var(--n-fg) 12%, transparent) !important; }
+input[type="radio"]:checked { background: radial-gradient(circle, var(--n-accent) 0 3px, color-mix(in srgb, var(--n-accent) 22%, transparent) 3.5px) !important; }
+}
+
+/* The private window's page: its search box is a field like the others, with no violet outline. */
+@-moz-document url("about:privatebrowsing") {
+.search-handoff-button { border: 0 !important; box-shadow: none !important; outline: none !important; border-radius: 6px !important; background-color: var(--w-section) !important; }
+}
