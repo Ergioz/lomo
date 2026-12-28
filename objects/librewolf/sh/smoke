@@ -10,7 +10,8 @@ repo="${LOMO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
 fox="$repo/objects/librewolf/sh/lomo-fox"
 checks="$repo/objects/librewolf/data/chrome-checks.json"
 tmp="$(mktemp -d)"
-trap '"$fox" stop >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+server=""
+trap '"$fox" stop >/dev/null 2>&1 || true; [ -z "$server" ] || kill "$server" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
 "$fox" stop >/dev/null 2>&1 || true
 "$fox" start
@@ -75,10 +76,10 @@ done
 main='const b = document.getElementById("nav-bar"); const p = lomoMenus.appMenu(b); await new Promise((r) => setTimeout(r, 800)); const row = (t) => [...document.querySelectorAll("panel.lomo-menu .lm-item")].find((i) => i.querySelector(".lm-text").textContent === t); row("More").click(); await new Promise((r) => setTimeout(r, 800)); const ok = !!row("New Tab") && !!row("Settings"); p.hidePopup(); await new Promise((r) => setTimeout(r, 500)); return [ok, document.querySelectorAll("panel.lomo-menu").length].join(",")'
 [ "$(menu "$main")" = "true,0" ] || { echo "librewolf-smoke: the main menu did not open, show More or close" >&2; exit 1; }
 
-# The search engine picker is Firefox's panel: it opens 6 above the address bar card, with its rows styled inside their shadow roots.
-picker='gURLBar.focus(); await new Promise((r) => setTimeout(r, 800)); document.querySelector("#urlbar .searchmode-switcher").click(); await new Promise((r) => setTimeout(r, 1500)); const p = document.querySelector(".searchmode-switcher-panel"); const bar = document.getElementById("navigator-toolbox").getBoundingClientRect(); const gap = Math.round(bar.top - (p.getOuterScreenRect().y - mozInnerScreenY + p.getOuterScreenRect().height)); const rows = [...p.querySelectorAll("panel-item")]; const styled = rows.length > 0 && rows.every((i) => i.shadowRoot.adoptedStyleSheets.length > 0); const got = [p.state, gap, styled].join(","); p.hidePopup(); gURLBar.blur(); return got'
-got="$(menu "$picker")"
-[ "$got" = "open,6,true" ] || { echo "librewolf-smoke: the search engine picker is not a card above the bar ($got)" >&2; exit 1; }
+# One search engine and no choice: typing in the field shows no engine button and no row of engines.
+typed='gURLBar.focus(); gURLBar.search("lomo"); await new Promise((r) => setTimeout(r, 1500)); const got = [...document.querySelectorAll("#urlbar .searchmode-switcher, #urlbar-search-mode-indicator, .search-one-offs")].filter((e) => e.getBoundingClientRect().width > 0).length; gURLBar.view.close(); gURLBar.handleRevert(); gURLBar.blur(); return String(got)'
+got="$(menu "$typed")"
+[ "$got" = "0" ] || { echo "librewolf-smoke: the address field still offers a search engine ($got)" >&2; exit 1; }
 
 # The find bar is a card one gap above the page's bottom, in the pill's place, and its icon options are named by tooltips.
 find='const f = await gBrowser.getFindBar(); f.open(); await new Promise((r) => setTimeout(r, 800)); const gap = Math.round(document.getElementById("tabbrowser-tabpanels").getBoundingClientRect().bottom - f.getBoundingClientRect().bottom); const pill = getComputedStyle(document.getElementById("navigator-toolbox")).opacity; const named = [...f.querySelectorAll("checkbox")].every((c) => c.getAttribute("tooltiptext")); f.close(); await new Promise((r) => setTimeout(r, 800)); return [gap, pill, named, getComputedStyle(document.getElementById("navigator-toolbox")).opacity].join(",")'
@@ -143,6 +144,27 @@ echo '#nav-bar { background-color: rgb(4, 5, 6) !important; }' > "$tmp/chrome/us
 for _ in 1 2 3 4 5 6 7 8; do painted "rgb(4, 5, 6)" && break; sleep 0.5; done
 painted "rgb(4, 5, 6)" || { echo "librewolf-smoke: an edited sheet was not hot-reloaded" >&2; exit 1; }
 
+# Websites take `sites.css` (the actor `site-child.sys.mjs`), with the palette tokens, on the domains it names and follow an edit
+# without a reload. A local server stands in for a site; the module is linked from the checkout, which the web sandbox can read.
+"$fox" stop >/dev/null
+mkdir "$tmp/www"
+echo '<body>a site</body>' > "$tmp/www/index.html"
+nix shell nixpkgs#python3 -c python3 -I -m http.server 8717 --bind 127.0.0.1 --directory "$tmp/www" >/dev/null 2>&1 &
+server=$!
+for _ in $(seq 1 40); do (exec 3<>/dev/tcp/127.0.0.1/8717) 2>/dev/null && break; sleep 0.25; done
+ln -s "$repo/objects/librewolf/js/site-child.sys.mjs" "$tmp/chrome/"
+site() { printf '@-moz-document domain("127.0.0.1") { body { background-color: rgb(%s) !important; outline: 1px solid var(--n-accent) !important; } }\n' "$1" > "$tmp/chrome/sites.css"; }
+site "7, 8, 9"
+"$fox" start --chrome "$tmp/chrome" >/dev/null
+"$fox" eval 'await Services.wm.getMostRecentWindow("navigator:browser").delayedStartupPromise; return 1' >/dev/null
+"$fox" open http://127.0.0.1:8717/ >/dev/null
+body() { "$fox" eval --content 'const s = getComputedStyle(document.body); return [s.backgroundColor, s.outlineStyle].join(" ")' | tr -d '"'; }
+for _ in 1 2 3 4 5 6 7 8; do [ "$(body)" = "rgb(7, 8, 9) solid" ] && break; sleep 0.5; done
+[ "$(body)" = "rgb(7, 8, 9) solid" ] || { echo "librewolf-smoke: a site did not take sites.css with the tokens ($(body))" >&2; exit 1; }
+site "10, 11, 12"
+for _ in 1 2 3 4 5 6 7 8; do [ "$(body)" = "rgb(10, 11, 12) solid" ] && break; sleep 0.5; done
+[ "$(body)" = "rgb(10, 11, 12) solid" ] || { echo "librewolf-smoke: an edit of sites.css did not reach the open page ($(body))" >&2; exit 1; }
+
 # The rail's slots come from `rail-actions.json` and follow it live; a bad file is shown, not swallowed.
 cp "$repo/objects/librewolf/js/rail.js" "$repo/objects/librewolf/css/shadow.css" "$tmp/chrome/"
 echo '{"slots": ["menu", "screenshot", "mute-tab"]}' > "$tmp/chrome/rail-actions.json"
@@ -157,4 +179,4 @@ echo '{"slots": ["pip", "find", "print", "devtools"]}' > "$tmp/chrome/rail-actio
 for _ in 1 2 3 4 5 6 7 8; do [ "$(slots)" = "pip find print warning" ] && break; sleep 0.5; done
 [ "$(slots)" = "pip find print warning" ] || { echo "librewolf-smoke: more than 3 slots was not refused" >&2; exit 1; }
 
-echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, the main menu opens with More, the engine picker sits above the bar, the find card takes the pill's place, a notification floats at the top, a permission prompt and the bookmark panel sit on the bar, the internal pages take the kit and no pill, fullscreen is the page alone, hot reload repaints, the rail follows its config)"
+echo "librewolf-smoke: ok (checks pass, a broken selector fails, the page and tab context menus open and act, the main menu opens with More, the address field offers no search engine, the find card takes the pill's place, a notification floats at the top, a permission prompt and the bookmark panel sit on the bar, the internal pages take the kit and no pill, fullscreen is the page alone, hot reload repaints, a site takes sites.css and follows its edits, the rail follows its config)"

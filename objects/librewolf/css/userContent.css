@@ -74,7 +74,7 @@ input[type="radio"] { appearance: none !important; box-sizing: border-box; width
 input[type="radio"]:checked { background: radial-gradient(circle, var(--n-accent) 0 3px, color-mix(in srgb, var(--n-accent) 22%, transparent) 3.5px) !important; }
 }
 
-/* The private window's page: its search box is a field like the others, with no violet outline. */
+/* The private window's page has no search box: the address bar is the one search field. */
 @-moz-document url("about:privatebrowsing") {
-.search-handoff-button { border: 0 !important; box-shadow: none !important; outline: none !important; border-radius: 6px !important; background-color: var(--w-section) !important; }
+.search-handoff-button { display: none !important; }
 }

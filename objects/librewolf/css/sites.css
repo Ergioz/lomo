@@ -1,0 +1,81 @@
+/* Website styling, one `@-moz-document` block per site, hot-reloaded by `lomo-chrome.cfg` with the palette tokens in front of it.
+   The sites named in the blocks are the only ones the sheet is loaded into. */
+
+/* DuckDuckGo (research `duckduckgo.md`). Surfaces: the tones of the internal pages, the `--w-card` and `--w-section` of
+   `userChrome.css`, set on the site's own variables. Its older sheets paint some containers with literal colours. The site's
+   search fields and its top bar (logo, menu) are gone: the address bar is the one search field, the page starts at the tabs. */
+@-moz-document domain("duckduckgo.com") {
+:root { --lomo-page: #ffffff; --lomo-section: color-mix(in srgb, #ffffff 55%, var(--n-window)); --lomo-current: var(--n-window); }
+@media (prefers-color-scheme: dark) { :root { --lomo-page: color-mix(in srgb, var(--n-fg) 7%, var(--n-window)); --lomo-section: var(--n-window); --lomo-current: color-mix(in srgb, var(--n-fg) 14%, var(--n-window)); } }
+:root, :root body, :root [class] {
+  --theme-col-bg-page: var(--lomo-page) !important;
+  --theme-col-bg-header: var(--lomo-page) !important;
+  --theme-col-metabar-bg: var(--lomo-page) !important;
+  --theme-col-bg-page-alt-3: var(--lomo-page) !important;
+  --theme-col-bg-result-item-divider: var(--lomo-page) !important;
+  --theme-col-bg-page-transparent: color-mix(in srgb, var(--lomo-page) 0%, transparent) !important;
+  --theme-col-bg-header-transparent: color-mix(in srgb, var(--lomo-page) 0%, transparent) !important;
+  --theme-col-metabar-transparent: color-mix(in srgb, var(--lomo-page) 0%, transparent) !important;
+  --theme-col-bg-search: var(--lomo-section) !important;
+  --theme-col-bg-ui: var(--lomo-section) !important;
+  --theme-col-bg-card: var(--lomo-section) !important;
+  --theme-col-bg-card-header: var(--lomo-section) !important;
+  --theme-col-bg-page-alt-1: var(--lomo-section) !important;
+  --theme-col-bg-page-alt-2: var(--lomo-section) !important;
+  --result-item-bg: var(--lomo-section) !important;
+  --theme-sidemenu-bg: var(--lomo-section) !important;
+  --ds-surface-secondary: var(--lomo-section) !important;
+  --ds-input-primary-background-color: var(--lomo-section) !important;
+  --ds-surface-backdrop: var(--lomo-page) !important;
+  --ds-surface-canvas: var(--lomo-page) !important;
+  --ds-surface-primary: var(--lomo-page) !important;
+  --theme-bg-home: var(--lomo-page) !important;
+  --theme-bg-home-canvas: var(--lomo-page) !important;
+}
+html, body, .body--home, .site-wrapper, .region__body, .header-wrap, .zci-wrap, .footer { background-color: var(--lomo-page) !important; }
+#search_form, #searchbox_homepage, #header-non-nav, header[class*="header-module"] { display: none !important; }
+.header-wrap, #header { height: auto !important; min-height: 0 !important; padding-top: 4px !important; padding-bottom: 0 !important; }
+
+/* Text in the palette's tones and the system font; links in the accent. */
+:root, :root body, :root [class] {
+  --theme-col-txt-title: var(--n-accent) !important;
+  --theme-col-txt-link: var(--n-accent) !important;
+  --ds-text-link: var(--n-accent) !important;
+  --theme-col-txt-title-visited: color-mix(in srgb, var(--n-accent) 55%, var(--n-muted)) !important;
+  --theme-col-txt-snippet: var(--n-fg) !important;
+  --theme-col-txt-url: var(--n-muted) !important;
+  --theme-col-txt-url-domain: var(--n-muted) !important;
+  --theme-col-txt-url-path: var(--n-muted) !important;
+  --theme-col-txt-header-link: var(--n-muted) !important;
+  --theme-col-txt-header-hover: var(--n-fg) !important;
+}
+body, body :not(code, pre, code *, pre *, .dropdown__button, .dropdown__button *) { font-family: sans-serif !important; }
+
+/* The result tabs (entry `tab`): 26 high, muted at rest, a tone under the pointer, the accent line on the selected one. */
+#react-duckbar nav ul:first-of-type li { display: flex; align-items: center; }
+#react-duckbar nav ul:first-of-type a, #react-duckbar nav ul:first-of-type button { box-sizing: border-box; height: 26px !important; margin: 4px 0 !important; padding: 0 8px !important; border-radius: 8px !important; }
+#react-duckbar nav ul:first-of-type a:hover, #react-duckbar nav ul:first-of-type button:hover { background-color: var(--lomo-current) !important; color: var(--n-fg) !important; }
+#react-duckbar nav ul:first-of-type a::after { background: var(--n-accent) !important; border-radius: 1px; left: 8px !important; width: calc(100% - 16px) !important; }
+
+/* The filters under them are buttons (entry `button`): a fill, no outline. */
+[data-testid="mainline"] article a:not([data-testid^="result-"]) { color: var(--n-accent) !important; }
+:is([data-testid$="-vertical"], [data-testid^="zci-"]) nav :is(button, a) { min-height: 26px !important; padding: 0 8px !important; border: 0 !important; border-radius: 6px !important; background-color: var(--lomo-section) !important; }
+:is([data-testid$="-vertical"], [data-testid^="zci-"]) nav :is(button, a):hover { background-color: var(--lomo-current) !important; }
+
+/* The results are one section under the tabs (entry `surfaces`); the one under the pointer takes the current tone (`list-row`). */
+:is(ol.react-results--main, [data-testid="news-vertical"] ol) { box-sizing: border-box; background: var(--lomo-section); border-radius: 12px; padding: 6px !important; }
+:is(ol.react-results--main, [data-testid="news-vertical"] ol) > li { margin: 0 0 1px !important; }
+:is(ol.react-results--main, [data-testid="news-vertical"] ol) > li > article { padding: 8px !important; margin: 0 !important; border-radius: 6px !important; }
+:is(ol.react-results--main, [data-testid="news-vertical"] ol) > li > article:hover { background: var(--lomo-current) !important; }
+@media not (prefers-color-scheme: dark) { :is(ol.react-results--main, [data-testid="news-vertical"] ol) > li > article:hover { background: #ffffff !important; } }
+[data-testid="news-vertical"] article :is(h2, h2 *) { color: var(--n-accent) !important; }
+}
+
+/* Nothing but results: no feedback button floating over them. */
+@-moz-document domain("duckduckgo.com") {
+[data-testid="floating-feedback-prompt"] { display: none !important; }
+}
+/* The home page is left empty, like the new tab: its logo, promo and buttons have nothing to do without its search field. */
+@-moz-document url("https://noai.duckduckgo.com/"), url("https://duckduckgo.com/") {
+body > * { display: none !important; }
+}

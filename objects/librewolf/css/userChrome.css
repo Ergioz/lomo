@@ -30,6 +30,16 @@
   }
 }
 
+/* In dark the card tone is the one of a page taken into the kit, where the pill would melt: with the sidebar closed, what floats
+   over a page takes the window's tone, as in light. */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(#sidebar-container[sidebar-launcher-expanded])) :is(#navigator-toolbox, #urlbar > .urlbarView:popover-open) {
+    --w-card: var(--n-window);
+    --w-section: color-mix(in srgb, var(--n-fg) 7%, var(--n-window));
+    --w-control: color-mix(in srgb, var(--n-fg) 7%, var(--n-window));
+  }
+}
+
 :root {
   --lomo-gap: 6px;
   --lomo-block-radius: 16px;
@@ -863,46 +873,15 @@ panel {
   display: none !important;
 }
 
-/* The search engine picker (research `engine-picker.md`): Firefox's own panel drawn as a card of rows, like the entry `menu`.
-   The rows live in shadow roots and the card is placed against the address bar: both are in `menus.js`. */
-@media not (prefers-color-scheme: dark) { .searchmode-switcher-panel { --w-card: var(--n-window); } }
-.searchmode-switcher-panel {
-  --panel-background: var(--w-card) !important;
-  --panel-background-color: var(--w-card) !important;
-  --panel-border-color: transparent !important;
-  --panel-border-radius: 12px !important;
-  --panel-padding: 0 !important;
-  --panel-box-shadow: none !important;
-  --panel-box-shadow-margin: 0px !important;
-  --panel-color: var(--n-fg) !important;
-  margin: 0 !important;
-}
-.searchmode-switcher-panel::part(content) { border: 0 !important; box-shadow: none !important; }
-.searchmode-switcher-panel panel-list {
-  box-sizing: border-box;
-  margin: 0 !important;
-  padding: 6px !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  font-size: 11px;
-  font-weight: 500;
-}
-.searchmode-switcher-panel .searchmode-switcher-panel-description {
-  margin: 0 !important;
-  padding: 8px 8px 4px !important;
-  font-size: 9px !important;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--n-muted) !important;
-}
-.searchmode-switcher-panel .searchmode-switcher-panel-description ~ .searchmode-switcher-panel-description,
-.searchmode-switcher-panel .searchmode-switcher-panel-search-settings-button {
-  margin-top: 12px !important;
-}
-.searchmode-switcher-panel .searchmode-switcher-panel-description ~ .searchmode-switcher-panel-description {
-  margin-top: 4px !important;
+/* One search engine, DuckDuckGo, and no choice (research `engine-picker.md`, round 2; the engines are limited by the policy in
+   `module.nix`): no engine button in the field, no search-mode chip, no row of engines under the suggestions. */
+#urlbar .searchmode-switcher,
+#urlbar .searchmode-switcher-chiclet,
+#urlbar-search-mode-indicator,
+#urlbar .urlbar-search-mode-indicator,
+#urlbar .search-one-offs,
+.urlbarView .search-one-offs {
+  display: none !important;
 }
 
 /* Notification bars (research `notification-bar.md`): cards of the entry `info-bar` floating at the top centre of the page.

@@ -52,6 +52,13 @@ assert lib.assertMsg (lib.length chromeNames == lib.length (lib.unique chromeNam
       };
 
       policies = {
+        # One search engine and no choice. LibreWolf's DuckDuckGo is the No-AI one (`noai.duckduckgo.com`); the names are
+        # those of its search configuration.
+        SearchEngines = {
+          Default = "DuckDuckGo No-AI";
+          Remove = [ "Startpage" "Mojeek" "Wikipedia (en)" ];
+          PreventInstalls = true;
+        };
         ExtensionSettings = {
           "uBlock0@raymondhill.net" = {
             install_url = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi";
@@ -82,6 +89,7 @@ assert lib.assertMsg (lib.length chromeNames == lib.length (lib.unique chromeNam
           "browser.startup.page" = 1;
           "browser.startup.homepage" = "about:newtab";
           "browser.newtabpage.enabled" = true;
+          "browser.newtabpage.activity-stream.showSearch" = false; # the address bar is the one search field
           "browser.aboutwelcome.enabled" = false;
           "browser.startup.homepage_override.mstone" = "ignore";
           "extensions.autoDisableScopes" = 0;

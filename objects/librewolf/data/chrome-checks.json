@@ -16,7 +16,7 @@
   {"name": "sidebar: closed, it is not on screen", "sel": "#sidebar-container", "style": {"display": "none"}},
   {"name": "sidebar: the button at the start of the address bar opens it", "sel": "#lomo-open"},
   {"name": "tokens are loaded (lomo-colors.css)", "sel": "#main-window", "tokens": {"background-color": "--n-window"}},
-  {"name": "bar: the toolbox is a 16px card, a 300 wide pill at rest", "sel": "#navigator-toolbox", "visible": true, "tokens": {"background-color": "--w-card"}, "style": {"border-radius": "16px", "width": "300px", "position": "absolute"}},
+  {"name": "bar: the toolbox is a 16px card, a 300 wide pill at rest", "sel": "#navigator-toolbox", "visible": true, "tokens": {"background-color": "--n-window"}, "style": {"border-radius": "16px", "width": "300px", "position": "absolute"}},
   {"name": "bar: the nav bar adds no fill of its own", "sel": "#nav-bar", "style": {"background-color": "rgba(0, 0, 0, 0)"}},
   {"name": "bar: at rest the URL field has no well of its own", "sel": ".urlbar-background", "style": {"background-color": "rgba(0, 0, 0, 0)"}},
   

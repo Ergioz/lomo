@@ -16,3 +16,7 @@ Not verified:
 - A click of the mouse on the magnifier: in the sandbox the panel opens and closes at once, with and without our sheets.
 
 Decision (2026-12-27): A.
+
+## Round 2 (2026-12-28): no picker
+
+The user wants one engine, DuckDuckGo, no way to choose and no engine chip in the field: a search is typed and goes there. The panel of round 1 is removed with its code; the engines are limited by the `SearchEngines` policy.
